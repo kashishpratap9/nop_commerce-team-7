@@ -1,8 +1,9 @@
- pipeline {
+pipeline {
      agent {
          docker {
-             image 'mcr.microsoft.com/dotnet/sdk:8.0'
-             label 'in-node1-linux'    // ← force Linux node
+             image 'mcr.microsoft.com/dotnet/sdk:9.0'
+             label 'in-node1-linux'
+             args '-u root:root'    // ← run as root inside container
          }
      }
  
