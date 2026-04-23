@@ -1,8 +1,7 @@
 pipeline {
-     agent any
+     agent { label 'windows' }   
  
      stages {
- 
          stage('Checkout') {
              steps {
                  checkout scm
@@ -13,16 +12,16 @@ pipeline {
              steps {
                  withCredentials([string(credentialsId: 'sonar-token',
                                          variable: 'SONAR_TOKEN')]) {
-                     sh '''
-                         dotnet sonarscanner begin \
-                           /k:"EPM-ICMP-JAN-2026-DOTNET-TEAM7" \
-                           /d:sonar.host.url="https://sonarhyd.epam.com/" \
-                           /d:sonar.token="$SONAR_TOKEN"
+                     bat '''
+                         dotnet sonarscanner begin ^
+                           /k:"EPM-ICMP-JAN-2026-DOTNET-TEAM7" ^
+                           /d:sonar.host.url="https://sonarhyd.epam.com/" ^
+                           /d:sonar.token="%SONAR_TOKEN%"
  
                          dotnet build
  
-                         dotnet sonarscanner end \
-                           /d:sonar.token="$SONAR_TOKEN"
+                         dotnet sonarscanner end ^
+                           /d:sonar.token="%SONAR_TOKEN%"
                      '''
                  }
              }
@@ -35,6 +34,5 @@ pipeline {
                  }
              }
          }
- 
      }
- }
+ 
