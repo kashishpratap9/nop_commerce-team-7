@@ -1,7 +1,13 @@
-pipeline {
-     agent { label 'windows' }   
+ pipeline {
+     agent {
+         docker {
+             image 'mcr.microsoft.com/dotnet/sdk:8.0'
+             label 'in-node1-linux'    // ← force Linux node
+         }
+     }
  
      stages {
+ 
          stage('Checkout') {
              steps {
                  checkout scm
@@ -12,16 +18,19 @@ pipeline {
              steps {
                  withCredentials([string(credentialsId: 'sonar-token',
                                          variable: 'SONAR_TOKEN')]) {
-                     bat '''
-                         dotnet sonarscanner begin ^
-                           /k:"EPM-ICMP-JAN-2026-DOTNET-TEAM7" ^
-                           /d:sonar.host.url="https://sonarhyd.epam.com/" ^
-                           /d:sonar.token="%SONAR_TOKEN%"
+                     sh '''
+                         dotnet tool install --global dotnet-sonarscanner
+                         export PATH="$PATH:/root/.dotnet/tools"
+ 
+                         dotnet sonarscanner begin \
+                           /k:"EPM-ICMP-JAN-2026-DOTNET-TEAM7" \
+                           /d:sonar.host.url="https://sonarhyd.epam.com/" \
+                           /d:sonar.token="$SONAR_TOKEN"
  
                          dotnet build
  
-                         dotnet sonarscanner end ^
-                           /d:sonar.token="%SONAR_TOKEN%"
+                         dotnet sonarscanner end \
+                           /d:sonar.token="$SONAR_TOKEN"
                      '''
                  }
              }
@@ -34,6 +43,6 @@ pipeline {
                  }
              }
          }
-     }
-}
  
+     }
+ }
