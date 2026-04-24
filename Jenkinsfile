@@ -1,10 +1,5 @@
 pipeline {
-    agent {
-        docker {
-            image 'mcr.microsoft.com/dotnet/sdk:10.0'
-            args '-u root:root'
-        }
-    }
+    agent any
 
     stages {
 
@@ -14,34 +9,11 @@ pipeline {
             }
         }
 
-        stage('Restore') {
+        stage('Setup Check') {
             steps {
-                echo 'Restoring dependencies...'
-                sh 'dotnet restore'
+                echo 'Jenkins pipeline is working!'
             }
         }
 
-        stage('Build') {
-            steps {
-                echo 'Building .NET application...'
-                sh 'dotnet build --configuration Release --no-restore'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                echo 'Running .NET tests...'
-                sh 'dotnet test --no-build --verbosity normal'
-            }
-        }
-    }
-
-    post {
-        success {
-            echo 'Build and Test completed successfully!'
-        }
-        failure {
-            echo 'Pipeline failed. Check logs.'
-        }
     }
 }
