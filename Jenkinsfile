@@ -1,5 +1,10 @@
 pipeline {
-    agent any
+    agent {
+        docker {
+            image 'mcr.microsoft.com/dotnet/sdk:10.0'
+            args '-u root:root'
+        }
+    }
 
     stages {
 
@@ -9,11 +14,17 @@ pipeline {
             }
         }
 
+        stage('Restore') {
+            steps {
+                echo 'Restoring dependencies...'
+                sh 'dotnet restore'
+            }
+        }
+
         stage('Build') {
             steps {
                 echo 'Building .NET application...'
-                sh 'dotnet restore'
-                sh 'dotnet build --configuration Release'
+                sh 'dotnet build --configuration Release --no-restore'
             }
         }
 
