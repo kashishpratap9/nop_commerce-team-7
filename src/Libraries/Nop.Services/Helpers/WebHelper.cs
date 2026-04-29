@@ -259,7 +259,14 @@ public partial class WebHelper : IWebHelper
         if (isLocalUrl)
         {
             var pathBase = _httpContextAccessor.HttpContext.Request.PathBase;
-            uriStr = $"{GetStoreLocation().TrimEnd('/')}{(url.StartsWith(pathBase) ? url.Replace(pathBase, "") : url)}";
+            if (!string.IsNullOrEmpty(pathBase) && url.StartsWith(pathBase))
+            {
+                uriStr = $"{GetStoreLocation().TrimEnd('/')}{url.Substring(pathBase.ToString().Length)}";
+            }
+            else
+            {
+                uriStr = $"{GetStoreLocation().TrimEnd('/')}{url}";
+            }
         }
 
         var uri = new Uri(uriStr, UriKind.Absolute);
