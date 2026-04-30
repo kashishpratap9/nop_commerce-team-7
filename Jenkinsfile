@@ -1,5 +1,5 @@
-pipeline
-{
+pipeline {
+    
     agent
     {
         label 'in-node1-linux'
@@ -57,6 +57,7 @@ pipeline
             }
         }
  
+ 
         stage('Install Tools')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
@@ -68,6 +69,7 @@ pipeline
                 '''
             }
         }
+
  
         stage('Restore')
         {
@@ -268,5 +270,6 @@ pipeline
         {
             cleanWs()
         }
+
     }
 }
