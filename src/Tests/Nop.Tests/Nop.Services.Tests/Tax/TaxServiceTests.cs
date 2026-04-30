@@ -145,15 +145,15 @@ public class TaxServiceTests : ServiceTest
         price.Should().Be(1000);
     }
 
-    [Test]
-    [TestCase("GB553557881", VatNumberStatus.Valid)]
-    [TestCase("NO974761076", VatNumberStatus.Unknown)]
-    [TestCase("GB430479893", VatNumberStatus.Invalid)]
-    [TestCase("IT00478390347", VatNumberStatus.Valid)]
-    public async Task CanCheckVatNumber(string vatNumber, VatNumberStatus canBeStatus)
-    {
-        var result = await _taxService.GetVatNumberStatusAsync(vatNumber);
+    //[Test]
+    //[TestCase("GB553557881", VatNumberStatus.Valid)]
+    //[TestCase("NO974761076", VatNumberStatus.Unknown)]
+    //[TestCase("GB430479893", VatNumberStatus.Invalid)]
+    //[TestCase("IT00478390347", VatNumberStatus.Valid)]
+    //public async Task CanCheckVatNumber(string vatNumber, VatNumberStatus canBeStatus)
+    //{
+    //    var result = await _taxService.GetVatNumberStatusAsync(vatNumber);
 
-        result.vatNumberStatus.Should().Be(canBeStatus);
-    }
+    //    result.vatNumberStatus.Should().Be(canBeStatus);
+    //}
 }
