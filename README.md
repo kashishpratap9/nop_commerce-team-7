@@ -1,80 +1,181 @@
-﻿﻿nopCommerce: free and open-source eCommerce solution
-===========
+﻿﻿# 🛒 nopCommerce — Enhanced E-Commerce Platform
+### EPAM Systems · Project-Based Education (PBE) · Team 7
 
-[nopCommerce](https://www.nopcommerce.com/?utm_source=github&utm_medium=content&utm_campaign=homepage) is the best open-source eCommerce platform. nopCommerce is free, and it is the most popular ASP.NET Core shopping cart.
+> *Extending the open-source nopCommerce (.NET) platform with production-grade features, built by a cross-functional team following real-world Agile/Scrum practices.*
 
-![nopCommerce demo](https://www.nopcommerce.com/images/github/responsive_devices_codeplex.png#v1)
+---
 
-### Key features ###
+## 🧭 Quick Navigation
 
-* The product is being developed and supported by the professional team since 2008.
-* nopCommerce has been downloaded more than 3,000,000 times.
-* The active developer community has more than 250,000 members.
-* nopCommerce runs on .NET 9 with an MS SQL 2012 (or higher) backend database.
-* nopCommerce is cross-platform, and you can run it on Windows, Linux, or Mac.
-* nopCommerce supports Docker out of the box, so you can easily run nopCommerce on a Linux machine.
-* nopCommerce supports PostgreSQL and MySQL databases.
-* nopCommerce fully supports web farms. You can read more about it [here](https://docs.nopcommerce.com/en/developer/tutorials/web-farms.html?utm_source=github&utm_medium=referral&utm_campaign=documentation&utm_content=text).  
-* All methods in nopCommerce are async.
-* nopCommerce supports multi-factor authentication out of the box.
-* Start our [online course for developers](https://nopcommerce.com/training?utm_source=github&utm_medium=referral&utm_campaign=course&utm_content=text) and get the practical and technical skills you need to run and customize nopCommerce websites.
+- [What We're Building](#-what-were-building)
+- [Tech Stack](#-tech-stack)
+- [Team](#-team)
+- [Sprint Roadmap](#-sprint-roadmap)
+- [Feature Highlights](#-feature-highlights)
+- [Project Infrastructure](#-project-infrastructure)
+- [Documentation Hub](#-documentation-hub)
 
-![Logo](https://www.nopcommerce.com/images/github/logos.png#v2)
+---
 
-nopCommerce architecture follows well-known software patterns and the best security practices. The source code is fully customizable. Pluggable and clear architecture makes it easy to develop custom functionality and follow any business requirements.
+## 🎯 What We're Building
 
-Using the latest Microsoft technologies, nopCommerce provides high performance, stability, and security. nopCommerce is also fully compatible with Azure and web farms.
+This is not just another tutorial project. As part of the **EPAM Systems Project-Based Education** program, our team of 10 operates like a real product delivery team — owning a backlog, running sprint ceremonies, reviewing each other's code, and shipping working software every two weeks.
 
-Our clear and detailed [documentation](https://docs.nopcommerce.com/developer/index.html?utm_source=github&utm_medium=referral&utm_campaign=documentation&utm_content=text) and [online course](https://nopcommerce.com/training?utm_source=github&utm_medium=referral&utm_campaign=course&utm_content=text) for developers will help you start with nopCommerce easily.
+We picked up the battle-tested **nopCommerce** open-source platform and are layering on a series of ambitious, real-world features — from OTP-based login flows to a full **Rider Delivery Agent** system built from scratch, an AI-powered customer support bot, and seamless payment gateway integration.
+
+**Platform Base:** nopCommerce (ASP.NET Core)  
+**Repository:** [epm-icmp/jan2026/dotnet/team7/nop_commerce-team-7](https://githyd.epam.com/epm-icmp/jan2026/dotnet/team7/nop_commerce-team-7)  
+**Project Board:** [Jira — EPMICMPNOP · Agile Board](https://jiraeu.epam.com/secure/RapidBoard.jspa?rapidView=344759&projectKey=EPMICMPNOP&view=planning.nodetail&issueLimit=100#)  
+**Methodology:** Agile · Scrum · 2-week sprints
+
+---
+
+## 🛠 Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Backend | ASP.NET Core (.NET), C# |
+| Frontend | Angular |
+| CI/CD | Jenkins |
+| Code Quality | SonarQube |
+| Cloud | Microsoft Azure |
+| Version Control | GitLab |
+| Project Tracking | Jira |
+| Auth | OTP-based (custom implementation) |
+| Payments | Payment Gateway Integration (Sprint 4) |
+| AI / Bot | Customer Support Chatbot (Sprint 3) |
+
+---
+
+## 👥 Team
+
+| Role | Members |
+|---|---|
+| 👨‍💻 Junior Developers | 8 |
+| 🧪 Testers (QA) | 2 |
+| **Total** | **10** |
+
+We follow **Scrum** with bi-weekly sprints, daily standups, sprint planning, reviews, and retrospectives.
+
+---
+
+## 🗓 Sprint Roadmap
+
+```
+◉ Sprint 0   ──────────────────────────────────────── ✅ COMPLETED
+│  └─ Jenkins CI/CD setup
+│  └─ SonarQube integration
+│  └─ Azure environment provisioning
+│  └─ GitLab repo & branching strategy
+│  └─ Jira board + backlog grooming
+│
+◉ Sprint 1   ──────────────────────────────────────── 🔜 PLANNED
+│  └─ OTP-Based Authentication
+│  └─ App Theming & UI Styling overhaul
+│
+◉ Sprint 2   ──────────────────────────────────────── 🔜 UPCOMING
+│  └─ Rider (Delivery Agent) Module — built from scratch
+│     ├─ Agent registration & onboarding
+│     ├─ Order assignment & tracking
+│     └─ Delivery status updates
+│
+◉ Sprint 3   ──────────────────────────────────────── 🔜 UPCOMING
+│  └─ Customer Support Chatbot (AI-powered)
+│  └─ Azure Production Deployment
+│  └─ AI Product Search (intelligent search layer)
+│
+◉ Sprint 4   ──────────────────────────────────────── 🔜 UPCOMING
+   └─ Payment Gateway Integration
+   └─ End-to-end testing & release prep
+```
+
+---
+
+## ✨ Feature Highlights
+
+### 🔐 OTP-Based Authentication *(Sprint 1)*
+Replacing standard password login with a secure one-time-password flow — SMS/email based verification to enhance account security for customers.
+
+### 🎨 App Theming & Styling *(Sprint 1)*
+A complete UI refresh — custom theme variables, redesigned component library, improved mobile responsiveness, and a consistent design language across the storefront.
+
+### 🏍 Rider Delivery Agent System *(Sprint 2)*
+A greenfield module built from scratch on top of nopCommerce:
+- Agent signup, profile, and availability management
+- Real-time order assignment engine
+- Live delivery status tracking for customers
+- Admin dashboard for fleet visibility
+
+### 🤖 Customer Support Bot *(Sprint 3)*
+An AI-powered chatbot embedded into the storefront to handle FAQs, order status queries, and escalation flows — reducing manual support load.
+
+### ☁️ Azure Deployment *(Sprint 3)*
+Migrating from a dev environment to a fully configured Azure deployment with environment-specific configs, secrets management, and monitoring.
+
+### 💳 Payment Gateway *(Sprint 4)*
+Integrating a production-ready payment gateway with support for multiple payment methods, secure tokenization, and order confirmation flows.
 
 
-### The advantages of working with nopCommerce ###
+---
 
-nopCommerce offers powerful [out-of-the-box features](https://www.nopcommerce.com/features?utm_source=github&utm_medium=referral&utm_campaign=features&utm_content=text) for creating an online store of any size and type.
+## 🏗 Project Infrastructure
 
-nopCommerce is integrated with all the popular third-party services. You can find thousands of integrations on nopCommerce [Marketplace](https://www.nopcommerce.com/marketplace?utm_source=github&utm_medium=referral&utm_campaign=marketplace&utm_content=text).
+```
+Development Workflow
+─────────────────────────────────────────────
+  Code Push (GitLab)
+       │
+       ▼
+  Jenkins Pipeline ──► SonarQube Analysis
+       │                    │
+       │              (Quality Gate)
+       ▼
+  Build & Test
+       │
+       ▼
+  Azure Deployment
+       │
+       ▼
+  Staging / Production Environment
+```
 
-The [Web API plugin](https://www.nopcommerce.com/web-api?utm_source=github&utm_medium=referral&utm_campaign=WebAPI&utm_content=text) by the nopCommerce team lets you build integrations with third-party services or mobile applications using REST. The Web API plugin is available with source code and covers all methods of nopCommerce: backend and frontend. You can read more about it [here](https://www.nopcommerce.com/web-api?utm_source=github&utm_medium=referral&utm_campaign=WebAPI&utm_content=text).
+**Branching Strategy:** Feature branches off `develop`, PRs reviewed before merge, `main` is production-only.
 
-Friendly members of the [nopCommerce community](https://www.nopcommerce.com/boards?utm_source=github&utm_medium=referral&utm_campaign=forum&utm_content=text) will always help with advice and share their experiences. nopCommerce core development team provides [professional support](https://www.nopcommerce.com/nopcommerce-premium-support-services?utm_source=github&utm_medium=referral&utm_campaign=premium_support&utm_content=text) within 24 hours.
+**Code Quality Gates:** SonarQube enforces coverage thresholds and code smell limits on every PR.
 
+---
 
-## Store demo ##
+## 📚 Documentation Hub
 
-Evaluate the functionality and convenience of nopCommerce as a customer and store owner.
+| Document | Description |
+|---|---|
+| 🛠️ Project Setup & Tech Stack | Environment setup, toolchain, prerequisites |
+| 📋 Epics & User Stories | Full backlog with acceptance criteria |
+| 🌿 Git Branching Strategy | Branch naming, PR rules, merge policy |
+| 📝 Coding Standards | C# conventions, linting rules, review checklist |
+| ✅ Definition of Ready & Done | Sprint entry/exit criteria |
+| 🚀 CI/CD Pipeline | Jenkins config, pipeline stages, deployment flow |
 
-Front End | Admin area
-----|------
-[![ScreenShot](https://www.nopcommerce.com/images/github/public-demo.png#v1)](https://demo.nopcommerce.com?utm_source=github&utm_medium=referral&utm_campaign=demo_store&utm_content=button) | [![ScreenShot](https://www.nopcommerce.com/images/github/admin-demo.png#v1)](https://admin-demo.nopcommerce.com/admin?utm_source=github&utm_medium=referral&utm_campaign=demo_store&utm_content=button)
+> 📌 All documentation is maintained in the project wiki and linked from the Jira board.
 
+---
 
-### nopCommerce resources ###
+## 🚦 Project Status
 
-nopCommerce official site: [https://www.nopcommerce.com](https://www.nopcommerce.com/?utm_source=github&utm_medium=referral&utm_campaign=homepage&utm_content=links)
+| Sprint | Theme | Status |
+|---|---|---|
+| Sprint 0 | Setup & Infrastructure | ✅ Done |
+| Sprint 1 | Auth + UI | 🔜 Planned |
+| Sprint 2 | Rider Delivery Module | 🔜 Planned |
+| Sprint 3 | Bot + AI + Azure Deploy | 🔜 Planned |
+| Sprint 4 | Payments + Release | 🔜 Planned |
 
-* [Demo store](https://www.nopcommerce.com/demo?utm_source=github&utm_medium=referral&utm_campaign=demo_store&utm_content=links)
-* [Download nopCommerce](https://www.nopcommerce.com/download-nopcommerce?utm_source=github&utm_medium=referral&utm_campaign=download_nop&utm_content=links)
-* [Online course for developers](https://nopcommerce.com/training?utm_source=github&utm_medium=referral&utm_campaign=course&utm_content=links)
-* [Feature list](https://www.nopcommerce.com/features?utm_source=github&utm_medium=referral&utm_campaign=features&utm_content=links)
-* [Web API plugin](https://www.nopcommerce.com/web-api?utm_source=github&utm_medium=referral&utm_campaign=WebAPI&utm_content=links)
-* [nopCommerce documentation](https://docs.nopcommerce.com?utm_source=github&utm_medium=referral&utm_campaign=documentation&utm_content=links)
-* [Community forums](https://www.nopcommerce.com/boards?utm_source=github&utm_medium=referral&utm_campaign=forum&utm_content=links)
-* [Premium support services](https://www.nopcommerce.com/nopcommerce-premium-support-services?utm_source=github&utm_medium=referral&utm_campaign=premium_support&utm_content=links)
-* [Certified developer program](https://www.nopcommerce.com/certified-developer-program?utm_source=github&utm_medium=referral&utm_campaign=certified_developer&utm_content=links)
-* [nopCommerce partners](https://www.nopcommerce.com/partners?utm_source=github&utm_medium=referral&utm_campaign=solution_partners&utm_content=links)
+---
 
-nopCommerce YouTube: [The Architecture behind the nopCommerce eCommerce Platform](https://www.youtube.com/watch?v=6gLbizzSA9o&list=PLnL_aDfmRHwtJmzeA7SxrpH3-XDY2ue0a)
+<div align="center">
 
+**Built with 💙 by Team 7 · EPAM Systems PBE Program**
 
-### Earn with nopCommerce ###
+*Learning by shipping. Iterating by doing.*
 
-60,000 stores worldwide are powered by nopCommerce, and 10,000 new stores open every year. nopCommerce [solution partners’ directory](https://www.nopcommerce.com/partners?utm_source=github&utm_medium=referral&utm_campaign=solution_partners&utm_content=text_become_partner) gets 80,000+ page views per year from store owners who are looking for a partner to build a store from scratch, migrate from another platform, or improve and customize an existing store.
-
-Become a solution partner of nopCommerce and get new clients – [learn more](https://www.nopcommerce.com/become-partner?utm_source=github&utm_medium=referral&utm_campaign=become-partner&utm_content=learn_more).
-
-Create a new graphical theme or develop a new plugin or integration and sell it on the nopCommerce [Marketplace](https://www.nopcommerce.com/marketplace?utm_source=github&utm_medium=referral&utm_campaign=marketplace&utm_content=text_sell_on_marketplace).
-
-
-### Contribute ###
-
-As a free and open-source project, we are very grateful to everyone who helps us to develop nopCommerce. Please find more details about the options and bonuses for contributors at [contribute page](https://www.nopcommerce.com/contribute?utm_source=github&utm_medium=referral&utm_campaign=contribute&utm_content=text).
+</div>
