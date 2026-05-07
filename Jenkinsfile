@@ -182,7 +182,24 @@ pipeline {
                 archiveArtifacts artifacts: 'app.zip', fingerprint: true
             }
         }
- 
+
+        stage('Debug Info')
+        {
+            when { expression { params.ROLLBACK_BUILD == '' } }
+            steps
+            {
+                script
+                {
+                    echo "=== DEBUG INFORMATION ==="
+                    echo "Current Branch: ${env.BRANCH_NAME}"
+                    echo "Build Number: ${env.BUILD_NUMBER}"
+                    echo "Rollback Build Param: ${params.ROLLBACK_BUILD}"
+                    echo "Will Deploy: ${params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'feature/UpdateJenkinsFile'}"
+                    echo "========================="
+                }
+            }
+        }
+
         stage('Simulate Failure')
         {
             when { expression { params.FORCE_FAIL == true && params.ROLLBACK_BUILD == '' } }
@@ -196,21 +213,56 @@ pipeline {
         {
             when
             {
-                expression { params.ROLLBACK_BUILD == '' }
+                expression 
+                { 
+                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'feature/UpdateJenkinsFile'
+                }
             }
- 
+
             steps
             {
-                echo "Skipping Deploy"
+                script
+                {
+                    echo "=== DEPLOYMENT STARTED ==="
+                    echo "Branch Name: ${env.BRANCH_NAME}"
+                    echo "Build Number: ${env.BUILD_NUMBER}"
+                    echo "Azure Deploy URL: ${env.AZURE_DEPLOY_URL}"
+                }
+
+                withCredentials([usernamePassword(
+                    credentialsId: 'azure-webapp-deploy',
+                    usernameVariable: 'AZ_USER',
+                    passwordVariable: 'AZ_PASS'
+                )])
+                {
+                    sh '''
+                    echo "Deploying to Azure Web App from branch: $BRANCH_NAME"
+                    echo "Checking app.zip exists..."
+                    ls -lh app.zip
+
+                    curl -f --show-error -X POST \\
+                    -u $AZ_USER:$AZ_PASS \\
+                    --data-binary @app.zip \\
+                    $AZURE_DEPLOY_URL
+
+                    echo "Deployment completed successfully"
+                    '''
+                }
             }
         }
- 
+
         stage('Mark Successful Deployment')
         {
-            when { expression { params.ROLLBACK_BUILD == '' } }
+            when
+            {
+                expression 
+                { 
+                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'feature/UpdateJenkinsFile'
+                }
+            }
             steps
             {
-                echo "skipping deployment"
+                echo "Build #${BUILD_NUMBER} deployed successfully to Azure from branch: ${BRANCH_NAME}"
             }
         }
  
