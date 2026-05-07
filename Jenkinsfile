@@ -244,12 +244,12 @@ pipeline {
                     echo "Starting deployment to Azure..."
                     curl --show-error --fail-with-body \
                     -X POST \
-                    -u $AZ_USER:$AZ_PASS \
-                    -H "Content-Type: application/octet-stream" \
+                    -u "$AZ_USER:$AZ_PASS" \
+                    -H 'Content-Type: application/octet-stream' \
                     --data-binary @app.zip \
                     --max-time 600 \
                     --connect-timeout 30 \
-                    $AZURE_DEPLOY_URL
+                    "$AZURE_DEPLOY_URL"
 
                     echo "Deployment completed successfully"
                     '''
@@ -296,12 +296,12 @@ pipeline {
                     echo "Starting deployment to Azure..."
                     curl --show-error --fail-with-body \
                     -X POST \
-                    -u $AZ_USER:$AZ_PASS \
-                    -H "Content-Type: application/octet-stream" \
+                    -u "$AZ_USER:$AZ_PASS" \
+                    -H 'Content-Type: application/octet-stream' \
                     --data-binary @app.zip \
                     --max-time 600 \
                     --connect-timeout 30 \
-                    $AZURE_DEPLOY_URL
+                    "$AZURE_DEPLOY_URL"
 
                     echo "Rollback to build #${ROLLBACK_BUILD} completed"
                     '''
