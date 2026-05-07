@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Verify OTP</title>
+    <style>
+        :root {
+            --brand: #8b5cf6;
+            --brand-dark: #6d28d9;
+            --accent: #ec4899;
+            --bg-1: #faf5ff;
+            --bg-2: #fdf2f8;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --error: #dc2626;
+            --success: #059669;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            width: 100%; max-width: 440px; background: #fff;
+            border-radius: 16px; padding: 32px 28px;
+            box-shadow: 0 20px 60px rgba(139, 92, 246, 0.15);
+            position: relative; overflow: hidden;
+        }
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+            background: linear-gradient(90deg, var(--brand) 0%, var(--accent) 100%);
+        }
+        .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .logo {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--brand), var(--accent));
+            color: #fff; display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 18px;
+        }
+        .brand-name { font-weight: 700; color: #111; font-size: 15px; }
+        h1 { margin: 0 0 6px; font-size: 22px; color: #111; font-weight: 700; }
+        .subtitle { margin: 0 0 20px; font-size: 14px; color: var(--muted); }
+        .destination { font-weight: 600; color: var(--brand-dark); }
+
+        .otp-boxes { display: flex; gap: 8px; justify-content: space-between; margin-top: 8px; }
+        .otp-boxes input {
+            width: 100%; max-width: 52px; aspect-ratio: 1 / 1.1;
+            text-align: center; font-size: 22px; font-weight: 700;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            outline: none; background: #fff; color: #111;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .otp-boxes input:focus {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+        }
+        .otp-boxes input.filled { border-color: var(--brand); background: #faf5ff; }
+
+        .expiry-row {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-top: 14px; font-size: 13px; color: var(--muted);
+        }
+        .expiry-row .expiry-time { font-weight: 600; color: #111; font-variant-numeric: tabular-nums; }
+        .expiry-row .expiry-time.warning { color: #d97706; }
+        .expiry-row .expiry-time.expired { color: var(--error); }
+
+        .error-msg   { color: var(--error);   font-size: 13px; min-height: 18px; margin-top: 10px; }
+        .success-msg { color: var(--success); font-size: 13px; margin-top: 10px; font-weight: 600; }
+
+        button.primary {
+            width: 100%; margin-top: 16px; padding: 13px 14px;
+            background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+            color: #fff; border: 0; border-radius: 10px;
+            font-size: 15px; font-weight: 600; cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        button.primary:hover:not(:disabled) { opacity: 0.92; }
+        button.primary:active:not(:disabled) { transform: scale(0.99); }
+        button.primary:disabled { background: #d1d5db; cursor: not-allowed; }
+
+        .resend-row {
+            margin-top: 16px; display: flex; justify-content: space-between;
+            align-items: center; font-size: 13px;
+        }
+        .timer { color: var(--muted); font-variant-numeric: tabular-nums; }
+        .resend-btn {
+            background: none; border: 0; color: var(--brand-dark);
+            font-weight: 600; cursor: pointer; padding: 0; font-size: 13px;
+        }
+        .resend-btn:disabled { color: #9ca3af; cursor: not-allowed; }
+
+        .meta {
+            margin-top: 10px; font-size: 12px; color: var(--muted); text-align: right;
+        }
+
+        .back-link {
+            display: block; text-align: center; margin-top: 16px;
+            font-size: 13px; color: var(--brand-dark); text-decoration: none; font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="brand-row">
+            <div class="logo">N</div>
+            <div class="brand-name">nopCommerce</div>
+        </div>
+        <h1>Verify OTP</h1>
+        <p class="subtitle">Enter the 6-digit code sent to <span id="destination" class="destination"></span></p>
+
+        <form id="verifyForm" novalidate>
+            <div class="otp-boxes" id="otpBoxes">
+                <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+                <input type="text" inputmode="numeric" maxlength="1" />
+            </div>
+
+            <div class="expiry-row">
+                <span>OTP expires in:</span>
+                <span class="expiry-time" id="expiryTime">--:--</span>
+            </div>
+
+            <div id="otpError" class="error-msg"></div>
+            <div id="otpSuccess" class="success-msg" style="display:none;"></div>
+
+            <button type="submit" id="verifyBtn" class="primary" disabled>Verify &amp; continue</button>
+
+            <div class="resend-row">
+                <span class="timer" id="timerLabel">Resend available in 60s</span>
+                <button type="button" class="resend-btn" id="resendBtn" disabled>Resend OTP</button>
+            </div>
+            <div class="meta">
+                <span id="resendsLabel">Resend attempts: 0/3</span>
+            </div>
+
+            <a class="back-link" href="/otp/login" id="backLink">← Back</a>
+        </form>
+    </main>
+
+    <script>
+        (function () {
+            var STORAGE_KEY = 'nop_otp_session';
+
+            var boxes        = Array.prototype.slice.call(document.querySelectorAll('#otpBoxes input'));
+            var err          = document.getElementById('otpError');
+            var ok           = document.getElementById('otpSuccess');
+            var verifyBtn    = document.getElementById('verifyBtn');
+            var resendBtn    = document.getElementById('resendBtn');
+            var timerLabel   = document.getElementById('timerLabel');
+            var resendsLbl   = document.getElementById('resendsLabel');
+            var destEl       = document.getElementById('destination');
+            var expiryTime   = document.getElementById('expiryTime');
+            var form         = document.getElementById('verifyForm');
+
+            function loadSession() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : null;
+                } catch (e) { return null; }
+            }
+            function saveSession(s) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+            }
+
+            var session = loadSession();
+            if (!session || !session.sessionId) {
+                err.textContent = 'No active OTP session. Redirecting...';
+                boxes.forEach(function (b) { b.disabled = true; });
+                verifyBtn.disabled = true; resendBtn.disabled = true;
+                setTimeout(function () { window.location.href = '/otp/login'; }, 1500);
+                return;
+            }
+
+            destEl.textContent = session.destination || '';
+
+            // ---- OTP boxes UX ----
+            function getCode() { return boxes.map(function (b) { return b.value; }).join(''); }
+            function refreshFilled() {
+                boxes.forEach(function (b) {
+                    if (b.value) b.classList.add('filled'); else b.classList.remove('filled');
+                });
+            }
+            function updateVerifyEnabled() {
+                var code = getCode();
+                verifyBtn.disabled = !(code.length === 6 && /^\d{6}$/.test(code) && !isExpired());
+            }
+
+            boxes.forEach(function (box, idx) {
+                box.addEventListener('input', function (e) {
+                    var v = box.value.replace(/\D/g, '');
+                    box.value = v.slice(-1);
+                    refreshFilled();
+                    if (box.value && idx < boxes.length - 1) boxes[idx + 1].focus();
+                    updateVerifyEnabled();
+                });
+                box.addEventListener('keydown', function (e) {
+                    if (e.key === 'Backspace' && !box.value && idx > 0) {
+                        boxes[idx - 1].focus();
+                    } else if (e.key === 'ArrowLeft' && idx > 0) {
+                        boxes[idx - 1].focus();
+                    } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+                        boxes[idx + 1].focus();
+                    }
+                });
+                box.addEventListener('paste', function (e) {
+                    e.preventDefault();
+                    var data = (e.clipboardData || window.clipboardData).getData('text') || '';
+                    var digits = data.replace(/\D/g, '').slice(0, boxes.length);
+                    for (var i = 0; i < digits.length; i++) boxes[i].value = digits[i];
+                    refreshFilled();
+                    var nextIdx = Math.min(digits.length, boxes.length - 1);
+                    boxes[nextIdx].focus();
+                    updateVerifyEnabled();
+                });
+            });
+            boxes[0].focus();
+
+            // ---- Timers ----
+            function fmtMs(ms) {
+                var s = Math.max(0, Math.ceil(ms / 1000));
+                var m = Math.floor(s / 60);
+                var ss = s % 60;
+                return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+            }
+            function fmtSecsHuman(ms) {
+                var s = Math.max(0, Math.ceil(ms / 1000));
+                var m = Math.floor(s / 60);
+                var ss = s % 60;
+                return m > 0 ? (m + 'm ' + (ss < 10 ? '0' : '') + ss + 's') : (s + 's');
+            }
+            function isExpired() { return Date.now() > session.expiresAt; }
+
+            function tickExpiry() {
+                var rem = session.expiresAt - Date.now();
+                if (rem <= 0) {
+                    expiryTime.textContent = 'Expired';
+                    expiryTime.className = 'expiry-time expired';
+                    verifyBtn.disabled = true;
+                    return;
+                }
+                expiryTime.textContent = fmtMs(rem);
+                expiryTime.className = 'expiry-time' + (rem < 60 * 1000 ? ' warning' : '');
+            }
+
+            function refreshResendsLabel() {
+                resendsLbl.textContent = 'Resend attempts: ' + (session.resendCount || 0) +
+                                          '/' + (session.maxResends || 3);
+            }
+
+            function tickResendTimer() {
+                var now = Date.now();
+                if (session.cooldownUntil && now < session.cooldownUntil) {
+                    timerLabel.textContent = 'Resend limit reached. Try again in ' + fmtSecsHuman(session.cooldownUntil - now);
+                    resendBtn.disabled = true;
+                    return;
+                }
+                if (session.cooldownUntil && now >= session.cooldownUntil) {
+                    // Cooldown ended -> reset resend counter
+                    session.cooldownUntil = 0;
+                    session.resendCount = 0;
+                    saveSession(session);
+                    refreshResendsLabel();
+                }
+                if (session.nextResendAvailableAt && now < session.nextResendAvailableAt) {
+                    timerLabel.textContent = 'Resend available in ' + fmtSecsHuman(session.nextResendAvailableAt - now);
+                    resendBtn.disabled = true;
+                } else {
+                    if ((session.resendCount || 0) >= (session.maxResends || 3)) {
+                        timerLabel.textContent = 'Resend limit reached.';
+                        resendBtn.disabled = true;
+                    } else {
+                        timerLabel.textContent = 'You can resend the OTP now.';
+                        resendBtn.disabled = false;
+                    }
+                }
+            }
+
+            setInterval(function () { tickExpiry(); tickResendTimer(); updateVerifyEnabled(); }, 1000);
+            tickExpiry(); tickResendTimer(); refreshResendsLabel();
+
+            function setError(msg)   { err.textContent = msg || ''; ok.style.display = 'none'; }
+            function setOk(html)     { ok.innerHTML = html; ok.style.display = 'block'; err.textContent = ''; }
+
+            // ---- Verify ----
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var code = getCode();
+                if (!/^\d{6}$/.test(code)) { setError('Please enter the 6-digit OTP.'); return; }
+                if (isExpired())            { setError('OTP has expired. Please request a new one.'); return; }
+
+                verifyBtn.disabled = true;
+                verifyBtn.textContent = 'Verifying...';
+
+                fetch('/otp/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ sessionId: session.sessionId, code: code })
+                }).then(function (res) { return res.json().then(function (b) { return { res: res, body: b }; }); })
+                  .then(function (r) {
+                      verifyBtn.textContent = 'Verify & continue';
+                      var b = r.body || {};
+                      if (b.ok) {
+                          var msg = b.isNewUser
+                              ? '🎉 Welcome! Your account has been created and you are now signed in. Redirecting...'
+                              : '✅ OTP verified successfully. Signing you in...';
+                          setOk(msg);
+                          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+                          setTimeout(function () { window.location.href = b.redirectUrl || '/'; }, 1200);
+                      } else {
+                          setError(b.error || 'Verification failed.');
+                          if (b.expired || b.locked) {
+                              verifyBtn.disabled = true;
+                          } else {
+                              updateVerifyEnabled();
+                          }
+                      }
+                  })
+                  .catch(function () {
+                      verifyBtn.textContent = 'Verify & continue';
+                      setError('Network error. Please try again.');
+                      updateVerifyEnabled();
+                  });
+            });
+
+            // ---- Resend ----
+            resendBtn.addEventListener('click', function () {
+                if (resendBtn.disabled) return;
+                resendBtn.disabled = true;
+                timerLabel.textContent = 'Resending OTP...';
+
+                fetch('/otp/resend', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ sessionId: session.sessionId })
+                }).then(function (res) { return res.json().then(function (b) { return { res: res, body: b }; }); })
+                  .then(function (r) {
+                      var b = r.body || {};
+                      if (!r.res.ok && r.res.status === 404) {
+                          setError('Session expired. Redirecting to request a new OTP...');
+                          setTimeout(function () { window.location.href = '/otp/login'; }, 1500);
+                          return;
+                      }
+                      if (b.ok) {
+                          // Refresh session timers
+                          session.expiresAt = Date.now() + (b.expiresInSeconds * 1000);
+                          session.nextResendAvailableAt = Date.now() + (b.resendAvailableInSeconds * 1000);
+                          session.resendCount = b.resendCount;
+                          session.maxResends  = b.maxResends;
+                          session.cooldownUntil = 0;
+                          saveSession(session);
+                          refreshResendsLabel();
+                          // Clear OTP boxes (previous OTP invalidated)
+                          boxes.forEach(function (bx) { bx.value = ''; bx.classList.remove('filled'); });
+                          boxes[0].focus();
+
+                          var html = 'A new OTP has been sent to <strong>' + session.destination + '</strong>.';
+                          if (b.demoCode) {
+                              html += '<br><small>(Demo mode)</small><br>OTP: <strong style="font-size:16px; letter-spacing:3px;">' + b.demoCode + '</strong>';
+                          }
+                          setOk(html);
+                          tickResendTimer(); tickExpiry();
+                      } else {
+                          // Cooldown / wait response
+                          if (b.cooldown && b.waitSeconds) {
+                              session.cooldownUntil = Date.now() + (b.waitSeconds * 1000);
+                              saveSession(session);
+                          } else if (b.waitSeconds) {
+                              session.nextResendAvailableAt = Date.now() + (b.waitSeconds * 1000);
+                              saveSession(session);
+                          }
+                          setError(b.error || 'Could not resend OTP.');
+                          tickResendTimer();
+                      }
+                  })
+                  .catch(function () {
+                      setError('Network error. Please try again.');
+                      tickResendTimer();
+                  });
+            });
+
+            updateVerifyEnabled();
+        })();
+    </script>
+</body>
+</html>

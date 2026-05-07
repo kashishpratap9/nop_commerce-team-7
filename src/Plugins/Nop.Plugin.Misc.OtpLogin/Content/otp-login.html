@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <title>Login with OTP</title>
+    <style>
+        :root {
+            --brand: #8b5cf6;
+            --brand-dark: #6d28d9;
+            --accent: #ec4899;
+            --bg-1: #faf5ff;
+            --bg-2: #fdf2f8;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --error: #dc2626;
+            --success: #059669;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .otp-card {
+            width: 100%; max-width: 440px; background: #fff;
+            border-radius: 16px; padding: 32px 28px;
+            box-shadow: 0 20px 60px rgba(139, 92, 246, 0.15);
+            position: relative; overflow: hidden;
+        }
+        .otp-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+            background: linear-gradient(90deg, var(--brand) 0%, var(--accent) 100%);
+        }
+        .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .logo {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--brand), var(--accent));
+            color: #fff; display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 18px;
+        }
+        .brand-name { font-weight: 700; color: #111; font-size: 15px; }
+        h1 { margin: 0 0 6px; font-size: 22px; color: #111; font-weight: 700; }
+        .subtitle { margin: 0 0 22px; font-size: 14px; color: var(--muted); }
+        .mode-toggle {
+            display: flex; background: #f3f4f6; border-radius: 10px;
+            padding: 4px; margin-bottom: 20px;
+        }
+        .mode-toggle button {
+            flex: 1; padding: 10px 12px; border: 0; background: transparent;
+            font-size: 14px; font-weight: 600; color: var(--muted);
+            border-radius: 8px; cursor: pointer; transition: all 0.2s;
+        }
+        .mode-toggle button.active {
+            background: #fff; color: var(--brand-dark);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+        .row { display: flex; gap: 8px; }
+        select, input[type="tel"], input[type="email"], input[type="text"] {
+            width: 100%; padding: 12px 14px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 14px; outline: none; background: #fff;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        select:focus, input:focus {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+        }
+        .country-code { flex: 0 0 120px; }
+        .field { margin-bottom: 4px; }
+        .error-msg { color: var(--error); font-size: 12.5px; min-height: 18px; margin-top: 4px; }
+        .server-msg {
+            margin-top: 12px; font-size: 13.5px; padding: 12px 14px;
+            border-radius: 10px; display: none; line-height: 1.5;
+        }
+        .server-msg.error   { background: #fef2f2; color: var(--error);   display: block; border: 1px solid #fecaca; }
+        .server-msg.success { background: #ecfdf5; color: var(--success); display: block; border: 1px solid #a7f3d0; }
+        button.primary {
+            width: 100%; margin-top: 16px; padding: 13px 14px;
+            background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+            color: #fff; border: 0; border-radius: 10px;
+            font-size: 15px; font-weight: 600; cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        button.primary:hover:not(:disabled) { opacity: 0.92; }
+        button.primary:active:not(:disabled) { transform: scale(0.99); }
+        button.primary:disabled { background: #d1d5db; cursor: not-allowed; }
+        .back-link {
+            display: block; text-align: center; margin-top: 16px;
+            font-size: 13px; color: var(--brand-dark); text-decoration: none; font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .demo-banner {
+            margin-top: 8px; font-size: 11.5px; color: var(--muted);
+            text-align: center; padding: 6px; background: #f9fafb; border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <main class="otp-card">
+        <div class="brand-row">
+            <div class="logo">N</div>
+            <div class="brand-name">nopCommerce</div>
+        </div>
+        <h1>Login with OTP</h1>
+        <p class="subtitle">We'll send a 6-digit code to your mobile or email.</p>
+
+        <div class="mode-toggle" role="tablist">
+            <button type="button" id="modeMobile" class="active" role="tab">Mobile</button>
+            <button type="button" id="modeEmail" role="tab">Email</button>
+        </div>
+
+        <form id="otpForm" novalidate>
+            <div id="mobileSection">
+                <label for="mobile">Mobile number</label>
+                <div class="row field">
+                    <select id="countryCode" class="country-code" aria-label="Country code"></select>
+                    <input id="mobile" type="tel" inputmode="numeric" autocomplete="tel-national"
+                           placeholder="Enter mobile number" maxlength="15" />
+                </div>
+                <div id="mobileError" class="error-msg"></div>
+            </div>
+
+            <div id="emailSection" style="display:none;">
+                <label for="email">Email address</label>
+                <input id="email" type="email" autocomplete="email" placeholder="you@example.com" />
+                <div id="emailError" class="error-msg"></div>
+            </div>
+
+            <div id="serverMsg" class="server-msg"></div>
+
+            <button type="submit" id="requestOtpBtn" class="primary" disabled>Request OTP</button>
+            <a class="back-link" href="/login">← Back to standard login</a>
+            <div class="demo-banner">SMS OTPs run in demo mode (code shown on screen). Email OTPs are delivered via the configured email account.</div>
+        </form>
+    </main>
+
+    <script>
+        (function () {
+            var countries = [
+                { code: '+91',  iso: 'IN', min: 10, max: 10 },
+                { code: '+1',   iso: 'US', min: 10, max: 10 },
+                { code: '+44',  iso: 'GB', min: 10, max: 10 },
+                { code: '+61',  iso: 'AU', min: 9,  max: 9  },
+                { code: '+971', iso: 'AE', min: 8,  max: 9  },
+                { code: '+65',  iso: 'SG', min: 8,  max: 8  },
+                { code: '+81',  iso: 'JP', min: 10, max: 11 },
+                { code: '+49',  iso: 'DE', min: 10, max: 11 },
+                { code: '+33',  iso: 'FR', min: 9,  max: 9  },
+                { code: '+86',  iso: 'CN', min: 11, max: 11 }
+            ];
+            var ccSelect = document.getElementById('countryCode');
+            countries.forEach(function (c) {
+                var opt = document.createElement('option');
+                opt.value = c.code; opt.dataset.min = c.min; opt.dataset.max = c.max;
+                opt.textContent = c.iso + ' (' + c.code + ')';
+                if (c.code === '+91') opt.selected = true;
+                ccSelect.appendChild(opt);
+            });
+
+            var mode = 'mobile';
+            var modeMobileBtn = document.getElementById('modeMobile');
+            var modeEmailBtn  = document.getElementById('modeEmail');
+            var mobileSection = document.getElementById('mobileSection');
+            var emailSection  = document.getElementById('emailSection');
+            var mobileInput   = document.getElementById('mobile');
+            var emailInput    = document.getElementById('email');
+            var mobileError   = document.getElementById('mobileError');
+            var emailError    = document.getElementById('emailError');
+            var serverMsg     = document.getElementById('serverMsg');
+            var submitBtn     = document.getElementById('requestOtpBtn');
+            var form          = document.getElementById('otpForm');
+
+            function setMode(next) {
+                if (mode === next) return;
+                mode = next;
+                modeMobileBtn.classList.toggle('active', next === 'mobile');
+                modeEmailBtn.classList.toggle('active', next === 'email');
+                mobileSection.style.display = next === 'mobile' ? '' : 'none';
+                emailSection.style.display  = next === 'email'  ? '' : 'none';
+                clearServerMsg(); validate();
+            }
+            modeMobileBtn.addEventListener('click', function () { setMode('mobile'); });
+            modeEmailBtn .addEventListener('click', function () { setMode('email');  });
+
+            function clearServerMsg() { serverMsg.textContent = ''; serverMsg.className = 'server-msg'; }
+
+            function validateMobile() {
+                var val = (mobileInput.value || '').trim();
+                var opt = ccSelect.options[ccSelect.selectedIndex];
+                var min = parseInt(opt.dataset.min, 10) || 6;
+                var max = parseInt(opt.dataset.max, 10) || 15;
+                if (!val) return 'Mobile number is required.';
+                if (!/^\d+$/.test(val)) return 'Mobile number must contain digits only.';
+                if (val.length < min || val.length > max) {
+                    return 'Mobile number must be ' +
+                        (min === max ? min + ' digits' : 'between ' + min + ' and ' + max + ' digits') +
+                        ' for ' + opt.textContent + '.';
+                }
+                return '';
+            }
+            function validateEmail() {
+                var val = (emailInput.value || '').trim();
+                if (!val) return 'Email is required.';
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) return 'Please enter a valid email address.';
+                if (val.length > 254) return 'Email is too long.';
+                return '';
+            }
+            function validate() {
+                var ok = false;
+                if (mode === 'mobile') {
+                    var e = validateMobile();
+                    mobileError.textContent = mobileInput.dataset.touched ? e : '';
+                    ok = !e;
+                } else {
+                    var e2 = validateEmail();
+                    emailError.textContent = emailInput.dataset.touched ? e2 : '';
+                    ok = !e2;
+                }
+                submitBtn.disabled = !ok;
+                return ok;
+            }
+            mobileInput.addEventListener('input', function () { mobileInput.dataset.touched = '1'; validate(); });
+            mobileInput.addEventListener('blur',  function () { mobileInput.dataset.touched = '1'; validate(); });
+            ccSelect.addEventListener('change', validate);
+            emailInput.addEventListener('input', function () { emailInput.dataset.touched = '1'; validate(); });
+            emailInput.addEventListener('blur',  function () { emailInput.dataset.touched = '1'; validate(); });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                clearServerMsg();
+                mobileInput.dataset.touched = '1';
+                emailInput.dataset.touched  = '1';
+                if (!validate()) return;
+
+                var payload, destDisplay;
+                if (mode === 'mobile') {
+                    payload = { type: 'mobile', countryCode: ccSelect.value, mobile: mobileInput.value.trim() };
+                    destDisplay = payload.countryCode + ' ' + payload.mobile;
+                } else {
+                    payload = { type: 'email', email: emailInput.value.trim() };
+                    destDisplay = payload.email;
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Sending OTP...';
+                var t0 = performance.now();
+
+                fetch('/otp/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                }).then(function (res) { return res.json().then(function (b) { return { res: res, body: b }; }); })
+                  .then(function (r) {
+                      var elapsedMs = Math.round(performance.now() - t0);
+                      if (!r.res.ok || !r.body || !r.body.ok) {
+                          submitBtn.disabled = false;
+                          submitBtn.textContent = 'Request OTP';
+                          serverMsg.className = 'server-msg error';
+                          serverMsg.textContent = (r.body && r.body.error) || 'Failed to send OTP. Please try again.';
+                          return;
+                      }
+                      var b = r.body;
+                      var session = {
+                          sessionId: b.sessionId,
+                          destination: b.destination || destDisplay,
+                          type: payload.type,
+                          expiresAt: Date.now() + (b.expiresInSeconds * 1000),
+                          nextResendAvailableAt: Date.now() + (b.resendAvailableInSeconds * 1000),
+                          maxResends: b.maxResends,
+                          resendCount: 0,
+                          deliveryStatus: b.deliveryStatus
+                      };
+                      try { localStorage.setItem('nop_otp_session', JSON.stringify(session)); } catch (e) {}
+
+                      var status = b.deliveryStatus;
+                      var html = '';
+                      if (status === 'sent') {
+                          serverMsg.className = 'server-msg success';
+                          html = '✅ OTP sent to <strong>' + session.destination + '</strong> in ' + elapsedMs + ' ms.<br>' +
+                                 '<small>Please check your inbox (and spam folder).</small>';
+                      } else if (status === 'queued') {
+                          serverMsg.className = 'server-msg success';
+                          html = '⏳ OTP <strong>queued</strong> for <strong>' + session.destination + '</strong>.<br>' +
+                                 '<small>Direct SMTP send failed; the email is in the queue and will be retried.<br>' +
+                                 'Reason: ' + (b.deliveryError || 'unknown') + '</small>';
+                          if (b.demoCode) {
+                              html += '<br>Backup code: <strong style="font-size:18px; letter-spacing:3px;">' + b.demoCode + '</strong>';
+                          }
+                      } else if (status === 'demo') {
+                          serverMsg.className = 'server-msg success';
+                          html = 'OTP generated for <strong>' + session.destination + '</strong>.<br>' +
+                                 '<small>(Demo mode — no live SMS gateway configured)</small><br>' +
+                                 'Your OTP is: <strong style="font-size:18px; letter-spacing:3px;">' + b.demoCode + '</strong>';
+                      } else { // failed
+                          serverMsg.className = 'server-msg error';
+                          html = '⚠️ Email delivery failed for <strong>' + session.destination + '</strong>.<br>' +
+                                 '<small>' + (b.deliveryError || 'Unknown error') + '</small>';
+                          if (b.demoCode) {
+                              html += '<br>Use this OTP to continue: <strong style="font-size:18px; letter-spacing:3px;">' + b.demoCode + '</strong>';
+                          }
+                      }
+                      serverMsg.innerHTML = html;
+
+                      var delay = (status === 'sent') ? 1100
+                                : (status === 'queued') ? 2500
+                                : 3000;
+                      setTimeout(function () {
+                          window.location.href = '/otp/verify-page?sid=' + encodeURIComponent(b.sessionId) + '&v=' + Date.now();
+                      }, delay);
+                  })
+                  .catch(function () {
+                      submitBtn.disabled = false;
+                      submitBtn.textContent = 'Request OTP';
+                      serverMsg.className = 'server-msg error';
+                      serverMsg.textContent = 'Network error. Please try again.';
+                  });
+            });
+
+            validate();
+        })();
+    </script>
+</body>
+</html>

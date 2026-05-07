@@ -1,0 +1,642 @@
+using System.Collections.Concurrent;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Nop.Core;
+using Nop.Core.Domain.Customers;
+using Nop.Core.Domain.Messages;
+using Nop.Plugin.Misc.OtpLogin.Services;
+using Nop.Services.Authentication;
+using Nop.Services.Customers;
+using Nop.Services.Messages;
+
+namespace Nop.Plugin.Misc.OtpLogin.Controllers;
+
+/// <summary>
+/// OTP (One-Time Password) controller.
+/// Implements: 6-digit OTP, hashed storage, expiry, retry limits,
+/// resend cooldown, delivery status tracking, email delivery,
+/// and auto-registration / sign-in on successful verification.
+/// </summary>
+[Route("otp")]
+public class OtpController : Controller
+{
+    #region Constants / Tunables
+
+    private const int OTP_LENGTH = 6;
+    private const int OTP_EXPIRY_SECONDS = 5 * 60;          // 5 minutes
+    private const int MAX_VERIFY_ATTEMPTS = 5;
+    private const int MAX_RESENDS = 3;
+    private const int RESEND_LOCK_SECONDS = 60;             // 60s between resends
+    private const int RESEND_COOLDOWN_SECONDS = 15 * 60;    // 15 min cooldown after limit
+
+    #endregion
+
+    #region In-memory store (per-process)
+
+    private static readonly ConcurrentDictionary<string, OtpRecord> _store = new();
+
+    private sealed class OtpRecord
+    {
+        public string SessionId { get; set; }
+        public string Type { get; set; }
+        public string Destination { get; set; }
+        public string CountryCode { get; set; }
+        public string Mobile { get; set; }
+        public string Email { get; set; }
+        public string CodeHash { get; set; }
+        public DateTime IssuedAt { get; set; }
+        public DateTime ExpiresAt { get; set; }
+        public int VerifyAttempts { get; set; }
+        public int ResendCount { get; set; }
+        public DateTime NextResendAvailableAt { get; set; }
+        public DateTime CooldownUntil { get; set; }
+        public string DeliveryStatus { get; set; }
+        public string DeliveryError { get; set; }
+        public bool Verified { get; set; }
+    }
+
+    #endregion
+
+    #region Fields
+
+    protected readonly IEmailAccountService _emailAccountService;
+    protected readonly IEmailSender _emailSender;
+    protected readonly IQueuedEmailService _queuedEmailService;
+    protected readonly EmailAccountSettings _emailAccountSettings;
+    protected readonly ICustomerService _customerService;
+    protected readonly ICustomerRegistrationService _customerRegistrationService;
+    protected readonly IAuthenticationService _authenticationService;
+    protected readonly IStoreContext _storeContext;
+    protected readonly CustomerSettings _customerSettings;
+    protected readonly IOtpEmailSender _otpEmailSender;
+    protected readonly IOtpSmsSender _otpSmsSender;
+    protected readonly ILogger<OtpController> _logger;
+
+    #endregion
+
+    #region Ctor
+
+    public OtpController(
+        IEmailAccountService emailAccountService,
+        IEmailSender emailSender,
+        IQueuedEmailService queuedEmailService,
+        EmailAccountSettings emailAccountSettings,
+        ICustomerService customerService,
+        ICustomerRegistrationService customerRegistrationService,
+        IAuthenticationService authenticationService,
+        IStoreContext storeContext,
+        CustomerSettings customerSettings,
+        IOtpEmailSender otpEmailSender,
+        IOtpSmsSender otpSmsSender,
+        ILogger<OtpController> logger)
+    {
+        _emailAccountService = emailAccountService;
+        _emailSender = emailSender;
+        _queuedEmailService = queuedEmailService;
+        _emailAccountSettings = emailAccountSettings;
+        _customerService = customerService;
+        _customerRegistrationService = customerRegistrationService;
+        _authenticationService = authenticationService;
+        _storeContext = storeContext;
+        _customerSettings = customerSettings;
+        _otpEmailSender = otpEmailSender;
+        _otpSmsSender = otpSmsSender;
+        _logger = logger;
+    }
+
+    #endregion
+
+    #region Helpers
+
+    private static string GenerateOtp()
+    {
+        var bytes = new byte[4];
+        RandomNumberGenerator.Fill(bytes);
+        var num = BitConverter.ToUInt32(bytes, 0) % 1_000_000u;
+        return num.ToString("D6");
+    }
+
+    private static string Hash(string value)
+    {
+        using var sha = SHA256.Create();
+        var data = sha.ComputeHash(Encoding.UTF8.GetBytes(value));
+        return Convert.ToHexString(data);
+    }
+
+    private static string NewSessionId() => Guid.NewGuid().ToString("N");
+
+    private static string MaskEmail(string email)
+    {
+        if (string.IsNullOrEmpty(email) || !email.Contains('@')) return email;
+        var parts = email.Split('@');
+        var name = parts[0];
+        var masked = name.Length <= 2 ? name[..1] + "*" :
+                     name[..1] + new string('*', Math.Max(1, name.Length - 2)) + name[^1..];
+        return $"{masked}@{parts[1]}";
+    }
+
+    private static string MaskMobile(string cc, string mobile)
+    {
+        if (string.IsNullOrEmpty(mobile)) return $"{cc}";
+        var visible = mobile.Length <= 4 ? mobile : mobile[^4..];
+        var masked = mobile.Length <= 4 ? mobile : new string('*', mobile.Length - 4) + visible;
+        return $"{cc} {masked}";
+    }
+
+    /// <summary>Resolve the absolute path to a file shipped under Content/ in the plugin output dir.</summary>
+    private static string GetPluginContentPath(string fileName)
+    {
+        var asmDir = Path.GetDirectoryName(typeof(OtpController).Assembly.Location) ?? "";
+        return Path.Combine(asmDir, "Content", fileName);
+    }
+
+    private async Task<(string status, string error)> SendOtpEmailAsync(string toEmail, string code, int expirySeconds)
+    {
+        var minutes = expirySeconds / 60;
+        var subject = $"Your login OTP: {code}";
+        var body = $@"
+            <div style='font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:20px;border:1px solid #eee;border-radius:8px;'>
+                <h2 style='color:#222;margin:0 0 10px;'>Your One-Time Password</h2>
+                <p style='color:#555;margin:0 0 18px;'>Use the code below to sign in. It is valid for <strong>{minutes} minutes</strong>.</p>
+                <div style='font-size:30px;letter-spacing:8px;font-weight:700;background:#f5f7fb;color:#1a1a1a;padding:14px;border-radius:6px;text-align:center;'>{code}</div>
+                <p style='color:#888;font-size:12px;margin-top:18px;'>If you did not request this code, please ignore this email.</p>
+            </div>";
+
+        // ===== Path A: dedicated OTP SMTP from appsettings.json =====
+        if (_otpEmailSender.IsConfigured)
+        {
+            var (ok, err) = await _otpEmailSender.SendAsync(toEmail, subject, body);
+            if (ok) return ("sent", null);
+            _logger.LogWarning("Dedicated OTP SMTP failed for {Email}: {Err}. Falling back to admin email account.", toEmail, err);
+        }
+
+        // ===== Path B: nopCommerce admin email account =====
+        EmailAccount account = null;
+        try
+        {
+            account = await _emailAccountService.GetEmailAccountByIdAsync(_emailAccountSettings.DefaultEmailAccountId)
+                      ?? (await _emailAccountService.GetAllEmailAccountsAsync()).FirstOrDefault();
+
+            if (account == null)
+                return ("failed", "OTP email is not configured. Set 'OtpEmail' in appsettings.json OR configure an email account in Admin.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load email account for OTP");
+            return ("failed", "Failed to load email account: " + ex.Message);
+        }
+
+        Exception directError = null;
+        try
+        {
+            await _emailSender.SendEmailAsync(account, subject, body,
+                account.Email, account.DisplayName,
+                toEmail, toEmail);
+            return ("sent", null);
+        }
+        catch (Exception ex)
+        {
+            directError = ex;
+        }
+
+        try
+        {
+            await _queuedEmailService.InsertQueuedEmailAsync(new QueuedEmail
+            {
+                Priority = QueuedEmailPriority.High,
+                From = account.Email,
+                FromName = account.DisplayName,
+                To = toEmail,
+                ToName = toEmail,
+                Subject = subject,
+                Body = body,
+                CreatedOnUtc = DateTime.UtcNow,
+                EmailAccountId = account.Id
+            });
+            return ("queued", "Direct send failed: " + (directError?.Message ?? "unknown") + ". Queued for retry.");
+        }
+        catch (Exception ex)
+        {
+            return ("failed", "Direct: " + (directError?.Message ?? "unknown") + "; Queue: " + ex.Message);
+        }
+    }
+
+    private static void Cleanup()
+    {
+        var cutoff = DateTime.UtcNow.AddHours(-1);
+        foreach (var kv in _store)
+        {
+            if (kv.Value.ExpiresAt < cutoff && kv.Value.CooldownUntil < cutoff)
+                _store.TryRemove(kv.Key, out _);
+        }
+    }
+
+    private async Task<(string status, string error)> SendOtpSmsAsync(string countryCode, string mobile, string code, int expirySeconds)
+    {
+        var minutes = expirySeconds / 60;
+        var msg = $"Your nopCommerce OTP is {code}. Valid for {minutes} minutes. Do not share this code.";
+
+        // Build E.164 number: "+91" + "9876543210"
+        var cc = (countryCode ?? "").Trim();
+        if (!cc.StartsWith("+")) cc = "+" + cc.TrimStart('+');
+        var to = cc + (mobile ?? "").Trim();
+
+        if (_otpSmsSender.IsConfigured)
+        {
+            var (ok, err) = await _otpSmsSender.SendAsync(to, msg);
+            if (ok) return ("sent", null);
+            _logger.LogWarning("Dedicated OTP SMS failed for {To}: {Err}. Falling back to demo mode.", to, err);
+            return ("failed", err);
+        }
+
+        // No SMS provider configured -> demo mode (code shown on screen)
+        _logger.LogInformation("OTP (mobile, demo) for {To}: {Code}", to, code);
+        return ("demo", null);
+    }
+
+    #endregion
+
+    #region DTOs
+
+    public class OtpRequestDto
+    {
+        public string Type { get; set; }
+        public string CountryCode { get; set; }
+        public string Mobile { get; set; }
+        public string Email { get; set; }
+    }
+
+    public class OtpVerifyDto
+    {
+        public string SessionId { get; set; }
+        public string Code { get; set; }
+    }
+
+    public class OtpResendDto
+    {
+        public string SessionId { get; set; }
+    }
+
+    #endregion
+
+    #region UI pages (static HTML served from plugin)
+
+    [HttpGet("login")]
+    public IActionResult Login()
+    {
+        var path = GetPluginContentPath("otp-login.html");
+        if (!System.IO.File.Exists(path)) return NotFound("OTP login page not found.");
+        Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+        return PhysicalFile(path, "text/html; charset=utf-8");
+    }
+
+    [HttpGet("verify-page")]
+    public IActionResult VerifyPage()
+    {
+        var path = GetPluginContentPath("otp-verify.html");
+        if (!System.IO.File.Exists(path)) return NotFound("OTP verify page not found.");
+        Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+        return PhysicalFile(path, "text/html; charset=utf-8");
+    }
+
+    #endregion
+
+    #region API endpoints
+
+    [HttpPost("request")]
+    [IgnoreAntiforgeryToken]
+    public new async Task<IActionResult> Request([FromBody] OtpRequestDto dto)
+    {
+        Cleanup();
+
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Type))
+            return BadRequest(new { ok = false, error = "Invalid request." });
+
+        var type = dto.Type.ToLowerInvariant();
+        string destinationDisplay;
+        string toEmail = null;
+
+        if (type == "email")
+        {
+            if (string.IsNullOrWhiteSpace(dto.Email) || !dto.Email.Contains('@'))
+                return BadRequest(new { ok = false, error = "Invalid email." });
+            toEmail = dto.Email.Trim();
+            destinationDisplay = MaskEmail(toEmail);
+        }
+        else if (type == "mobile")
+        {
+            if (string.IsNullOrWhiteSpace(dto.Mobile) || string.IsNullOrWhiteSpace(dto.CountryCode))
+                return BadRequest(new { ok = false, error = "Invalid mobile." });
+            destinationDisplay = MaskMobile(dto.CountryCode.Trim(), dto.Mobile.Trim());
+        }
+        else
+        {
+            return BadRequest(new { ok = false, error = "Invalid type." });
+        }
+
+        var sessionId = NewSessionId();
+        var code = GenerateOtp();
+        var now = DateTime.UtcNow;
+
+        var record = new OtpRecord
+        {
+            SessionId = sessionId,
+            Type = type,
+            Destination = destinationDisplay,
+            CountryCode = dto.CountryCode?.Trim(),
+            Mobile = dto.Mobile?.Trim(),
+            Email = toEmail,
+            CodeHash = Hash(code),
+            IssuedAt = now,
+            ExpiresAt = now.AddSeconds(OTP_EXPIRY_SECONDS),
+            VerifyAttempts = 0,
+            ResendCount = 0,
+            NextResendAvailableAt = now.AddSeconds(RESEND_LOCK_SECONDS),
+            CooldownUntil = DateTime.MinValue,
+            DeliveryStatus = "pending"
+        };
+
+        string deliveryStatus;
+        string deliveryError = null;
+        bool exposeDemoCode = false;
+
+        if (type == "email")
+        {
+            var (status, err) = await SendOtpEmailAsync(toEmail, code, OTP_EXPIRY_SECONDS);
+            deliveryStatus = status;
+            deliveryError = err;
+            if (status == "failed") exposeDemoCode = true;
+        }
+        else
+        {
+            var (status, err) = await SendOtpSmsAsync(dto.CountryCode, dto.Mobile, code, OTP_EXPIRY_SECONDS);
+            deliveryStatus = status;
+            deliveryError = err;
+            // Expose code in demo (no provider) or failed (provider error) so user isn't blocked
+            if (status == "demo" || status == "failed") exposeDemoCode = true;
+        }
+
+        record.DeliveryStatus = deliveryStatus;
+        record.DeliveryError = deliveryError;
+        _store[sessionId] = record;
+
+        return Ok(new
+        {
+            ok = true,
+            sessionId,
+            destination = destinationDisplay,
+            expiresInSeconds = OTP_EXPIRY_SECONDS,
+            resendAvailableInSeconds = RESEND_LOCK_SECONDS,
+            maxResends = MAX_RESENDS,
+            maxVerifyAttempts = MAX_VERIFY_ATTEMPTS,
+            deliveryStatus = record.DeliveryStatus,
+            deliveryError = deliveryError,
+            demoCode = exposeDemoCode ? code : null,
+            message = deliveryStatus switch
+            {
+                "sent"   => $"OTP sent to {destinationDisplay}.",
+                "queued" => $"OTP queued for {destinationDisplay}. SMTP retry in progress.",
+                "demo"   => $"Demo mode: OTP generated for {destinationDisplay}.",
+                _        => $"OTP delivery failed for {destinationDisplay}."
+            }
+        });
+    }
+
+    [HttpPost("verify")]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> Verify([FromBody] OtpVerifyDto dto)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.SessionId) || string.IsNullOrWhiteSpace(dto.Code))
+            return BadRequest(new { ok = false, error = "Invalid request." });
+
+        if (!_store.TryGetValue(dto.SessionId, out var rec))
+            return NotFound(new { ok = false, error = "No active OTP session. Please request a new OTP." });
+
+        if (rec.Verified)
+            return Ok(new { ok = true, message = "Already verified." });
+
+        if (DateTime.UtcNow > rec.ExpiresAt)
+            return Ok(new { ok = false, expired = true, error = "OTP has expired. Please request a new one." });
+
+        if (rec.VerifyAttempts >= MAX_VERIFY_ATTEMPTS)
+            return Ok(new { ok = false, locked = true, error = "Too many incorrect attempts. Please request a new OTP." });
+
+        rec.VerifyAttempts += 1;
+        var match = string.Equals(Hash(dto.Code.Trim()), rec.CodeHash, StringComparison.Ordinal);
+
+        if (!match)
+        {
+            var remaining = MAX_VERIFY_ATTEMPTS - rec.VerifyAttempts;
+            return Ok(new
+            {
+                ok = false,
+                error = remaining > 0
+                    ? $"Incorrect OTP. {remaining} attempt(s) remaining."
+                    : "Incorrect OTP. Maximum attempts reached. Please request a new OTP.",
+                attemptsRemaining = remaining
+            });
+        }
+
+        rec.Verified = true;
+        _store.TryRemove(dto.SessionId, out _);
+
+        bool isNewUser = false;
+        try
+        {
+            string lookupEmail = rec.Type == "email"
+                ? rec.Email?.Trim().ToLowerInvariant()
+                : $"{rec.CountryCode?.TrimStart('+')}{rec.Mobile}@otp.local";
+
+            if (string.IsNullOrEmpty(lookupEmail))
+                return Ok(new { ok = false, error = "Could not determine user identity from OTP session." });
+
+            var customer = await _customerService.GetCustomerByEmailAsync(lookupEmail);
+
+            if (customer == null)
+            {
+                isNewUser = true;
+                var store = await _storeContext.GetCurrentStoreAsync();
+
+                var newCustomer = new Customer
+                {
+                    CustomerGuid = Guid.NewGuid(),
+                    Active = true,
+                    CreatedOnUtc = DateTime.UtcNow,
+                    LastActivityDateUtc = DateTime.UtcNow,
+                    RegisteredInStoreId = store.Id
+                };
+                await _customerService.InsertCustomerAsync(newCustomer);
+
+                var randomPwd = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18)) + "!Aa1";
+
+                var registrationRequest = new CustomerRegistrationRequest(
+                    newCustomer,
+                    lookupEmail,
+                    _customerSettings.UsernamesEnabled ? lookupEmail : lookupEmail,
+                    randomPwd,
+                    _customerSettings.DefaultPasswordFormat,
+                    store.Id,
+                    isApproved: true);
+
+                var regResult = await _customerRegistrationService.RegisterCustomerAsync(registrationRequest);
+                if (!regResult.Success)
+                {
+                    var errs = string.Join("; ", regResult.Errors ?? new List<string>());
+                    _logger.LogWarning("OTP auto-registration failed for {Email}: {Errors}", lookupEmail, errs);
+                    return Ok(new { ok = false, error = "Could not auto-register user: " + errs });
+                }
+
+                if (rec.Type == "mobile" && !string.IsNullOrEmpty(rec.Mobile))
+                    newCustomer.Phone = (rec.CountryCode ?? "") + rec.Mobile;
+
+                customer = newCustomer;
+                await _customerService.UpdateCustomerAsync(customer);
+            }
+            else if (!customer.Active)
+            {
+                customer.Active = true;
+                await _customerService.UpdateCustomerAsync(customer);
+            }
+
+            await _authenticationService.SignInAsync(customer, isPersistent: true);
+
+            return Ok(new
+            {
+                ok = true,
+                isNewUser,
+                redirectUrl = "/",
+                message = isNewUser
+                    ? "Account created and signed in successfully."
+                    : "OTP verified successfully. Signing you in..."
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "OTP verify -> sign-in failed");
+            return Ok(new { ok = false, error = "Verified, but sign-in failed: " + ex.Message });
+        }
+    }
+
+    [HttpPost("resend")]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> Resend([FromBody] OtpResendDto dto)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.SessionId))
+            return BadRequest(new { ok = false, error = "Invalid request." });
+
+        if (!_store.TryGetValue(dto.SessionId, out var rec))
+            return NotFound(new { ok = false, error = "No active OTP session." });
+
+        var now = DateTime.UtcNow;
+
+        if (rec.CooldownUntil > now)
+        {
+            var waitSec = (int)Math.Ceiling((rec.CooldownUntil - now).TotalSeconds);
+            return Ok(new { ok = false, cooldown = true, waitSeconds = waitSec,
+                error = $"Resend limit reached. Try again in {waitSec} seconds." });
+        }
+
+        if (rec.CooldownUntil != DateTime.MinValue && rec.CooldownUntil <= now)
+        {
+            rec.ResendCount = 0;
+            rec.CooldownUntil = DateTime.MinValue;
+        }
+
+        if (rec.NextResendAvailableAt > now)
+        {
+            var waitSec = (int)Math.Ceiling((rec.NextResendAvailableAt - now).TotalSeconds);
+            return Ok(new { ok = false, waitSeconds = waitSec,
+                error = $"Please wait {waitSec} seconds before requesting again." });
+        }
+
+        if (rec.ResendCount >= MAX_RESENDS)
+        {
+            rec.CooldownUntil = now.AddSeconds(RESEND_COOLDOWN_SECONDS);
+            return Ok(new
+            {
+                ok = false,
+                cooldown = true,
+                waitSeconds = RESEND_COOLDOWN_SECONDS,
+                error = $"Resend limit reached. Try again in {RESEND_COOLDOWN_SECONDS / 60} minutes."
+            });
+        }
+
+        var code = GenerateOtp();
+        rec.CodeHash = Hash(code);
+        rec.IssuedAt = now;
+        rec.ExpiresAt = now.AddSeconds(OTP_EXPIRY_SECONDS);
+        rec.VerifyAttempts = 0;
+        rec.ResendCount += 1;
+        rec.NextResendAvailableAt = now.AddSeconds(RESEND_LOCK_SECONDS);
+        rec.DeliveryStatus = "pending";
+
+        string deliveryStatus;
+        bool exposeDemoCode = false;
+
+        if (rec.Type == "email" && !string.IsNullOrEmpty(rec.Email))
+        {
+            var (status, err) = await SendOtpEmailAsync(rec.Email, code, OTP_EXPIRY_SECONDS);
+            deliveryStatus = status;
+            rec.DeliveryError = err;
+            if (status == "failed") exposeDemoCode = true;
+        }
+        else
+        {
+            var (status, err) = await SendOtpSmsAsync(rec.CountryCode, rec.Mobile, code, OTP_EXPIRY_SECONDS);
+            deliveryStatus = status;
+            rec.DeliveryError = err;
+            if (status == "demo" || status == "failed") exposeDemoCode = true;
+        }
+
+        rec.DeliveryStatus = deliveryStatus;
+
+        return Ok(new
+        {
+            ok = true,
+            destination = rec.Destination,
+            expiresInSeconds = OTP_EXPIRY_SECONDS,
+            resendAvailableInSeconds = RESEND_LOCK_SECONDS,
+            resendCount = rec.ResendCount,
+            maxResends = MAX_RESENDS,
+            deliveryStatus = rec.DeliveryStatus,
+            deliveryError = rec.DeliveryError,
+            demoCode = exposeDemoCode ? code : null,
+            message = deliveryStatus switch
+            {
+                "sent"   => $"A new OTP has been sent to {rec.Destination}.",
+                "queued" => $"A new OTP has been queued for {rec.Destination}. SMTP retry in progress.",
+                "demo"   => $"Demo mode: a new OTP has been generated for {rec.Destination}.",
+                _        => $"Failed to deliver new OTP to {rec.Destination}."
+            }
+        });
+    }
+
+    [HttpGet("status/{sessionId}")]
+    [IgnoreAntiforgeryToken]
+    public IActionResult Status(string sessionId)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId) || !_store.TryGetValue(sessionId, out var rec))
+            return NotFound(new { ok = false, error = "No active OTP session." });
+
+        var now = DateTime.UtcNow;
+        return Ok(new
+        {
+            ok = true,
+            destination = rec.Destination,
+            type = rec.Type,
+            expiresInSeconds = Math.Max(0, (int)(rec.ExpiresAt - now).TotalSeconds),
+            resendAvailableInSeconds = Math.Max(0, (int)(rec.NextResendAvailableAt - now).TotalSeconds),
+            cooldownSeconds = rec.CooldownUntil > now ? (int)(rec.CooldownUntil - now).TotalSeconds : 0,
+            resendCount = rec.ResendCount,
+            maxResends = MAX_RESENDS,
+            verifyAttempts = rec.VerifyAttempts,
+            maxVerifyAttempts = MAX_VERIFY_ATTEMPTS,
+            deliveryStatus = rec.DeliveryStatus
+        });
+    }
+
+    #endregion
+}
