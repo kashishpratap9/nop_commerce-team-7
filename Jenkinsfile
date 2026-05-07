@@ -245,7 +245,7 @@ pipeline {
                     curl --show-error --fail-with-body \
                     -X POST \
                     -u "$AZ_USER:$AZ_PASS" \
-                    -H 'Content-Type: application/octet-stream' \
+                    -H \"Content-Type: application/octet-stream\" \
                     --data-binary @app.zip \
                     --max-time 600 \
                     --connect-timeout 30 \
@@ -297,7 +297,7 @@ pipeline {
                     curl --show-error --fail-with-body \
                     -X POST \
                     -u "$AZ_USER:$AZ_PASS" \
-                    -H 'Content-Type: application/octet-stream' \
+                    -H \"Content-Type: application/octet-stream\" \
                     --data-binary @app.zip \
                     --max-time 600 \
                     --connect-timeout 30 \
