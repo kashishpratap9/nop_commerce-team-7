@@ -240,9 +240,14 @@ pipeline {
                     echo "Checking app.zip exists..."
                     ls -lh app.zip
 
-                    curl -f --show-error -X POST \\
-                    -u $AZ_USER:$AZ_PASS \\
-                    --data-binary @app.zip \\
+                    echo "Starting deployment to Azure..."
+                    curl -f --show-error --fail-with-body \
+                    -X POST \
+                    -u $AZ_USER:$AZ_PASS \
+                    -H "Content-Type: application/octet-stream" \
+                    --data-binary @app.zip \
+                    --max-time 600 \
+                    --connect-timeout 30 \
                     $AZURE_DEPLOY_URL
 
                     echo "Deployment completed successfully"
@@ -286,12 +291,17 @@ pipeline {
  
                     sh '''
                     echo "Rolling back to build #${ROLLBACK_BUILD}..."
- 
-                    curl -f --show-error -X POST \\
-                    -u $AZ_USER:$AZ_PASS \\
-                    --data-binary @app.zip \\
+
+                    echo "Starting deployment to Azure..."
+                    curl -f --show-error --fail-with-body \
+                    -X POST \
+                    -u $AZ_USER:$AZ_PASS \
+                    -H "Content-Type: application/octet-stream" \
+                    --data-binary @app.zip \
+                    --max-time 600 \
+                    --connect-timeout 30 \
                     $AZURE_DEPLOY_URL
- 
+
                     echo "Rollback to build #${ROLLBACK_BUILD} completed"
                     '''
                 }
