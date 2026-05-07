@@ -242,7 +242,7 @@ pipeline {
                     ls -lh app.zip
 
                     echo "Starting deployment to Azure..."
-                    curl -f --show-error --fail-with-body \
+                    curl --show-error --fail-with-body \
                     -X POST \
                     -u $AZ_USER:$AZ_PASS \
                     -H "Content-Type: application/octet-stream" \
@@ -289,12 +289,12 @@ pipeline {
                         filter: 'app.zip',
                         fingerprintArtifacts: true
                     )
- 
+
                     sh '''
                     echo "Rolling back to build #${ROLLBACK_BUILD}..."
 
                     echo "Starting deployment to Azure..."
-                    curl -f --show-error --fail-with-body \
+                    curl --show-error --fail-with-body \
                     -X POST \
                     -u $AZ_USER:$AZ_PASS \
                     -H "Content-Type: application/octet-stream" \
