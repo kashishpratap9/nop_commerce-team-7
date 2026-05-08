@@ -70,13 +70,13 @@ pipeline {
             }
         }
 
- 
+        // FIX 1: Added --runtime linux-x64 to match build and publish
         stage('Restore')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
             steps
             {
-                sh 'dotnet restore ${PROJECT_PATH} --packages ${NUGET_PACKAGES}'
+                sh 'dotnet restore ${PROJECT_PATH} --packages ${NUGET_PACKAGES} --runtime linux-x64'
             }
         }
  
@@ -101,7 +101,8 @@ pipeline {
                         /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
  
                         echo "========== BUILD =========="
-                        dotnet build ${PROJECT_PATH} --configuration Release --no-restore
+                        // FIX 2: Added --runtime linux-x64 to match restore and publish
+                        dotnet build ${PROJECT_PATH} --configuration Release --no-restore --runtime linux-x64
 
                         echo "========== RUN TESTS =========="
                         dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
@@ -130,7 +131,7 @@ pipeline {
             }
         }
  
-        // FIX 1: abortPipeline changed to false so Quality Gate error does not block deployment
+        // FIX 3: abortPipeline false so sonar quality gate does not block deployment
         stage('Quality Gate')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
@@ -143,7 +144,7 @@ pipeline {
             }
         }
  
-        // FIX 2: Added --runtime linux-x64 --self-contained false to reduce zip from ~994MB to ~150MB
+        // FIX 4: Added --runtime linux-x64 --self-contained false to reduce zip from 994MB to ~150MB
         stage('Publish')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
@@ -240,7 +241,7 @@ pipeline {
                     passwordVariable: 'AZ_PASS'
                 )])
                 {
-                    // FIX 3: Replaced broken duplicate curl with a single clean command
+                    // FIX 5: Replaced broken duplicate curl with a single clean command
                     sh '''
                     echo "Deploying to Azure Web App from branch: $BRANCH_NAME"
                     echo "Checking app.zip exists..."
@@ -295,7 +296,7 @@ pipeline {
                         fingerprintArtifacts: true
                     )
 
-                    // FIX 3 (same): Replaced broken duplicate curl with a single clean command
+                    // FIX 5 (same): Replaced broken duplicate curl with a single clean command
                     sh '''
                     echo "Rolling back to build #${ROLLBACK_BUILD}..."
 
