@@ -99,9 +99,8 @@ pipeline {
                         /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/coverage.opencover.xml" \
                         /d:sonar.branch.name="$BRANCH_NAME" \
                         /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
- 
+
                         echo "========== BUILD =========="
-                        // FIX 2: Added --runtime linux-x64 to match restore and publish
                         dotnet build ${PROJECT_PATH} --configuration Release --no-restore --runtime linux-x64
 
                         echo "========== RUN TESTS =========="
