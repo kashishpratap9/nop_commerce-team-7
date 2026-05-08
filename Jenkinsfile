@@ -57,7 +57,6 @@ pipeline {
             }
         }
  
- 
         stage('Install Tools')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
@@ -70,13 +69,12 @@ pipeline {
             }
         }
 
-        // FIX 1: Added --runtime linux-x64 to match build and publish
         stage('Restore')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
             steps
             {
-                sh 'dotnet restore ${PROJECT_PATH} --packages ${NUGET_PACKAGES} --runtime linux-x64'
+                sh 'dotnet restore ${PROJECT_PATH} --packages ${NUGET_PACKAGES}'
             }
         }
  
@@ -101,7 +99,9 @@ pipeline {
                         /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
 
                         echo "========== BUILD =========="
-                        dotnet build ${PROJECT_PATH} --configuration Release --no-restore --runtime linux-x64
+                        dotnet build ${PROJECT_PATH} \
+                        --configuration Release \
+                        --no-restore
 
                         echo "========== RUN TESTS =========="
                         dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
@@ -130,7 +130,6 @@ pipeline {
             }
         }
  
-        // FIX 3: abortPipeline false so sonar quality gate does not block deployment
         stage('Quality Gate')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
@@ -143,7 +142,6 @@ pipeline {
             }
         }
  
-        // FIX 4: Added --runtime linux-x64 --self-contained false to reduce zip from 994MB to ~150MB
         stage('Publish')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
@@ -152,7 +150,6 @@ pipeline {
                 sh '''
                 dotnet publish src/Presentation/Nop.Web/Nop.Web.csproj \
                 --configuration Release \
-                --no-build \
                 --runtime linux-x64 \
                 --self-contained false \
                 --output publish
@@ -240,7 +237,6 @@ pipeline {
                     passwordVariable: 'AZ_PASS'
                 )])
                 {
-                    // FIX 5: Replaced broken duplicate curl with a single clean command
                     sh '''
                     echo "Deploying to Azure Web App from branch: $BRANCH_NAME"
                     echo "Checking app.zip exists..."
@@ -295,12 +291,11 @@ pipeline {
                         fingerprintArtifacts: true
                     )
 
-                    // FIX 5 (same): Replaced broken duplicate curl with a single clean command
                     sh '''
                     echo "Rolling back to build #${ROLLBACK_BUILD}..."
 
                     echo "Starting deployment to Azure..."
-                    curl --show-error --fail-with-body \
+                    curl --show-error --fail-withbody \
                         -X POST \
                         -u "$AZ_USER:$AZ_PASS" \
                         -H "Content-Type: application/octet-stream" \
@@ -339,6 +334,5 @@ pipeline {
         {
             cleanWs()
         }
-
     }
 }
