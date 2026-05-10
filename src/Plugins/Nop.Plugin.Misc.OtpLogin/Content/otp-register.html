@@ -1,0 +1,355 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <title>Complete Registration</title>
+    <style>
+        :root {
+            --brand: #8b5cf6;
+            --brand-dark: #6d28d9;
+            --accent: #ec4899;
+            --bg-1: #faf5ff;
+            --bg-2: #fdf2f8;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --error: #dc2626;
+            --success: #059669;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
+            background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .card {
+            width: 100%; max-width: 440px; background: #fff;
+            border-radius: 16px; padding: 32px 28px;
+            box-shadow: 0 20px 60px rgba(139, 92, 246, 0.15);
+            position: relative; overflow: hidden;
+        }
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+            background: linear-gradient(90deg, var(--brand) 0%, var(--accent) 100%);
+        }
+        .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .logo {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--brand), var(--accent));
+            color: #fff; display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 18px;
+        }
+        .brand-name { font-weight: 700; color: #111; font-size: 15px; }
+        h1 { margin: 0 0 4px; font-size: 22px; color: #111; font-weight: 700; }
+        .subtitle { margin: 0 0 20px; font-size: 14px; color: var(--muted); }
+        .verified-badge {
+            display: flex; align-items: center; gap: 8px;
+            background: #ecfdf5; border: 1px solid #a7f3d0;
+            border-radius: 10px; padding: 10px 14px;
+            font-size: 13px; color: var(--success); font-weight: 600;
+            margin-bottom: 20px;
+        }
+        .verified-badge span { font-weight: 400; color: #374151; }
+        .field { margin-bottom: 16px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+        input[type="text"], input[type="email"], input[type="tel"] {
+            width: 100%; padding: 12px 14px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 14px; outline: none; background: #fff;
+            overflow: hidden;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(139,92,246,0.15); }
+        input[readonly] { background: #f3f4f6; color: var(--muted); cursor: default; }
+        .row { display: flex; gap: 12px; }
+        .row .field { flex: 1; margin-bottom: 0; }
+        .phone-row { display: flex; gap: 8px; }
+        .cc-select {
+            flex: 0 0 130px; padding: 12px 10px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 14px; outline: none; background: #fff;
+            transition: border-color 0.15s;
+        }
+        .cc-select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(139,92,246,0.15); }
+        .error-msg { color: var(--error); font-size: 12.5px; min-height: 16px; margin-top: 4px; user-select: none; cursor: default; }
+        .server-msg {
+            margin-top: 12px; font-size: 13.5px; padding: 12px 14px;
+            border-radius: 10px; display: none; line-height: 1.5;
+        }
+        .server-msg.error   { background: #fef2f2; color: var(--error);   display: block; border: 1px solid #fecaca; }
+        .server-msg.success { background: #ecfdf5; color: var(--success); display: block; border: 1px solid #a7f3d0; }
+        .optional-label { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+        button.primary {
+            width: 100%; margin-top: 18px; padding: 13px 14px;
+            background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+            color: #fff; border: 0; border-radius: 10px;
+            font-size: 15px; font-weight: 600; cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        button.primary:hover:not(:disabled) { opacity: 0.92; }
+        button.primary:active:not(:disabled) { transform: scale(0.99); }
+        button.primary:disabled { background: #d1d5db; cursor: not-allowed; }
+        .back-link {
+            display: block; text-align: center; margin-top: 14px;
+            font-size: 13px; color: var(--brand-dark); text-decoration: none; font-weight: 500;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .required { color: var(--error); margin-left: 2px; }
+        .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="brand-row">
+            <div class="logo">N</div>
+            <div class="brand-name">nopCommerce</div>
+        </div>
+        <h1>Create your account</h1>
+        <p class="subtitle">OTP verified! Just a few more details to get you started.</p>
+
+        <div class="verified-badge">
+            &#10003;&nbsp;<span>Verified: <strong id="verifiedDest"></strong></span>
+        </div>
+
+        <form id="regForm" novalidate>
+            <div class="row">
+                <div class="field">
+                    <label for="firstName">First name <span class="required">*</span></label>
+                    <input type="text" id="firstName" autocomplete="given-name" placeholder="John" maxlength="50" />
+                    <div class="error-msg" id="firstNameError"></div>
+                </div>
+                <div class="field">
+                    <label for="lastName">Last name <span class="required">*</span></label>
+                    <input type="text" id="lastName" autocomplete="family-name" placeholder="Smith" maxlength="50" />
+                    <div class="error-msg" id="lastNameError"></div>
+                </div>
+            </div>
+
+            <hr class="divider" />
+
+            <!-- Phone OTP users: verified phone shown, email required -->
+            <div id="phoneOtpSection" style="display:none">
+                <div class="field">
+                    <label>Mobile number (verified)</label>
+                    <input type="text" id="verifiedPhone" readonly />
+                </div>
+                <div class="field">
+                    <label for="emailInput">Email address <span class="required">*</span></label>
+                    <input type="email" id="emailInput" autocomplete="email" placeholder="you@example.com" maxlength="254" />
+                    <div class="error-msg" id="emailError"></div>
+                </div>
+            </div>
+
+            <!-- Email OTP users: verified email shown, phone required -->
+            <div id="emailOtpSection" style="display:none">
+                <div class="field">
+                    <label>Email address (verified)</label>
+                    <input type="text" id="verifiedEmail" readonly />
+                </div>
+                <div class="field">
+                    <label for="phoneInput">Mobile number <span class="required">*</span></label>
+                    <div class="phone-row">
+                        <select id="phoneCountryCode" class="cc-select" aria-label="Country code"></select>
+                        <input type="tel" id="phoneInput" inputmode="numeric" autocomplete="tel-national"
+                               placeholder="Enter mobile number" maxlength="15" />
+                    </div>
+                    <div class="error-msg" id="phoneError"></div>
+                </div>
+            </div>
+
+            <div id="serverMsg" class="server-msg"></div>
+
+            <button type="submit" id="submitBtn" class="primary" disabled>Create account &amp; continue</button>
+            <a class="back-link" href="/otp/login">Back to login</a>
+        </form>
+    </main>
+
+    <script>
+    (function () {
+        var params = new URLSearchParams(window.location.search);
+        var token = params.get('token') || '';
+        var otpType = params.get('type') || 'email';
+
+        var dest = '';
+        try { dest = localStorage.getItem('nop_otp_reg_dest') || ''; localStorage.removeItem('nop_otp_reg_dest'); } catch(e) {}
+
+        document.getElementById('verifiedDest').textContent = dest || 'your account';
+
+        if (otpType === 'mobile') {
+            document.getElementById('phoneOtpSection').style.display = '';
+            document.getElementById('verifiedPhone').value = dest;
+        } else {
+            document.getElementById('emailOtpSection').style.display = '';
+            document.getElementById('verifiedEmail').value = dest;
+        }
+
+        if (!token) {
+            showServerError('Invalid registration link. Please start over.');
+        }
+
+        var firstNameInput  = document.getElementById('firstName');
+        var lastNameInput   = document.getElementById('lastName');
+        var emailInput      = document.getElementById('emailInput');
+        var phoneInput      = document.getElementById('phoneInput');
+        var phoneCC         = document.getElementById('phoneCountryCode');
+        var firstNameError  = document.getElementById('firstNameError');
+        var lastNameError   = document.getElementById('lastNameError');
+        var emailError      = document.getElementById('emailError');
+        var phoneError      = document.getElementById('phoneError');
+        var serverMsg       = document.getElementById('serverMsg');
+        var submitBtn       = document.getElementById('submitBtn');
+
+        // Populate country code dropdown
+        var COUNTRIES = [
+            {c:'IN',n:'India',d:'+91'},{c:'US',n:'United States',d:'+1'},{c:'GB',n:'United Kingdom',d:'+44'},
+            {c:'AU',n:'Australia',d:'+61'},{c:'AE',n:'UAE',d:'+971'},{c:'SG',n:'Singapore',d:'+65'},
+            {c:'JP',n:'Japan',d:'+81'},{c:'DE',n:'Germany',d:'+49'},{c:'FR',n:'France',d:'+33'},
+            {c:'CN',n:'China',d:'+86'},{c:'CA',n:'Canada',d:'+1'},{c:'BR',n:'Brazil',d:'+55'},
+            {c:'ZA',n:'South Africa',d:'+27'},{c:'NG',n:'Nigeria',d:'+234'},{c:'KE',n:'Kenya',d:'+254'},
+            {c:'PK',n:'Pakistan',d:'+92'},{c:'BD',n:'Bangladesh',d:'+880'},{c:'LK',n:'Sri Lanka',d:'+94'},
+            {c:'NP',n:'Nepal',d:'+977'},{c:'MX',n:'Mexico',d:'+52'},{c:'AR',n:'Argentina',d:'+54'},
+            {c:'ID',n:'Indonesia',d:'+62'},{c:'PH',n:'Philippines',d:'+63'},{c:'MY',n:'Malaysia',d:'+60'},
+            {c:'TH',n:'Thailand',d:'+66'},{c:'KR',n:'South Korea',d:'+82'},{c:'IT',n:'Italy',d:'+39'},
+            {c:'ES',n:'Spain',d:'+34'},{c:'PT',n:'Portugal',d:'+351'},{c:'NL',n:'Netherlands',d:'+31'},
+            {c:'SE',n:'Sweden',d:'+46'},{c:'NO',n:'Norway',d:'+47'},{c:'DK',n:'Denmark',d:'+45'},
+            {c:'FI',n:'Finland',d:'+358'},{c:'CH',n:'Switzerland',d:'+41'},{c:'AT',n:'Austria',d:'+43'},
+            {c:'BE',n:'Belgium',d:'+32'},{c:'PL',n:'Poland',d:'+48'},{c:'RU',n:'Russia',d:'+7'},
+            {c:'TR',n:'Turkey',d:'+90'},{c:'SA',n:'Saudi Arabia',d:'+966'},{c:'EG',n:'Egypt',d:'+20'},
+            {c:'GH',n:'Ghana',d:'+233'},{c:'NZ',n:'New Zealand',d:'+64'},{c:'HK',n:'Hong Kong',d:'+852'},
+            {c:'IL',n:'Israel',d:'+972'},{c:'IR',n:'Iran',d:'+98'},{c:'IQ',n:'Iraq',d:'+964'}
+        ];
+        if (phoneCC) {
+            COUNTRIES.forEach(function(co) {
+                var o = document.createElement('option');
+                o.value = co.d;
+                o.textContent = co.c + ' (' + co.d + ')';
+                phoneCC.appendChild(o);
+            });
+            phoneCC.value = '+91'; // default India
+        }
+
+        function showServerError(msg) {
+            serverMsg.className = 'server-msg error';
+            serverMsg.textContent = msg;
+        }
+
+        function handleSessionExpiry(b) {
+            if (b && b.sessionExpired) {
+                serverMsg.className = 'server-msg error';
+                serverMsg.textContent = 'Your session has expired. Redirecting to login...';
+                submitBtn.disabled = true;
+                setTimeout(function () { window.location.href = '/otp/login'; }, 2000);
+                return true;
+            }
+            return false;
+        }
+
+        function validateEmail(val) {
+            if (!val) return 'Email address is required.';
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) return 'Please enter a valid email address.';
+            return '';
+        }
+
+        function validatePhone(val) {
+            if (!val) return 'Mobile number is required.';
+            if (!/^\d{5,15}$/.test(val)) return 'Enter a valid mobile number (digits only, 5–15 digits).';
+            return '';
+        }
+
+        function validate() {
+            var fn = (firstNameInput.value || '').trim();
+            var ln = (lastNameInput.value || '').trim();
+            firstNameError.textContent = firstNameInput.dataset.touched ? (fn ? '' : 'First name is required.') : '';
+            lastNameError.textContent  = lastNameInput.dataset.touched  ? (ln ? '' : 'Last name is required.')  : '';
+
+            var contactOk = true;
+            if (otpType === 'mobile' && emailInput) {
+                var emailVal = (emailInput.value || '').trim();
+                var emailErr = validateEmail(emailVal);
+                emailError.textContent = emailInput.dataset.touched ? emailErr : '';
+                contactOk = !emailErr;
+            }
+            if (otpType === 'email' && phoneInput) {
+                var phoneVal = (phoneInput.value || '').trim().replace(/\s+/g, '');
+                var phoneErr = validatePhone(phoneVal);
+                if (phoneError) phoneError.textContent = phoneInput.dataset.touched ? phoneErr : '';
+                contactOk = contactOk && !phoneErr;
+            }
+
+            submitBtn.disabled = !(fn && ln && contactOk && token);
+            return fn && ln && contactOk;
+        }
+
+        [firstNameInput, lastNameInput, emailInput, phoneInput].forEach(function(inp) {
+            if (!inp) return;
+            inp.addEventListener('input', function() { inp.dataset.touched = '1'; validate(); });
+            inp.addEventListener('blur',  function() { inp.dataset.touched = '1'; validate(); });
+        });
+        if (phoneCC) phoneCC.addEventListener('change', validate);
+
+        firstNameInput.focus();
+
+        document.getElementById('regForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            firstNameInput.dataset.touched = '1';
+            lastNameInput.dataset.touched  = '1';
+            if (emailInput) emailInput.dataset.touched = '1';
+            if (phoneInput) phoneInput.dataset.touched = '1';
+            if (!validate()) return;
+
+            serverMsg.className = 'server-msg';
+            serverMsg.textContent = '';
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Creating account...';
+
+            var fullPhone = '';
+            if (otpType === 'email' && phoneInput) {
+                var cc = (phoneCC ? phoneCC.value : '+91');
+                fullPhone = cc + (phoneInput.value || '').trim().replace(/\s+/g, '');
+            }
+            var payload = {
+                registrationToken: token,
+                firstName: firstNameInput.value.trim(),
+                lastName:  lastNameInput.value.trim(),
+                email: otpType === 'mobile' ? (emailInput ? emailInput.value.trim() : '') : null,
+                phone: otpType === 'email'  ? fullPhone : null
+            };
+
+            fetch('/otp/complete-registration', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(b) {
+                if (handleSessionExpiry(b)) return;
+                if (b.ok) {
+                    serverMsg.className = 'server-msg success';
+                    serverMsg.textContent = b.isNewUser
+                        ? 'Account created! Welcome. Redirecting...'
+                        : (b.message || 'Signed in. Redirecting...');
+                    try { localStorage.removeItem('nop_otp_session'); } catch(e) {}
+                    setTimeout(function() { window.location.href = b.redirectUrl || '/'; }, 1200);
+                } else {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Create account & continue';
+                    showServerError(b.error || 'Registration failed. Please try again.');
+                    if (b.expired) setTimeout(function() { window.location.href = '/otp/login'; }, 2500);
+                }
+            })
+            .catch(function() {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Create account & continue';
+                showServerError('Network error. Please try again.');
+            });
+        });
+    })();
+    </script>
+</body>
+</html>

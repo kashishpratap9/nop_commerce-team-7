@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -63,7 +63,32 @@
             background: #fff; color: var(--brand-dark);
             box-shadow: 0 2px 6px rgba(0,0,0,0.08);
         }
-        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+        .mode-toggle button.admin-tab.active {
+            background: #fff; color: #b45309;
+        }
+        .admin-badge {
+            display: inline-block; font-size: 11px; background: #fef3c7;
+            color: #92400e; border: 1px solid #fde68a; border-radius: 6px;
+            padding: 2px 7px; margin-bottom: 14px; font-weight: 600;
+            user-select: none; cursor: default; caret-color: transparent;
+        }
+        input[type="password"] {
+            width: 100%; padding: 12px 14px;
+            border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 14px; outline: none; background: #fff;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        input[type="password"]:focus {
+            border-color: #b45309;
+            box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.15);
+        }
+        button.primary.admin-btn {
+            background: linear-gradient(135deg, #d97706, #b45309);
+        }
+        label {
+            display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #374151;
+            user-select: none; cursor: default; caret-color: transparent;
+        }
         .row { display: flex; gap: 8px; }
         select, input[type="tel"], input[type="email"], input[type="text"] {
             width: 100%; padding: 12px 14px;
@@ -76,11 +101,15 @@
             box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
         }
         .country-code { flex: 0 0 120px; }
-        .field { margin-bottom: 4px; }
-        .error-msg { color: var(--error); font-size: 12.5px; min-height: 18px; margin-top: 4px; }
+        .field { margin-bottom: 4px; position: relative; }
+        .error-msg {
+            color: var(--error); font-size: 12.5px; min-height: 18px; margin-top: 4px;
+            user-select: none; cursor: default; caret-color: transparent;
+        }
         .server-msg {
             margin-top: 12px; font-size: 13.5px; padding: 12px 14px;
             border-radius: 10px; display: none; line-height: 1.5;
+            user-select: none; cursor: default; caret-color: transparent;
         }
         .server-msg.error   { background: #fef2f2; color: var(--error);   display: block; border: 1px solid #fecaca; }
         .server-msg.success { background: #ecfdf5; color: var(--success); display: block; border: 1px solid #a7f3d0; }
@@ -102,6 +131,7 @@
         .demo-banner {
             margin-top: 8px; font-size: 11.5px; color: var(--muted);
             text-align: center; padding: 6px; background: #f9fafb; border-radius: 6px;
+            user-select: none; cursor: default; caret-color: transparent;
         }
     </style>
 </head>
@@ -117,6 +147,7 @@
         <div class="mode-toggle" role="tablist">
             <button type="button" id="modeMobile" class="active" role="tab">Mobile</button>
             <button type="button" id="modeEmail" role="tab">Email</button>
+            <button type="button" id="modeAdmin" class="admin-tab" role="tab">Admin</button>
         </div>
 
         <form id="otpForm" novalidate>
@@ -139,8 +170,25 @@
             <div id="serverMsg" class="server-msg"></div>
 
             <button type="submit" id="requestOtpBtn" class="primary" disabled>Request OTP</button>
-            <a class="back-link" href="/login">← Back to standard login</a>
+            <a class="back-link" href="/login">&larr; Back to standard login</a>
             <div class="demo-banner">SMS OTPs run in demo mode (code shown on screen). Email OTPs are delivered via the configured email account.</div>
+        </form>
+
+        <!-- Admin login form (separate, hidden by default) -->
+        <form id="adminForm" novalidate style="display:none;">
+            <div class="admin-badge">&#128274; Administrator access only</div>
+            <div class="field">
+                <label for="adminEmail">Admin email</label>
+                <input type="email" id="adminEmail" autocomplete="username" placeholder="admin@example.com" />
+                <div class="error-msg" id="adminEmailError"></div>
+            </div>
+            <div class="field" style="margin-top:12px;">
+                <label for="adminPassword">Password</label>
+                <input type="password" id="adminPassword" autocomplete="current-password" placeholder="Enter password" />
+                <div class="error-msg" id="adminPasswordError"></div>
+            </div>
+            <div id="adminServerMsg" class="server-msg"></div>
+            <button type="submit" id="adminLoginBtn" class="primary admin-btn" style="margin-top:16px;" disabled>Sign in as Admin</button>
         </form>
     </main>
 
@@ -170,6 +218,7 @@
             var mode = 'mobile';
             var modeMobileBtn = document.getElementById('modeMobile');
             var modeEmailBtn  = document.getElementById('modeEmail');
+            var modeAdminBtn  = document.getElementById('modeAdmin');
             var mobileSection = document.getElementById('mobileSection');
             var emailSection  = document.getElementById('emailSection');
             var mobileInput   = document.getElementById('mobile');
@@ -179,18 +228,27 @@
             var serverMsg     = document.getElementById('serverMsg');
             var submitBtn     = document.getElementById('requestOtpBtn');
             var form          = document.getElementById('otpForm');
+            var adminForm     = document.getElementById('adminForm');
 
             function setMode(next) {
                 if (mode === next) return;
                 mode = next;
                 modeMobileBtn.classList.toggle('active', next === 'mobile');
                 modeEmailBtn.classList.toggle('active', next === 'email');
+                modeAdminBtn.classList.toggle('active', next === 'admin');
                 mobileSection.style.display = next === 'mobile' ? '' : 'none';
                 emailSection.style.display  = next === 'email'  ? '' : 'none';
+                form.style.display      = next !== 'admin' ? '' : 'none';
+                adminForm.style.display = next === 'admin' ? '' : 'none';
                 clearServerMsg(); validate();
+                if (next === 'admin') {
+                    document.getElementById('adminEmail').focus();
+                    validateAdmin();
+                }
             }
             modeMobileBtn.addEventListener('click', function () { setMode('mobile'); });
             modeEmailBtn .addEventListener('click', function () { setMode('email');  });
+            modeAdminBtn .addEventListener('click', function () { setMode('admin');  });
 
             function clearServerMsg() { serverMsg.textContent = ''; serverMsg.className = 'server-msg'; }
 
@@ -286,34 +344,28 @@
                       var html = '';
                       if (status === 'sent') {
                           serverMsg.className = 'server-msg success';
-                          html = '✅ OTP sent to <strong>' + session.destination + '</strong> in ' + elapsedMs + ' ms.<br>' +
+                          html = '&#10003; OTP sent to <strong>' + session.destination + '</strong> in ' + elapsedMs + ' ms.<br>' +
                                  '<small>Please check your inbox (and spam folder).</small>';
                       } else if (status === 'queued') {
                           serverMsg.className = 'server-msg success';
-                          html = '⏳ OTP <strong>queued</strong> for <strong>' + session.destination + '</strong>.<br>' +
+                          html = '&#8987; OTP <strong>queued</strong> for <strong>' + session.destination + '</strong>.<br>' +
                                  '<small>Direct SMTP send failed; the email is in the queue and will be retried.<br>' +
                                  'Reason: ' + (b.deliveryError || 'unknown') + '</small>';
-                          if (b.demoCode) {
-                              html += '<br>Backup code: <strong style="font-size:18px; letter-spacing:3px;">' + b.demoCode + '</strong>';
-                          }
+                          if (b.demoCode) html += '<br>Backup code: <strong style="font-size:18px;letter-spacing:3px">' + b.demoCode + '</strong>';
                       } else if (status === 'demo') {
                           serverMsg.className = 'server-msg success';
                           html = 'OTP generated for <strong>' + session.destination + '</strong>.<br>' +
-                                 '<small>(Demo mode — no live SMS gateway configured)</small><br>' +
-                                 'Your OTP is: <strong style="font-size:18px; letter-spacing:3px;">' + b.demoCode + '</strong>';
-                      } else { // failed
+                                 '<small>(Demo mode &mdash; no live SMS gateway configured)</small><br>' +
+                                 'Your OTP is: <strong style="font-size:18px;letter-spacing:3px">' + b.demoCode + '</strong>';
+                      } else {
                           serverMsg.className = 'server-msg error';
-                          html = '⚠️ Email delivery failed for <strong>' + session.destination + '</strong>.<br>' +
+                          html = '&#9888; Email delivery failed for <strong>' + session.destination + '</strong>.<br>' +
                                  '<small>' + (b.deliveryError || 'Unknown error') + '</small>';
-                          if (b.demoCode) {
-                              html += '<br>Use this OTP to continue: <strong style="font-size:18px; letter-spacing:3px;">' + b.demoCode + '</strong>';
-                          }
+                          if (b.demoCode) html += '<br>Use this OTP to continue: <strong style="font-size:18px;letter-spacing:3px">' + b.demoCode + '</strong>';
                       }
                       serverMsg.innerHTML = html;
 
-                      var delay = (status === 'sent') ? 1100
-                                : (status === 'queued') ? 2500
-                                : 3000;
+                      var delay = status === 'sent' ? 1100 : status === 'queued' ? 2500 : 3000;
                       setTimeout(function () {
                           window.location.href = '/otp/verify-page?sid=' + encodeURIComponent(b.sessionId) + '&v=' + Date.now();
                       }, delay);
@@ -324,6 +376,65 @@
                       serverMsg.className = 'server-msg error';
                       serverMsg.textContent = 'Network error. Please try again.';
                   });
+            });
+
+            // ---- Admin login ----
+            var adminEmailInput    = document.getElementById('adminEmail');
+            var adminPasswordInput = document.getElementById('adminPassword');
+            var adminEmailError    = document.getElementById('adminEmailError');
+            var adminPasswordError = document.getElementById('adminPasswordError');
+            var adminServerMsg     = document.getElementById('adminServerMsg');
+            var adminLoginBtn      = document.getElementById('adminLoginBtn');
+
+            function validateAdmin() {
+                var emailVal = (adminEmailInput.value || '').trim();
+                var pwdVal   = (adminPasswordInput.value || '').trim();
+                var emailOk  = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal);
+                adminEmailError.textContent    = adminEmailInput.dataset.touched    ? (emailOk ? '' : 'Valid email is required.') : '';
+                adminPasswordError.textContent = adminPasswordInput.dataset.touched ? (pwdVal  ? '' : 'Password is required.')    : '';
+                adminLoginBtn.disabled = !(emailOk && pwdVal);
+            }
+            adminEmailInput.addEventListener('input', function () { adminEmailInput.dataset.touched = '1'; validateAdmin(); });
+            adminEmailInput.addEventListener('blur',  function () { adminEmailInput.dataset.touched = '1'; validateAdmin(); });
+            adminPasswordInput.addEventListener('input', function () { adminPasswordInput.dataset.touched = '1'; validateAdmin(); });
+            adminPasswordInput.addEventListener('blur',  function () { adminPasswordInput.dataset.touched = '1'; validateAdmin(); });
+
+            adminForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                adminEmailInput.dataset.touched    = '1';
+                adminPasswordInput.dataset.touched = '1';
+                validateAdmin();
+                if (adminLoginBtn.disabled) return;
+
+                adminServerMsg.className = 'server-msg';
+                adminServerMsg.textContent = '';
+                adminLoginBtn.disabled = true;
+                adminLoginBtn.textContent = 'Signing in...';
+
+                fetch('/otp/admin-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ email: adminEmailInput.value.trim(), password: adminPasswordInput.value })
+                })
+                .then(function (res) { return res.json(); })
+                .then(function (b) {
+                    if (b.ok) {
+                        adminServerMsg.className = 'server-msg success';
+                        adminServerMsg.textContent = 'Login successful! Redirecting to admin panel...';
+                        setTimeout(function () { window.location.href = b.redirectUrl || '/Admin/'; }, 800);
+                    } else {
+                        adminLoginBtn.disabled = false;
+                        adminLoginBtn.textContent = 'Sign in as Admin';
+                        adminServerMsg.className = 'server-msg error';
+                        adminServerMsg.textContent = b.error || 'Login failed. Please try again.';
+                    }
+                })
+                .catch(function () {
+                    adminLoginBtn.disabled = false;
+                    adminLoginBtn.textContent = 'Sign in as Admin';
+                    adminServerMsg.className = 'server-msg error';
+                    adminServerMsg.textContent = 'Network error. Please try again.';
+                });
             });
 
             validate();

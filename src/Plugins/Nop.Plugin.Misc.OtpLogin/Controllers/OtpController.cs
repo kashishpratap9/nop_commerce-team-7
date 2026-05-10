@@ -9,6 +9,7 @@ using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Messages;
 using Nop.Plugin.Misc.OtpLogin.Services;
 using Nop.Services.Authentication;
+using Nop.Services.Configuration;
 using Nop.Services.Customers;
 using Nop.Services.Messages;
 
@@ -37,6 +38,19 @@ public class OtpController : Controller
     #region In-memory store (per-process)
 
     private static readonly ConcurrentDictionary<string, OtpRecord> _store = new();
+
+    // Holds verified-but-not-yet-registered new users awaiting registration form submission
+    private static readonly ConcurrentDictionary<string, PendingRegistration> _pendingRegistrations = new();
+
+    private sealed class PendingRegistration
+    {
+        public string Token { get; set; }
+        public string Type { get; set; }       // "email" or "mobile"
+        public string Email { get; set; }
+        public string CountryCode { get; set; }
+        public string Mobile { get; set; }
+        public DateTime ExpiresAt { get; set; }
+    }
 
     private sealed class OtpRecord
     {
@@ -170,7 +184,8 @@ public class OtpController : Controller
         {
             var (ok, err) = await _otpEmailSender.SendAsync(toEmail, subject, body);
             if (ok) return ("sent", null);
-            _logger.LogWarning("Dedicated OTP SMTP failed for {Email}: {Err}. Falling back to admin email account.", toEmail, err);
+            _logger.LogWarning("Dedicated OTP SMTP failed for {Email}: {Err}.", toEmail, err);
+            return ("failed", err);
         }
 
         // ===== Path B: nopCommerce admin email account =====
@@ -280,6 +295,15 @@ public class OtpController : Controller
         public string SessionId { get; set; }
     }
 
+    public class OtpCompleteRegistrationDto
+    {
+        public string RegistrationToken { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public string Email { get; set; }   // required when OTP type=mobile
+        public string Phone { get; set; }   // optional when OTP type=email
+    }
+
     #endregion
 
     #region UI pages (static HTML served from plugin)
@@ -300,6 +324,66 @@ public class OtpController : Controller
         if (!System.IO.File.Exists(path)) return NotFound("OTP verify page not found.");
         Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
         return PhysicalFile(path, "text/html; charset=utf-8");
+    }
+
+    #endregion
+
+    #region Admin login
+
+    public class AdminLoginDto
+    {
+        public string Email    { get; set; }
+        public string Password { get; set; }
+    }
+
+    [HttpPost("admin-login")]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> AdminLogin([FromBody] AdminLoginDto dto)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Email) || string.IsNullOrWhiteSpace(dto.Password))
+            return Ok(new { ok = false, error = "Email and password are required." });
+
+        try
+        {
+            // Validate credentials using nopCommerce's built-in registration service
+            var result = await _customerRegistrationService.ValidateCustomerAsync(
+                dto.Email.Trim(), dto.Password.Trim());
+
+            if (result != CustomerLoginResults.Successful)
+            {
+                var msg = result switch
+                {
+                    CustomerLoginResults.CustomerNotExist => "No account found with this email.",
+                    CustomerLoginResults.Deleted          => "This account has been deleted.",
+                    CustomerLoginResults.NotActive        => "This account is not active.",
+                    CustomerLoginResults.NotRegistered    => "This account is not registered.",
+                    CustomerLoginResults.LockedOut        => "This account is locked. Please try later.",
+                    CustomerLoginResults.WrongPassword    => "Incorrect password.",
+                    _ => "Login failed. Please check your credentials."
+                };
+                return Ok(new { ok = false, error = msg });
+            }
+
+            // Load customer and verify admin role
+            var customer = await _customerService.GetCustomerByEmailAsync(dto.Email.Trim().ToLowerInvariant());
+            if (customer == null)
+                return Ok(new { ok = false, error = "Account not found." });
+
+            var isAdmin = await _customerService.IsAdminAsync(customer);
+            if (!isAdmin)
+                return Ok(new { ok = false, error = "Access denied. This login is for administrators only." });
+
+            // Sign in and redirect to admin panel
+            await _authenticationService.SignInAsync(customer, isPersistent: false);
+            _logger.LogInformation("Admin login successful for {Email}", dto.Email);
+
+            return Ok(new { ok = true, redirectUrl = "/Admin/" });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Admin login error for {Email}", dto.Email);
+            return Ok(new { ok = false, error = "Login failed: " + ex.Message });
+        }
     }
 
     #endregion
@@ -443,59 +527,62 @@ public class OtpController : Controller
         rec.Verified = true;
         _store.TryRemove(dto.SessionId, out _);
 
-        bool isNewUser = false;
         try
         {
-            string lookupEmail = rec.Type == "email"
-                ? rec.Email?.Trim().ToLowerInvariant()
-                : $"{rec.CountryCode?.TrimStart('+')}{rec.Mobile}@otp.local";
+            Customer customer = null;
 
-            if (string.IsNullOrEmpty(lookupEmail))
-                return Ok(new { ok = false, error = "Could not determine user identity from OTP session." });
+            if (rec.Type == "email")
+            {
+                // Email login: look up directly by email
+                var email = rec.Email?.Trim().ToLowerInvariant();
+                if (string.IsNullOrEmpty(email))
+                    return Ok(new { ok = false, error = "Could not determine user identity from OTP session." });
 
-            var customer = await _customerService.GetCustomerByEmailAsync(lookupEmail);
+                customer = await _customerService.GetCustomerByEmailAsync(email);
+            }
+            else
+            {
+                // Phone login: look up by stored phone number
+                var fullPhone = (rec.CountryCode ?? "") + rec.Mobile;
+                if (string.IsNullOrEmpty(fullPhone))
+                    return Ok(new { ok = false, error = "Could not determine user identity from OTP session." });
+
+                var matches = await _customerService.GetAllCustomersAsync(phone: fullPhone, pageSize: 1);
+                customer = matches.FirstOrDefault();
+
+                // Fallback: also check the legacy @otp.local email format
+                if (customer == null)
+                {
+                    var legacyEmail = $"{rec.CountryCode?.TrimStart('+')}{rec.Mobile}@otp.local";
+                    customer = await _customerService.GetCustomerByEmailAsync(legacyEmail);
+                }
+            }
 
             if (customer == null)
             {
-                isNewUser = true;
-                var store = await _storeContext.GetCurrentStoreAsync();
-
-                var newCustomer = new Customer
+                // New user — store pending registration and redirect to registration page
+                var regToken = Guid.NewGuid().ToString("N");
+                _pendingRegistrations[regToken] = new PendingRegistration
                 {
-                    CustomerGuid = Guid.NewGuid(),
-                    Active = true,
-                    CreatedOnUtc = DateTime.UtcNow,
-                    LastActivityDateUtc = DateTime.UtcNow,
-                    RegisteredInStoreId = store.Id
+                    Token = regToken,
+                    Type = rec.Type,
+                    Email = rec.Email,
+                    CountryCode = rec.CountryCode,
+                    Mobile = rec.Mobile,
+                    ExpiresAt = DateTime.UtcNow.AddMinutes(15)
                 };
-                await _customerService.InsertCustomerAsync(newCustomer);
 
-                var randomPwd = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18)) + "!Aa1";
-
-                var registrationRequest = new CustomerRegistrationRequest(
-                    newCustomer,
-                    lookupEmail,
-                    _customerSettings.UsernamesEnabled ? lookupEmail : lookupEmail,
-                    randomPwd,
-                    _customerSettings.DefaultPasswordFormat,
-                    store.Id,
-                    isApproved: true);
-
-                var regResult = await _customerRegistrationService.RegisterCustomerAsync(registrationRequest);
-                if (!regResult.Success)
+                return Ok(new
                 {
-                    var errs = string.Join("; ", regResult.Errors ?? new List<string>());
-                    _logger.LogWarning("OTP auto-registration failed for {Email}: {Errors}", lookupEmail, errs);
-                    return Ok(new { ok = false, error = "Could not auto-register user: " + errs });
-                }
-
-                if (rec.Type == "mobile" && !string.IsNullOrEmpty(rec.Mobile))
-                    newCustomer.Phone = (rec.CountryCode ?? "") + rec.Mobile;
-
-                customer = newCustomer;
-                await _customerService.UpdateCustomerAsync(customer);
+                    ok = true,
+                    isNewUser = true,
+                    registrationToken = regToken,
+                    redirectUrl = $"/otp/register-page?token={regToken}&type={rec.Type}",
+                    message = "OTP verified. Please complete your registration."
+                });
             }
-            else if (!customer.Active)
+
+            if (!customer.Active)
             {
                 customer.Active = true;
                 await _customerService.UpdateCustomerAsync(customer);
@@ -506,11 +593,9 @@ public class OtpController : Controller
             return Ok(new
             {
                 ok = true,
-                isNewUser,
+                isNewUser = false,
                 redirectUrl = "/",
-                message = isNewUser
-                    ? "Account created and signed in successfully."
-                    : "OTP verified successfully. Signing you in..."
+                message = "OTP verified successfully. Signing you in..."
             });
         }
         catch (Exception ex)
@@ -612,6 +697,132 @@ public class OtpController : Controller
                 _        => $"Failed to deliver new OTP to {rec.Destination}."
             }
         });
+    }
+
+    [HttpGet("register-page")]
+    public IActionResult RegisterPage([FromQuery] string token)
+    {
+        var path = GetPluginContentPath("otp-register.html");
+        if (!System.IO.File.Exists(path))
+            return NotFound("Registration page not found.");
+        return Content(System.IO.File.ReadAllText(path), "text/html");
+    }
+
+    [HttpPost("complete-registration")]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> CompleteRegistration([FromBody] OtpCompleteRegistrationDto dto)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.RegistrationToken))
+            return BadRequest(new { ok = false, error = "Invalid request." });
+
+        if (!_pendingRegistrations.TryGetValue(dto.RegistrationToken, out var pending))
+            return Ok(new { ok = false, error = "Registration session expired or invalid. Please start again." });
+
+        if (DateTime.UtcNow > pending.ExpiresAt)
+        {
+            _pendingRegistrations.TryRemove(dto.RegistrationToken, out _);
+            return Ok(new { ok = false, expired = true, error = "Registration session expired. Please start over." });
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.FirstName))
+            return Ok(new { ok = false, error = "First name is required." });
+        if (string.IsNullOrWhiteSpace(dto.LastName))
+            return Ok(new { ok = false, error = "Last name is required." });
+
+        // For phone OTP users, email is required to avoid @otp.local dummy accounts
+        if (pending.Type == "mobile" && string.IsNullOrWhiteSpace(dto.Email))
+            return Ok(new { ok = false, error = "Email address is required." });
+
+        if (pending.Type == "mobile" && !dto.Email.Contains('@'))
+            return Ok(new { ok = false, error = "Please enter a valid email address." });
+
+        _pendingRegistrations.TryRemove(dto.RegistrationToken, out _);
+
+        try
+        {
+            // Determine the account email: use real email for both flows
+            string accountEmail = pending.Type == "email"
+                ? pending.Email?.Trim().ToLowerInvariant()
+                : dto.Email.Trim().ToLowerInvariant();
+
+            // Phone supplied during email-OTP registration (optional)
+            string phoneToStore = pending.Type == "mobile"
+                ? (pending.CountryCode ?? "") + pending.Mobile
+                : (string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim());
+
+            // Guard: check if this email is already registered
+            var existing = await _customerService.GetCustomerByEmailAsync(accountEmail);
+            if (existing != null)
+            {
+                // If phone was provided, update it on the existing account
+                if (!string.IsNullOrEmpty(phoneToStore) && string.IsNullOrEmpty(existing.Phone))
+                {
+                    existing.Phone = phoneToStore;
+                    await _customerService.UpdateCustomerAsync(existing);
+                }
+                await _authenticationService.SignInAsync(existing, isPersistent: true);
+                return Ok(new { ok = true, isNewUser = false, redirectUrl = "/", message = "An account with this email already exists. Signed in." });
+            }
+
+            // If phone OTP: also guard against duplicate phone number
+            if (pending.Type == "mobile")
+            {
+                var fullPhone = (pending.CountryCode ?? "") + pending.Mobile;
+                var phoneMatches = await _customerService.GetAllCustomersAsync(phone: fullPhone, pageSize: 1);
+                var phoneExisting = phoneMatches.FirstOrDefault();
+                if (phoneExisting != null)
+                {
+                    await _authenticationService.SignInAsync(phoneExisting, isPersistent: true);
+                    return Ok(new { ok = true, isNewUser = false, redirectUrl = "/", message = "An account with this phone number already exists. Signed in." });
+                }
+            }
+
+            var store = await _storeContext.GetCurrentStoreAsync();
+            var newCustomer = new Customer
+            {
+                CustomerGuid = Guid.NewGuid(),
+                Active = true,
+                CreatedOnUtc = DateTime.UtcNow,
+                LastActivityDateUtc = DateTime.UtcNow,
+                RegisteredInStoreId = store.Id
+            };
+            await _customerService.InsertCustomerAsync(newCustomer);
+
+            var randomPwd = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18)) + "!Aa1";
+            var registrationRequest = new CustomerRegistrationRequest(
+                newCustomer,
+                accountEmail,
+                accountEmail,
+                randomPwd,
+                _customerSettings.DefaultPasswordFormat,
+                store.Id,
+                isApproved: true);
+
+            var regResult = await _customerRegistrationService.RegisterCustomerAsync(registrationRequest);
+            if (!regResult.Success)
+            {
+                var errs = string.Join("; ", regResult.Errors ?? new List<string>());
+                _logger.LogWarning("OTP registration failed for {Email}: {Errors}", accountEmail, errs);
+                return Ok(new { ok = false, error = "Could not create account: " + errs });
+            }
+
+            newCustomer.FirstName = dto.FirstName.Trim();
+            newCustomer.LastName = dto.LastName.Trim();
+            if (!string.IsNullOrEmpty(phoneToStore))
+                newCustomer.Phone = phoneToStore;
+
+            await _customerService.UpdateCustomerAsync(newCustomer);
+            await _authenticationService.SignInAsync(newCustomer, isPersistent: true);
+
+            _logger.LogInformation("New customer registered via OTP: {Email}", accountEmail);
+
+            return Ok(new { ok = true, isNewUser = true, redirectUrl = "/", message = "Account created successfully. Welcome!" });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "OTP complete-registration failed");
+            return Ok(new { ok = false, error = "Registration failed: " + ex.Message });
+        }
     }
 
     [HttpGet("status/{sessionId}")]

@@ -74,8 +74,8 @@
         .expiry-row .expiry-time.warning { color: #d97706; }
         .expiry-row .expiry-time.expired { color: var(--error); }
 
-        .error-msg   { color: var(--error);   font-size: 13px; min-height: 18px; margin-top: 10px; }
-        .success-msg { color: var(--success); font-size: 13px; margin-top: 10px; font-weight: 600; }
+        .error-msg   { color: var(--error);   font-size: 13px; min-height: 18px; margin-top: 10px; user-select: none; cursor: default; }
+        .success-msg { color: var(--success); font-size: 13px; margin-top: 10px; font-weight: 600; user-select: none; }
 
         button.primary {
             width: 100%; margin-top: 16px; padding: 13px 14px;
@@ -249,7 +249,10 @@
                 if (rem <= 0) {
                     expiryTime.textContent = 'Expired';
                     expiryTime.className = 'expiry-time expired';
+                    // Lock inputs client-side when timer hits zero
+                    boxes.forEach(function (bx) { bx.disabled = true; });
                     verifyBtn.disabled = true;
+                    err.textContent = 'OTP has expired. Please use Resend OTP to get a new code.';
                     return;
                 }
                 expiryTime.textContent = fmtMs(rem);
@@ -295,6 +298,30 @@
             function setError(msg)   { err.textContent = msg || ''; ok.style.display = 'none'; }
             function setOk(html)     { ok.innerHTML = html; ok.style.display = 'block'; err.textContent = ''; }
 
+            // Handle session expiry on any fetch response
+            function handleSessionExpiry(b) {
+                if (b && b.sessionExpired) {
+                    lockInputs('Your session has expired. Redirecting to login...');
+                    setTimeout(function () { window.location.href = '/otp/login'; }, 2000);
+                    return true;
+                }
+                return false;
+            }
+
+            // Clear boxes and refocus first input (called after wrong attempt)
+            function clearBoxes() {
+                boxes.forEach(function (bx) { bx.value = ''; bx.classList.remove('filled'); });
+                boxes[0].focus();
+                updateVerifyEnabled();
+            }
+
+            // Lock all input — called when locked or expired server-side
+            function lockInputs(msg) {
+                boxes.forEach(function (bx) { bx.disabled = true; bx.classList.remove('filled'); });
+                verifyBtn.disabled = true;
+                if (msg) setError(msg);
+            }
+
             // ---- Verify ----
             form.addEventListener('submit', function (e) {
                 e.preventDefault();
@@ -313,19 +340,29 @@
                   .then(function (r) {
                       verifyBtn.textContent = 'Verify & continue';
                       var b = r.body || {};
+                      if (handleSessionExpiry(b)) return;
                       if (b.ok) {
-                          var msg = b.isNewUser
-                              ? '🎉 Welcome! Your account has been created and you are now signed in. Redirecting...'
-                              : '✅ OTP verified successfully. Signing you in...';
-                          setOk(msg);
-                          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-                          setTimeout(function () { window.location.href = b.redirectUrl || '/'; }, 1200);
-                      } else {
-                          setError(b.error || 'Verification failed.');
-                          if (b.expired || b.locked) {
-                              verifyBtn.disabled = true;
+                          if (b.isNewUser && b.registrationToken) {
+                              // New user — save destination for registration page then redirect
+                              try { localStorage.setItem('nop_otp_reg_dest', session.destination || ''); } catch (e) {}
+                              try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+                              window.location.href = b.redirectUrl || ('/otp/register-page?token=' + b.registrationToken);
                           } else {
-                              updateVerifyEnabled();
+                              setOk('&#10003; OTP verified successfully. Signing you in...');
+                              try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+                              setTimeout(function () { window.location.href = b.redirectUrl || '/'; }, 1200);
+                          }
+                      } else {
+                          if (b.locked) {
+                              // Max attempts reached — lock everything, prompt to resend
+                              lockInputs(b.error || 'Too many incorrect attempts. Please request a new OTP.');
+                          } else if (b.expired) {
+                              // Expired confirmed by server — lock inputs
+                              lockInputs(b.error || 'OTP has expired. Please request a new one.');
+                          } else {
+                              // Wrong code but retries remain — clear boxes for easy re-entry
+                              setError(b.error || 'Verification failed.');
+                              clearBoxes();
                           }
                       }
                   })
@@ -349,6 +386,7 @@
                 }).then(function (res) { return res.json().then(function (b) { return { res: res, body: b }; }); })
                   .then(function (r) {
                       var b = r.body || {};
+                      if (handleSessionExpiry(b)) return;
                       if (!r.res.ok && r.res.status === 404) {
                           setError('Session expired. Redirecting to request a new OTP...');
                           setTimeout(function () { window.location.href = '/otp/login'; }, 1500);

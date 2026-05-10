@@ -271,6 +271,25 @@ public static class ServiceCollectionExtensions
             options.LoginPath = NopAuthenticationDefaults.LoginPath;
             options.AccessDeniedPath = NopAuthenticationDefaults.AccessDeniedPath;
             options.ReturnUrlParameter = NopAuthenticationDefaults.ReturnUrlParameter;
+            // Session expires after 30 minutes of inactivity; each request resets the timer
+            options.SlidingExpiration = true;
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+            // For AJAX/API requests: return JSON 401 instead of HTML redirect
+            options.Events.OnRedirectToLogin = ctx =>
+            {
+                var isApiRequest = ctx.Request.Headers["Accept"].ToString().Contains("application/json")
+                    || ctx.Request.Headers["X-Requested-With"] == "XMLHttpRequest"
+                    || ctx.Request.Path.StartsWithSegments("/otp");
+                if (isApiRequest)
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    ctx.Response.ContentType = "application/json";
+                    return ctx.Response.WriteAsync(
+                        "{\"ok\":false,\"sessionExpired\":true,\"error\":\"Your session has expired. Please log in again.\",\"redirectUrl\":\"/otp/login\"}");
+                }
+                ctx.Response.Redirect(ctx.RedirectUri);
+                return Task.CompletedTask;
+            };
         });
 
         //add external authentication

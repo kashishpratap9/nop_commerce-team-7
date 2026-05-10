@@ -1,6 +1,7 @@
-using System.Net;
-using System.Net.Mail;
+using MailKit.Net.Smtp;
+using MailKit.Security;
 using Microsoft.Extensions.Logging;
+using MimeKit;
 
 namespace Nop.Plugin.Misc.OtpLogin.Services;
 
@@ -53,26 +54,26 @@ public class OtpEmailSender : IOtpEmailSender
 
         try
         {
-            using var msg = new MailMessage
-            {
-                From = new MailAddress(_options.FromAddress, _options.FromDisplayName),
-                Subject = subject,
-                Body = htmlBody,
-                IsBodyHtml = true
-            };
-            msg.To.Add(new MailAddress(toEmail));
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(_options.FromDisplayName, _options.FromAddress));
+            message.To.Add(new MailboxAddress(toEmail, toEmail));
+            message.Subject = subject;
+            message.Body = new TextPart("html") { Text = htmlBody };
 
-            using var smtp = new SmtpClient(_options.Host, _options.Port)
-            {
-                EnableSsl = _options.UseSsl || _options.Port == 587,
-                DeliveryMethod = SmtpDeliveryMethod.Network,
-                UseDefaultCredentials = false,
-                Credentials = new NetworkCredential(_options.Username, _options.Password),
-                Timeout = 15000
-            };
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            using var smtp = new SmtpClient();
 
-            await smtp.SendMailAsync(msg);
-            _logger.LogInformation("OTP email sent to {To} via dedicated OTP SMTP {Host}:{Port}",
+            // Port 587 → STARTTLS, Port 465 → SSL, anything else → auto
+            var secureOption = _options.Port == 465
+                ? SecureSocketOptions.SslOnConnect
+                : SecureSocketOptions.StartTls;
+
+            await smtp.ConnectAsync(_options.Host, _options.Port, secureOption, cts.Token);
+            await smtp.AuthenticateAsync(_options.Username, _options.Password, cts.Token);
+            await smtp.SendAsync(message, cts.Token);
+            await smtp.DisconnectAsync(true, cts.Token);
+
+            _logger.LogInformation("OTP email sent to {To} via MailKit SMTP {Host}:{Port}",
                 toEmail, _options.Host, _options.Port);
             return (true, null);
         }

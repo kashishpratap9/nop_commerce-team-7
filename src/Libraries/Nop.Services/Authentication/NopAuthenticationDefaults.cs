@@ -25,7 +25,7 @@ public static partial class NopAuthenticationDefaults
     /// <summary>
     /// The default value for the login path
     /// </summary>
-    public static PathString LoginPath => new("/login");
+    public static PathString LoginPath => new("/otp/login");
 
     /// <summary>
     /// The default value for the access denied path
