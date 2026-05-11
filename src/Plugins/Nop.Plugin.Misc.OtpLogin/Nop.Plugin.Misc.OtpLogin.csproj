@@ -49,12 +49,14 @@
     <MSBuild Projects="@(ClearPluginAssemblies)" Properties="PluginPath=$(OutDir)" Targets="NopClear" />
   </Target>
 
-  <!-- Re-copy MailKit and its dependencies after NopClear removes them -->
+  <!-- Re-copy MailKit and its dependencies after NopClear removes them.
+       Uses Path.Combine so it works on both Windows ($(NuGetPackageRoot) ends with '\')
+       and Linux CI ($(NuGetPackageRoot) ends without a trailing '/'). -->
   <Target Name="CopyMailKitDeps" AfterTargets="NopTarget">
     <ItemGroup>
-      <MailKitFiles Include="$(NuGetPackageRoot)mailkit\4.16.0\lib\net8.0\MailKit.dll" />
-      <MailKitFiles Include="$(NuGetPackageRoot)mimekit\4.16.0\lib\net8.0\MimeKit.dll" />
-      <MailKitFiles Include="$(NuGetPackageRoot)bouncycastle.cryptography\2.6.2\lib\netstandard2.0\BouncyCastle.Cryptography.dll" />
+      <MailKitFiles Include="$([System.IO.Path]::Combine('$(NuGetPackageRoot)', 'mailkit', '4.16.0', 'lib', 'net8.0', 'MailKit.dll'))" />
+      <MailKitFiles Include="$([System.IO.Path]::Combine('$(NuGetPackageRoot)', 'mimekit', '4.16.0', 'lib', 'net8.0', 'MimeKit.dll'))" />
+      <MailKitFiles Include="$([System.IO.Path]::Combine('$(NuGetPackageRoot)', 'bouncycastle.cryptography', '2.6.2', 'lib', 'netstandard2.0', 'BouncyCastle.Cryptography.dll'))" />
     </ItemGroup>
     <Copy SourceFiles="@(MailKitFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
   </Target>
