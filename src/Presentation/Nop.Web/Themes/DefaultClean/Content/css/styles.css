@@ -8355,12 +8355,12 @@ html.font-large body { zoom: 1.143; }
 }
 
 .font-size-option {
-  border: 1px solid #ddd;
-  background: transparent;
+  border: 1px solid #003d82;
+  background: #003d82;
   cursor: pointer;
   border-radius: 3px;
   padding: 2px 6px;
-  color: var(--gray-color);
+  color: #ffffff;
   font-family: Arial, Helvetica, sans-serif;
   font-weight: bold;
   line-height: 1.2;
@@ -8368,14 +8368,15 @@ html.font-large body { zoom: 1.143; }
 }
 
 .font-size-option:hover {
-  border-color: #999;
-  color: var(--dark-gray-color);
+  border-color: #002a5c;
+  background: #002a5c;
+  color: #ffffff;
 }
 
 .font-size-option.selected {
-  border-color: var(--accent-blue-color);
-  background: #e8f4fb;
-  color: var(--accent-blue-color);
+  border-color: #001f45;
+  background: #001f45;
+  color: #ffffff;
 }
 
 /* Visual scale hint: each button renders at its own target size */
