@@ -18,7 +18,7 @@ namespace Nop.Plugin.Misc.OtpLogin.Controllers;
 /// <summary>
 /// OTP (One-Time Password) controller.
 /// Implements: 6-digit OTP, hashed storage, expiry, retry limits,
-/// resend cooldown, delivery status tracking, email delivery,
+/// resend cooldown, delivery status tracking, email/SMS delivery,
 /// and auto-registration / sign-in on successful verification.
 /// </summary>
 [Route("otp")]
@@ -30,8 +30,8 @@ public class OtpController : Controller
     private const int OTP_EXPIRY_SECONDS = 5 * 60;          // 5 minutes
     private const int MAX_VERIFY_ATTEMPTS = 5;
     private const int MAX_RESENDS = 3;
-    private const int RESEND_LOCK_SECONDS = 60;             // 60s between resends
-    private const int RESEND_COOLDOWN_SECONDS = 15 * 60;    // 15 min cooldown after limit
+    private const int RESEND_LOCK_SECONDS = 60;             // 60 seconds between resends
+    private const int RESEND_COOLDOWN_SECONDS = 15 * 60;    // 15 min cooldown after max resends
 
     #endregion
 
@@ -39,7 +39,7 @@ public class OtpController : Controller
 
     private static readonly ConcurrentDictionary<string, OtpRecord> _store = new();
 
-    // Holds verified-but-not-yet-registered new users awaiting registration form submission
+    // Holds verified-but-not-yet-registered new users awaiting registration form completion
     private static readonly ConcurrentDictionary<string, PendingRegistration> _pendingRegistrations = new();
 
     private sealed class PendingRegistration
@@ -160,7 +160,7 @@ public class OtpController : Controller
         return $"{cc} {masked}";
     }
 
-    /// <summary>Resolve the absolute path to a file shipped under Content/ in the plugin output dir.</summary>
+    /// <summary>Resolves the absolute path to a file shipped under Content/ in the plugin output directory.</summary>
     private static string GetPluginContentPath(string fileName)
     {
         var asmDir = Path.GetDirectoryName(typeof(OtpController).Assembly.Location) ?? "";
