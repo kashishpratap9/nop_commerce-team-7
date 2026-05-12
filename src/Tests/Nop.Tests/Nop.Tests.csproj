@@ -25,7 +25,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Presentation\Nop.Web\Nop.Web.csproj" />
+<<<<<<< HEAD
     <ProjectReference Include="..\..\Plugins\Nop.Plugin.Misc.OtpLogin\Nop.Plugin.Misc.OtpLogin.csproj" />
+=======
+>>>>>>> a68f225 (unit testcases done)
     <ProjectReference Include="..\..\Plugins\Nop.Plugin.ExternalAuth.Google\Nop.Plugin.ExternalAuth.Google.csproj" />
   </ItemGroup>
 
