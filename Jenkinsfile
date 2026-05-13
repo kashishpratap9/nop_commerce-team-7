@@ -94,7 +94,7 @@ pipeline {
                         /k:"$SONAR_PROJECT_KEY" \
                         /v:"$BUILD_NUMBER" \
                         /d:sonar.token="$SONAR_TOKEN" \
-                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/coverage.opencover.xml" \
+                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/reports/OpenCover.xml" \
                         /d:sonar.branch.name="$BRANCH_NAME" \
                         /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
 
@@ -110,16 +110,14 @@ pipeline {
                         --no-restore \
                         --verbosity minimal \
                         --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
-                        /p:CollectCoverage=true \
-                        /p:CoverletOutput="$WORKSPACE/coverage/" \
-                        /p:CoverletOutputFormat=opencover \
-                        /p:Exclude="[xunit.*]*"
+                        --collect:"XPlat Code Coverage" \
+                        --results-directory "$WORKSPACE/coverage/"
  
                         echo "========== GENERATE REPORT =========="
                         reportgenerator \
-                        -reports:"$WORKSPACE/coverage/coverage.opencover.xml" \
-                        -targetdir:"coverage/reports" \
-                        -reporttypes:"Html;Cobertura" || true
+                        -reports:"$WORKSPACE/coverage/**/coverage.cobertura.xml" \
+                        -targetdir:"$WORKSPACE/coverage/reports" \
+                        -reporttypes:"Html;OpenCover" || true
  
                         echo "========== SONAR END =========="
                         dotnet sonarscanner end \
@@ -196,7 +194,7 @@ pipeline {
                     echo "Current Branch: ${env.BRANCH_NAME}"
                     echo "Build Number: ${env.BUILD_NUMBER}"
                     echo "Rollback Build Param: ${params.ROLLBACK_BUILD}"
-                    echo "Will Deploy: ${params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'feature/UpdateJenkinsFile'}"
+                    echo "Will Deploy: ${params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'develop'}"
                     echo "========================="
                 }
             }
@@ -217,7 +215,7 @@ pipeline {
             {
                 expression 
                 { 
-                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'feature/UpdateJenkinsFile'
+                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'develop'
                 }
             }
 
@@ -264,7 +262,7 @@ pipeline {
             {
                 expression 
                 { 
-                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'feature/UpdateJenkinsFile'
+                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'develop'
                 }
             }
             steps
@@ -295,7 +293,7 @@ pipeline {
                     echo "Rolling back to build #${ROLLBACK_BUILD}..."
 
                     echo "Starting deployment to Azure..."
-                    curl --show-error --fail-withbody \
+                    curl --show-error --fail-with-body \
                         -X POST \
                         -u "$AZ_USER:$AZ_PASS" \
                         -H "Content-Type: application/octet-stream" \
