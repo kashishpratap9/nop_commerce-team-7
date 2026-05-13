@@ -171,6 +171,7 @@ public static class ServiceCollectionExtensions
             options.Cookie.Name = $"{NopCookieDefaults.Prefix}{NopCookieDefaults.SessionCookie}";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            options.IdleTimeout = TimeSpan.FromMinutes(5);
         });
     }
 
@@ -271,9 +272,9 @@ public static class ServiceCollectionExtensions
             options.LoginPath = NopAuthenticationDefaults.LoginPath;
             options.AccessDeniedPath = NopAuthenticationDefaults.AccessDeniedPath;
             options.ReturnUrlParameter = NopAuthenticationDefaults.ReturnUrlParameter;
-            // Session expires after 30 minutes of inactivity; each request resets the timer
+            // Session expires after 5 minutes of inactivity; each request resets the timer
             options.SlidingExpiration = true;
-            options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
             // For AJAX/API requests: return JSON 401 instead of HTML redirect
             options.Events.OnRedirectToLogin = ctx =>
             {
@@ -287,7 +288,11 @@ public static class ServiceCollectionExtensions
                     return ctx.Response.WriteAsync(
                         "{\"ok\":false,\"sessionExpired\":true,\"error\":\"Your session has expired. Please log in again.\",\"redirectUrl\":\"/otp/login\"}");
                 }
-                ctx.Response.Redirect(ctx.RedirectUri);
+                // Append sessionExpired=true so the login page can show the expiry popup
+                var redirectUri = ctx.RedirectUri;
+                if (!redirectUri.Contains("sessionExpired"))
+                    redirectUri = redirectUri + (redirectUri.Contains('?') ? "&" : "?") + "sessionExpired=true";
+                ctx.Response.Redirect(redirectUri);
                 return Task.CompletedTask;
             };
         });

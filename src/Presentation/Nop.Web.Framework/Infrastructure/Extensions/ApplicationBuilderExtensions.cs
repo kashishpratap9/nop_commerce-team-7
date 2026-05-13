@@ -402,6 +402,7 @@ public static class ApplicationBuilderExtensions
             return;
 
         application.UseMiddleware<AuthenticationMiddleware>();
+        application.UseMiddleware<SessionTimeoutMiddleware>();
     }
 
     /// <summary>
