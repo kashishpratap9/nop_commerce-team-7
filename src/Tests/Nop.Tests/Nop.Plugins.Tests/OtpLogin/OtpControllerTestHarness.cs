@@ -111,4 +111,73 @@ internal static class OtpControllerTestHarness
             ?? throw new InvalidOperationException($"Field '{fieldName}' not found on OtpRecord.");
         return (T)prop.GetValue(record);
     }
+
+    /// <summary>Writes a property value onto the stored OtpRecord for a given sessionId.</summary>
+    public static void SetStoredField<T>(string sessionId, string fieldName, T value)
+    {
+        var storeField = typeof(OtpController).GetField("_store",
+            BindingFlags.NonPublic | BindingFlags.Static)!;
+        var dict = (IDictionary)storeField.GetValue(null)!;
+        var record = dict[sessionId]
+            ?? throw new InvalidOperationException($"No OTP record for session '{sessionId}'.");
+        var prop = record.GetType().GetProperty(fieldName,
+            BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            ?? throw new InvalidOperationException($"Property '{fieldName}' not found on OtpRecord.");
+        prop.SetValue(record, value);
+    }
+
+    /// <summary>Returns whether an OTP session exists in the in-process store.</summary>
+    public static bool SessionExists(string sessionId)
+    {
+        var storeField = typeof(OtpController).GetField("_store",
+            BindingFlags.NonPublic | BindingFlags.Static)!;
+        return ((IDictionary)storeField.GetValue(null)!).Contains(sessionId);
+    }
+
+    /// <summary>
+    /// Email sender that IS configured but reports send failure.
+    /// This causes the controller to surface <c>demoCode</c> in the response,
+    /// allowing tests to obtain the plaintext OTP without real SMTP.
+    /// </summary>
+    public static Mock<IOtpEmailSender> FailingEmailSender()
+    {
+        var m = new Mock<IOtpEmailSender>();
+        m.SetupGet(x => x.IsConfigured).Returns(true);
+        m.Setup(x => x.SendAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync((false, "smtp-test-error"));
+        return m;
+    }
+
+    /// <summary>
+    /// Builds a controller with injectable <see cref="ICustomerService"/> and
+    /// <see cref="IAuthenticationService"/> mocks for Verify / sign-in tests.
+    /// </summary>
+    public static OtpController BuildFull(
+        Mock<IOtpEmailSender> emailSender,
+        Mock<IOtpSmsSender> smsSender,
+        Mock<ICustomerService> customerService = null,
+        Mock<IAuthenticationService> authService = null)
+    {
+        return new OtpController(
+            emailAccountService: Mock.Of<IEmailAccountService>(),
+            emailSender: Mock.Of<IEmailSender>(),
+            queuedEmailService: Mock.Of<IQueuedEmailService>(),
+            emailAccountSettings: new EmailAccountSettings(),
+            customerService: (customerService ?? new Mock<ICustomerService>()).Object,
+            customerRegistrationService: Mock.Of<ICustomerRegistrationService>(),
+            authenticationService: (authService ?? new Mock<IAuthenticationService>()).Object,
+            storeContext: Mock.Of<IStoreContext>(),
+            customerSettings: new CustomerSettings(),
+            otpEmailSender: emailSender.Object,
+            otpSmsSender: smsSender.Object,
+            logger: NullLogger<OtpController>.Instance);
+    }
+
+    /// <summary>Clears the pending-registrations store between tests.</summary>
+    public static void ClearPendingRegistrations()
+    {
+        var field = typeof(OtpController).GetField("_pendingRegistrations",
+            BindingFlags.NonPublic | BindingFlags.Static)!;
+        ((IDictionary)field.GetValue(null)!).Clear();
+    }
 }
