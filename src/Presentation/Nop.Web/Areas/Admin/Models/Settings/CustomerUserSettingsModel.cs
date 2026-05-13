@@ -19,6 +19,7 @@ public partial record CustomerUserSettingsModel : BaseNopModel, ISettingsModel
         ExternalAuthenticationSettings = new ExternalAuthenticationSettingsModel();
         MultiFactorAuthenticationSettings = new MultiFactorAuthenticationSettingsModel();
         PrivateMessageSettings = new PrivateMessageSettingsModel();
+        LoginSettings = new LoginSettingsModel();
         CustomerAttributeSearchModel = new CustomerAttributeSearchModel();
         AddressAttributeSearchModel = new AddressAttributeSearchModel();
     }
@@ -40,6 +41,8 @@ public partial record CustomerUserSettingsModel : BaseNopModel, ISettingsModel
     public MultiFactorAuthenticationSettingsModel MultiFactorAuthenticationSettings { get; set; }
 
     public PrivateMessageSettingsModel PrivateMessageSettings { get; set; }
+
+    public LoginSettingsModel LoginSettings { get; set; }
 
     public CustomerAttributeSearchModel CustomerAttributeSearchModel { get; set; }
 

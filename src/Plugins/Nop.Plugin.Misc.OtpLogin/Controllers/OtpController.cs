@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Nop.Core;
@@ -88,6 +89,7 @@ public class OtpController : Controller
     protected readonly IOtpEmailSender _otpEmailSender;
     protected readonly IOtpSmsSender _otpSmsSender;
     protected readonly ILogger<OtpController> _logger;
+    protected readonly ISettingService _settingService;
 
     #endregion
 
@@ -105,7 +107,8 @@ public class OtpController : Controller
         CustomerSettings customerSettings,
         IOtpEmailSender otpEmailSender,
         IOtpSmsSender otpSmsSender,
-        ILogger<OtpController> logger)
+        ILogger<OtpController> logger,
+        ISettingService settingService)
     {
         _emailAccountService = emailAccountService;
         _emailSender = emailSender;
@@ -119,6 +122,7 @@ public class OtpController : Controller
         _otpEmailSender = otpEmailSender;
         _otpSmsSender = otpSmsSender;
         _logger = logger;
+        _settingService = settingService;
     }
 
     #endregion
@@ -326,6 +330,35 @@ public class OtpController : Controller
         return PhysicalFile(path, "text/html; charset=utf-8");
     }
 
+    /// <summary>
+    /// Get default login method configured by admin
+    /// </summary>
+    [HttpGet("default-method")]
+    public async Task<IActionResult> GetDefaultLoginMethod()
+    {
+        try
+        {
+            var loginSettings = await _settingService.LoadSettingAsync<LoginSettings>();
+            var defaultMethod = loginSettings.DefaultLoginMethod ?? "OtpEmail";
+
+            // Normalize to frontend format (lowercase)
+            var frontendMethod = defaultMethod == "OtpMobile" ? "mobile" : "email";
+
+            return Ok(new
+            {
+                ok = true,
+                defaultMethod = frontendMethod,
+                allowChange = loginSettings.AllowUserToChangeLoginMethod,
+                rememberChoice = loginSettings.RememberLastUsedMethod
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error getting default login method");
+            return Ok(new { ok = false, defaultMethod = "email", allowChange = true, rememberChoice = true });
+        }
+    }
+
     #endregion
 
     #region Admin login
@@ -466,6 +499,14 @@ public class OtpController : Controller
         record.DeliveryStatus = deliveryStatus;
         record.DeliveryError = deliveryError;
         _store[sessionId] = record;
+
+        // Store the selected login method in session for consistency
+        var loginSettings = await _settingService.LoadSettingAsync<LoginSettings>();
+        if (loginSettings.RememberLastUsedMethod)
+        {
+            HttpContext.Session.SetString(NopCustomerLoginDefaults.SelectedLoginMethodSessionKey,
+                type == "mobile" ? "OtpMobile" : "OtpEmail");
+        }
 
         return Ok(new
         {

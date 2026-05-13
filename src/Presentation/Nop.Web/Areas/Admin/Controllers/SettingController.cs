@@ -1292,6 +1292,13 @@ public partial class SettingController : BaseAdminController
             multiFactorAuthenticationSettings = model.MultiFactorAuthenticationSettings.ToSettings(multiFactorAuthenticationSettings);
             await _settingService.SaveSettingAsync(multiFactorAuthenticationSettings);
 
+            //login settings
+            var loginSettings = await _settingService.LoadSettingAsync<LoginSettings>();
+            loginSettings.DefaultLoginMethod = model.LoginSettings.DefaultLoginMethod;
+            loginSettings.AllowUserToChangeLoginMethod = model.LoginSettings.AllowUserToChangeLoginMethod;
+            loginSettings.RememberLastUsedMethod = model.LoginSettings.RememberLastUsedMethod;
+            await _settingService.SaveSettingAsync(loginSettings);
+
             //activity log
             await _customerActivityService.InsertActivityAsync("EditSettings", await _localizationService.GetResourceAsync("ActivityLog.EditSettings"));
 

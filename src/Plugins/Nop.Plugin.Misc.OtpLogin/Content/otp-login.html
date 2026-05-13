@@ -216,6 +216,8 @@
             });
 
             var mode = 'mobile';
+            var canChangeMethod = true;
+            var rememberMethodChoice = true;
             var modeMobileBtn = document.getElementById('modeMobile');
             var modeEmailBtn  = document.getElementById('modeEmail');
             var modeAdminBtn  = document.getElementById('modeAdmin');
@@ -231,8 +233,17 @@
             var adminForm     = document.getElementById('adminForm');
 
             function setMode(next) {
+                if (!canChangeMethod && mode !== next && mode !== 'admin' && next !== 'admin') {
+                    return; // User is not allowed to change method
+                }
                 if (mode === next) return;
                 mode = next;
+
+                // Store the selected method in sessionStorage if remember is enabled
+                if (rememberMethodChoice && next !== 'admin') {
+                    try { sessionStorage.setItem('nop_login_method', next); } catch (e) {}
+                }
+
                 modeMobileBtn.classList.toggle('active', next === 'mobile');
                 modeEmailBtn.classList.toggle('active', next === 'email');
                 modeAdminBtn.classList.toggle('active', next === 'admin');
@@ -436,6 +447,45 @@
                     adminServerMsg.textContent = 'Network error. Please try again.';
                 });
             });
+
+            // Fetch default login method from admin settings
+            fetch('/otp/default-method')
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
+                    if (data && data.ok) {
+                        canChangeMethod = data.allowChange !== false;
+                        rememberMethodChoice = data.rememberChoice !== false;
+
+                        // Check if there's a saved method in session
+                        var savedMethod = null;
+                        if (rememberMethodChoice) {
+                            try { savedMethod = sessionStorage.getItem('nop_login_method'); } catch (e) {}
+                        }
+
+                        // Use saved method if available and user can change, otherwise use default
+                        var initialMethod = (canChangeMethod && savedMethod) ? savedMethod : data.defaultMethod;
+
+                        // Set the initial mode
+                        setMode(initialMethod || 'email');
+
+                        // Disable mode toggle buttons if user cannot change
+                        if (!canChangeMethod) {
+                            modeMobileBtn.style.pointerEvents = initialMethod === 'mobile' ? 'auto' : 'none';
+                            modeMobileBtn.style.opacity = initialMethod === 'mobile' ? '1' : '0.5';
+                            modeEmailBtn.style.pointerEvents = initialMethod === 'email' ? 'auto' : 'none';
+                            modeEmailBtn.style.opacity = initialMethod === 'email' ? '1' : '0.5';
+                        }
+                    } else {
+                        // Default to email if API call fails
+                        setMode('email');
+                    }
+                    validate();
+                })
+                .catch(function () {
+                    // Default to email if network error
+                    setMode('email');
+                    validate();
+                });
 
             validate();
         })();
