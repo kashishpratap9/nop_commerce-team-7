@@ -545,6 +545,17 @@ public partial class CustomerController : BasePublicController
     [CheckAccessClosedStore(ignore: true)]
     //available even when navigation is not allowed
     [CheckAccessPublicStore(ignore: true)]
+    public virtual async Task<IActionResult> SessionExpire()
+    {
+        // Sign the user out server-side (clears the NopAuthentication cookie)
+        await _authenticationService.SignOutAsync();
+        return RedirectToRoute("Login", new { sessionExpired = true });
+    }
+
+    //available even when a store is closed
+    [CheckAccessClosedStore(ignore: true)]
+    //available even when navigation is not allowed
+    [CheckAccessPublicStore(ignore: true)]
     public virtual async Task<IActionResult> Logout()
     {
         var customer = await _workContext.GetCurrentCustomerAsync();

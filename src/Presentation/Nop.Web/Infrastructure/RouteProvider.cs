@@ -51,6 +51,11 @@ public partial class RouteProvider : BaseRouteProvider, IRouteProvider
             pattern: $"{lang}/logout/",
             defaults: new { controller = "Customer", action = "Logout" });
 
+        //session expire – signs out and redirects to login with sessionExpired flag
+        endpointRouteBuilder.MapControllerRoute(name: "SessionExpire",
+            pattern: $"{lang}/session/expire/",
+            defaults: new { controller = "Customer", action = "SessionExpire" });
+
         //shopping cart
         endpointRouteBuilder.MapControllerRoute(name: NopRouteNames.General.CART,
             pattern: $"{lang}/cart/",

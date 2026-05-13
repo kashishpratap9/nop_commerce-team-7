@@ -171,7 +171,7 @@ public static class ServiceCollectionExtensions
             options.Cookie.Name = $"{NopCookieDefaults.Prefix}{NopCookieDefaults.SessionCookie}";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-            options.IdleTimeout = TimeSpan.FromMinutes(5);
+            options.IdleTimeout = TimeSpan.FromMinutes(1);
         });
     }
 
@@ -272,9 +272,9 @@ public static class ServiceCollectionExtensions
             options.LoginPath = NopAuthenticationDefaults.LoginPath;
             options.AccessDeniedPath = NopAuthenticationDefaults.AccessDeniedPath;
             options.ReturnUrlParameter = NopAuthenticationDefaults.ReturnUrlParameter;
-            // Session expires after 5 minutes of inactivity; each request resets the timer
+            // Session expires after 1 minute of inactivity; each request resets the timer
             options.SlidingExpiration = true;
-            options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+            options.ExpireTimeSpan = TimeSpan.FromMinutes(1);
             // For AJAX/API requests: return JSON 401 instead of HTML redirect
             options.Events.OnRedirectToLogin = ctx =>
             {

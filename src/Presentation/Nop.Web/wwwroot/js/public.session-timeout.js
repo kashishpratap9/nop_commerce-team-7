@@ -1,101 +1,84 @@
 /*
  * Session Timeout Handler
- * - Shows a popup after 5 minutes of user inactivity
- * - Redirects to /login on expiry or when the user clicks "Login Again"
+ * - Only loaded for authenticated (non-guest) users  (controlled in _Root.Head.cshtml)
+ * - Shows popup once after inactivity, then redirects — never repeats
+ * DEMO: SESSION_TIMEOUT_MS = 10s, WARNING_BEFORE_MS = 5s
+ * PROD: SESSION_TIMEOUT_MS = 5*60*1000, WARNING_BEFORE_MS = 30*1000
  */
 (function () {
     'use strict';
 
-    var SESSION_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes
-    var WARNING_BEFORE_MS  = 30 * 1000;      // show popup 30 seconds before expiry
-    var LOGIN_URL          = '/login';
+    var SESSION_TIMEOUT_MS = 1 * 60 * 1000;  // 1 minute
+    var WARNING_BEFORE_MS  = 15 * 1000;       // show popup 15s before expiry
+    var EXPIRE_URL = '/session/expire';  // server: SignOutAsync → redirect /login?sessionExpired=true
+    var LOGIN_URL  = '/login';
 
-    var idleTimer;
-    var warningTimer;
-    var $modal;
-
-    function resetTimers() {
-        clearTimeout(idleTimer);
-        clearTimeout(warningTimer);
-
-        // Show warning 30 s before session expires
-        warningTimer = setTimeout(showPopup, SESSION_TIMEOUT_MS - WARNING_BEFORE_MS);
-
-        // Hard-redirect when session actually expires
-        idleTimer = setTimeout(function () {
-            window.location.href = LOGIN_URL + '?sessionExpired=true';
-        }, SESSION_TIMEOUT_MS);
-    }
-
-    function showPopup() {
-        if ($modal) {
-            $modal.fadeIn(300);
-        }
-    }
-
-    function hidePopup() {
-        if ($modal) {
-            $modal.fadeOut(200);
-        }
-    }
-
-    function bindActivityEvents() {
-        $(document).on('mousemove keydown mousedown touchstart scroll', function () {
-            hidePopup();
-            resetTimers();
-        });
-    }
+    var idleTimer, warningTimer;
+    var $overlay;
+    var expired = false;  // guard: ensures popup + redirect fire only ONCE
 
     function buildModal() {
-        var html = [
-            '<div id="session-timeout-overlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;',
-            'background:rgba(0,0,0,0.55);z-index:99999;align-items:center;justify-content:center;">',
-            '  <div style="background:#fff;border-radius:8px;padding:36px 32px;max-width:420px;width:90%;text-align:center;',
-            '  box-shadow:0 8px 32px rgba(0,0,0,0.22);">',
-            '    <div style="font-size:44px;margin-bottom:12px;">&#9201;</div>',
-            '    <h3 style="margin:0 0 12px;font-size:20px;color:#333;">Session Expired</h3>',
-            '    <p style="color:#555;margin:0 0 24px;line-height:1.6;">',
-            '      Your session has expired.<br>Please log in again to continue.',
-            '    </p>',
-            '    <a href="' + LOGIN_URL + '" id="session-timeout-login-btn"',
-            '       style="display:inline-block;padding:11px 32px;background:#e85d04;color:#fff;',
-            '       border-radius:5px;text-decoration:none;font-weight:600;font-size:15px;',
-            '       transition:background 0.2s;" ',
-            '       onmouseover="this.style.background=\'#c94c00\'" ',
-            '       onmouseout="this.style.background=\'#e85d04\'">',
-            '      Login Again',
-            '    </a>',
-            '  </div>',
+        var css =
+            '#session-timeout-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;' +
+            'background:rgba(0,0,0,0.6);z-index:999999;align-items:center;justify-content:center;}' +
+            '.sto-box{background:#fff;border-radius:10px;padding:40px 36px;max-width:420px;width:90%;' +
+            'text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.25);animation:stoSlideIn 0.3s ease;}' +
+            '@keyframes stoSlideIn{from{transform:translateY(-30px);opacity:0}to{transform:translateY(0);opacity:1}}' +
+            '.sto-icon{font-size:52px;margin-bottom:14px;}' +
+            '.sto-title{margin:0 0 12px;font-size:22px;color:#222;}' +
+            '.sto-msg{color:#555;margin:0 0 26px;line-height:1.65;font-size:15px;}' +
+            '#sto-login-btn{display:inline-block;padding:12px 36px;background:#e85d04;color:#fff;' +
+            'border-radius:6px;text-decoration:none;font-weight:700;font-size:15px;}' +
+            '#sto-login-btn:hover{background:#c94c00;}';
+
+        $('<style>').text(css).appendTo('head');
+
+        $overlay = $(
+            '<div id="session-timeout-overlay">' +
+            '  <div class="sto-box">' +
+            '    <div class="sto-icon">&#9201;</div>' +
+            '    <h3 class="sto-title">Session Expired</h3>' +
+            '    <p class="sto-msg">Your session has expired.<br>Please log in again to continue.</p>' +
+            '    <a id="sto-login-btn" href="' + EXPIRE_URL + '">Login Again</a>' +
+            '  </div>' +
             '</div>'
-        ].join('');
-
-        $modal = $(html).appendTo('body');
-
-        // Make the overlay flex so content is centred
-        $modal.css('display', 'none');
-        $modal.on('fadeIn', function () { $(this).css('display', 'flex'); });
+        ).appendTo('body');
     }
 
-    // Override fadeIn to use flex
-    $.fn.nopFadeInFlex = function (duration) {
-        return this.css('opacity', 0).css('display', 'flex').animate({ opacity: 1 }, duration || 300);
-    };
-
     function showPopup() {
-        if ($modal) {
-            $modal.css({ display: 'flex', opacity: 0 }).animate({ opacity: 1 }, 300);
+        if (expired) return;          // never show twice
+        expired = true;               // set flag immediately
+        stopTimers();                 // stop ALL timers — no more resets
+        $(document).off('mousemove keydown mousedown touchstart scroll click'); // unbind activity
+        if ($overlay && $overlay.length) {
+            $overlay.css({ display: 'flex', opacity: 0 }).animate({ opacity: 1 }, 280);
         }
+    }
+
+    function stopTimers() {
+        clearTimeout(idleTimer);
+        clearTimeout(warningTimer);
+    }
+
+    function resetTimers() {
+        if (expired) return;          // don't reset if already expired
+        stopTimers();
+        warningTimer = setTimeout(showPopup, SESSION_TIMEOUT_MS - WARNING_BEFORE_MS);
+        idleTimer    = setTimeout(function () {
+            if (!expired) {
+                showPopup();
+                // Redirect after a short delay so user sees the popup briefly
+                setTimeout(function () { window.location.href = EXPIRE_URL; }, 1500);
+            }
+        }, SESSION_TIMEOUT_MS);
     }
 
     function init() {
         buildModal();
-        bindActivityEvents();
+        $(document).on('mousemove keydown mousedown touchstart scroll click', function () {
+            resetTimers();
+        });
         resetTimers();
-
-        // If page loaded with ?sessionExpired=true (server-side redirect), show popup immediately
-        if (window.location.search.indexOf('sessionExpired=true') !== -1) {
-            showPopup();
-        }
     }
 
     $(document).ready(init);

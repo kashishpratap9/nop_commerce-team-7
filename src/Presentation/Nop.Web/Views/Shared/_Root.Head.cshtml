@@ -24,7 +24,12 @@
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.countryselect.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.ajaxcart.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.common.js");
-    NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.session-timeout.js");
+
+    // Only load session timeout script for authenticated (logged-in) users
+    if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.session-timeout.js");
+    }
     //when jQuery migrate script logging is active you will see the log in the browser console
     if (commonSettings.JqueryMigrateScriptLoggingActive)
     {
