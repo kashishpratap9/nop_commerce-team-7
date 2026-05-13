@@ -27,7 +27,7 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '20'))
-        timeout(time: 70, unit: 'MINUTES')
+        
     }
  
     stages
