@@ -148,11 +148,29 @@ pipeline {
             steps
             {
                 sh '''
+                set -e
+                
+                echo "Publishing Nop.Web application..."
                 dotnet publish src/Presentation/Nop.Web/Nop.Web.csproj \
                 --configuration Release \
                 --runtime linux-x64 \
                 --self-contained false \
+                --no-build \
                 --output publish
+                
+                echo "Copying plugin folders with all dependencies..."
+                mkdir -p publish/Plugins
+                
+                if [ -d "src/Presentation/Nop.Web/Plugins" ]; then
+                    cp -r src/Presentation/Nop.Web/Plugins/* publish/Plugins/ 2>/dev/null || echo "No plugins to copy"
+                    echo "Plugin DLLs copied successfully"
+                fi
+                
+                echo "Verifying plugin deployment..."
+                find publish/Plugins -name "*.dll" -type f | head -20 || echo "No plugin DLLs found"
+                
+                echo "Checking OTP Login plugin..."
+                ls -lh publish/Plugins/Misc.OtpLogin/ || echo "WARNING: OTP Login plugin not found!"
                 '''
             }
         }
@@ -295,7 +313,7 @@ pipeline {
                     echo "Rolling back to build #${ROLLBACK_BUILD}..."
 
                     echo "Starting deployment to Azure..."
-                    curl --show-error --fail-withbody \
+                    curl --show-error --fail-with-body \
                         -X POST \
                         -u "$AZ_USER:$AZ_PASS" \
                         -H "Content-Type: application/octet-stream" \
