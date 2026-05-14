@@ -195,7 +195,7 @@ pipeline {
                 {
                     def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: ''
                     branch = branch.replaceFirst(/^origin\//, '')
-                    def deployBranches = env.DEPLOY_BRANCHES.tokenize(',')*.trim()
+                    def deployBranches = env.DEPLOY_BRANCHES.tokenize(',').collect { it.trim() }
                     def willDeploy = (params.ROLLBACK_BUILD == '' && deployBranches.contains(branch))
                     echo "=== DEBUG INFORMATION ==="
                     echo "Resolved Branch    : ${branch}"
@@ -225,7 +225,7 @@ pipeline {
                 { 
                     if (params.ROLLBACK_BUILD != '') return false
                     def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
-                    return env.DEPLOY_BRANCHES.tokenize(',')*.trim().contains(branch)
+                    return env.DEPLOY_BRANCHES.tokenize(',').collect { it.trim() }.contains(branch)
                 }
             }
 
@@ -274,7 +274,7 @@ pipeline {
                 { 
                     if (params.ROLLBACK_BUILD != '') return false
                     def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
-                    return env.DEPLOY_BRANCHES.tokenize(',')*.trim().contains(branch)
+                    return env.DEPLOY_BRANCHES.tokenize(',').collect { it.trim() }.contains(branch)
                 }
             }
             steps
