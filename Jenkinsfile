@@ -22,7 +22,7 @@ pipeline {
         AZURE_DEPLOY_URL = "https://estore-team-7-gdbff4d4g4hyajcf.scm.southindia-01.azurewebsites.net/api/zipdeploy"
         // Comma-separated list of branches that are allowed to deploy to Azure.
         // Add/remove branch names here — every deploy-gated stage reads from this.
-        DEPLOY_BRANCHES = "develop,feature/login_via_otp"
+        DEPLOY_BRANCHES = "release"
     }
  
     options
@@ -81,104 +81,79 @@ pipeline {
             }
         }
  
-        // ================================================================
-        // Sonar + Build + Test + Coverage and Quality Gate stages are
-        // TEMPORARILY DISABLED (each line prefixed with //).
-        //
-        // They must stay disabled TOGETHER. If only Sonar is skipped but
-        // waitForQualityGate runs, the pipeline will hang for the full
-        // 40-minute timeout waiting for a task that never started.
-        //
-        // To re-enable: remove the leading "// " from every line below
-        // in BOTH stages.
-        // ================================================================
-        // stage('Sonar + Build + Test + Coverage')
-        // {
-        //     when { expression { params.ROLLBACK_BUILD == '' } }
-        //     steps
-        //     {
-        //         withSonarQubeEnv('SonarHyd')
-        //         {
-        //             withCredentials([string(credentialsId: 'epm-icmp-jan2026-dotnet-team7-sonar-token', variable: 'SONAR_TOKEN')])
-        //             {
-        //                 sh '''
-        //                 mkdir -p coverage
-        //
-        //                 dotnet sonarscanner begin \
-        //                 /k:"$SONAR_PROJECT_KEY" \
-        //                 /v:"$BUILD_NUMBER" \
-        //                 /d:sonar.token="$SONAR_TOKEN" \
-        //                 /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/**/coverage.opencover.xml" \
-        //                 /d:sonar.branch.name="$BRANCH_NAME" \
-        //                 /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
-        //
-        //                 echo "========== BUILD =========="
-        //                 dotnet build ${PROJECT_PATH} \
-        //                 --configuration Release \
-        //                 --no-restore
-        //
-        //                 echo "========== RUN TESTS =========="
-        //                 dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
-        //                 --configuration Release \
-        //                 --no-build \
-        //                 --no-restore \
-        //                 --verbosity minimal \
-        //                 --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
-        //                 --collect:"XPlat Code Coverage;Format=opencover" \
-        //                 --results-directory "$WORKSPACE/coverage/"
-        //
-        //                 echo "========== GENERATE HTML REPORT (for Jenkins) =========="
-        //                 reportgenerator \
-        //                 -reports:"$WORKSPACE/coverage/**/coverage.opencover.xml" \
-        //                 -targetdir:"$WORKSPACE/coverage/reports" \
-        //                 -reporttypes:"Html" || true
-        //
-        //                 echo "========== SONAR END =========="
-        //                 dotnet sonarscanner end \
-        //                 /d:sonar.token="$SONAR_TOKEN"
-        //                 '''
-        //             }
-        //         }
-        //     }
-        // }
-        //
-        // stage('Quality Gate')
-        // {
-        //     when { expression { params.ROLLBACK_BUILD == '' } }
-        //     steps
-        //     {
-        //         timeout(time: 40, unit: 'MINUTES')
-        //         {
-        //             waitForQualityGate abortPipeline: true
-        //         }
-        //     }
-        // }
+        stage('Sonar + Build + Test + Coverage')
+        {
+            when { expression { params.ROLLBACK_BUILD == '' } }
+            steps
+            {
+                withSonarQubeEnv('SonarHyd')
+                {
+                    withCredentials([string(credentialsId: 'epm-icmp-jan2026-dotnet-team7-sonar-token', variable: 'SONAR_TOKEN')])
+                    {
+                        sh '''
+                        mkdir -p coverage
+
+                        dotnet sonarscanner begin \
+                        /k:"$SONAR_PROJECT_KEY" \
+                        /v:"$BUILD_NUMBER" \
+                        /d:sonar.token="$SONAR_TOKEN" \
+                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/**/coverage.opencover.xml" \
+                        /d:sonar.branch.name="$BRANCH_NAME" \
+                        /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
+
+                        echo "========== BUILD =========="
+                        dotnet build ${PROJECT_PATH} \
+                        --configuration Release \
+                        --no-restore
+
+                        echo "========== RUN TESTS =========="
+                        dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
+                        --configuration Release \
+                        --no-build \
+                        --no-restore \
+                        --verbosity minimal \
+                        --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
+                        --collect:"XPlat Code Coverage;Format=opencover" \
+                        --results-directory "$WORKSPACE/coverage/"
+
+                        echo "========== GENERATE HTML REPORT (for Jenkins) =========="
+                        reportgenerator \
+                        -reports:"$WORKSPACE/coverage/**/coverage.opencover.xml" \
+                        -targetdir:"$WORKSPACE/coverage/reports" \
+                        -reporttypes:"Html" || true
+
+                        echo "========== SONAR END =========="
+                        dotnet sonarscanner end \
+                        /d:sonar.token="$SONAR_TOKEN"
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate')
+        {
+            when { expression { params.ROLLBACK_BUILD == '' } }
+            steps
+            {
+                timeout(time: 40, unit: 'MINUTES')
+                {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
  
         stage('Publish')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
             steps
             {
-                sh '''#!/bin/bash
-                set -euo pipefail
-
-                # Always start from a clean publish folder so we never carry over
-                # binaries from a previous build that would balloon the zip.
-                rm -rf publish
-
+                sh '''
                 dotnet publish src/Presentation/Nop.Web/Nop.Web.csproj \
                 --configuration Release \
                 --runtime linux-x64 \
                 --self-contained false \
                 --output publish
-
-                # Reference assemblies are only needed at compile time, not at runtime.
-                # Removing them typically saves 50-100 MB.
-                rm -rf publish/refs || true
-
-                echo "---- publish/ size summary ----"
-                du -sh publish
-                du -sh publish/* 2>/dev/null | sort -h | tail -n 20 || true
                 '''
             }
         }
@@ -191,71 +166,13 @@ pipeline {
         sh '''#!/bin/bash
         set -euo pipefail
 
-        echo "Creating app.zip..."
+        echo "Creating app.zip using Python..."
 
-        # Sanity: refuse to zip if publish/ is suspiciously huge.
-        PUB_SIZE=$(du -sm publish | awk '{print $1}')
-        echo "publish/ is ${PUB_SIZE} MB"
-        if [ "$PUB_SIZE" -gt 500 ]; then
-            echo "ERROR: publish/ is ${PUB_SIZE} MB. Far larger than a normal Nop.Web publish (~150-250 MB)."
-            echo "Largest items:"
-            du -sh publish/* 2>/dev/null | sort -h | tail -n 30
-            exit 1
-        fi
-
-        # Strip noise that should never have been in publish/ anyway BEFORE archiving.
-        # PDBs are intentionally KEPT so production stack traces include file+line info.
-        echo "Pruning unwanted directories from publish/ ..."
-        find publish -type d -name ".sonarqube" -prune -exec rm -rf {} + 2>/dev/null || true
-        find publish -type d -name "obj"         -prune -exec rm -rf {} + 2>/dev/null || true
-        find publish -type d -name "refs"        -prune -exec rm -rf {} + 2>/dev/null || true
-
-        # Pick an archiver that is actually present on the agent.
-        # Order matters: prefer `zip` (most compatible), then python3 (produces
-        # a standard PKZIP that Kudu /api/zipdeploy accepts), then `jar` as
-        # last resort. `jar`-produced zips use leading "./" entry names and
-        # have triggered Kudu HTTP 400 ("bad archive") in the past, so we
-        # avoid it unless nothing else is available.
-        rm -f app.zip
         cd publish
-        if command -v zip >/dev/null 2>&1; then
-            echo "Using zip"
-            zip -r -q ../app.zip .
-        elif command -v python3 >/dev/null 2>&1; then
-            echo "Using python3 zipfile (standard PKZIP)"
-            python3 - <<'PY'
-import os, zipfile
-with zipfile.ZipFile("../app.zip", "w", zipfile.ZIP_DEFLATED, allowZip64=True) as z:
-    for root, _, files in os.walk("."):
-        for f in files:
-            p = os.path.join(root, f)
-            # arcname without leading "./" — what Kudu expects
-            arc = os.path.relpath(p, ".").replace(os.sep, "/")
-            z.write(p, arc)
-PY
-        elif command -v jar >/dev/null 2>&1; then
-            echo "WARNING: falling back to jar; Kudu may reject this format."
-            jar cMf ../app.zip .
-        else
-            echo "ERROR: no archiver found (zip / python3 / jar all missing)."
-            exit 1
-        fi
+        python3 -c "import shutil; shutil.make_archive('../app','zip','.')"
         cd ..
 
         ls -lh app.zip
-
-        # Sanity-check: archive must be a valid zip and contain Nop.Web.dll at root.
-        echo "---- verifying app.zip ----"
-        if command -v unzip >/dev/null 2>&1; then
-            unzip -tq app.zip
-            unzip -l app.zip | head -n 5
-            unzip -l app.zip | grep -E '^[ 0-9]+[ ]+[0-9-]+ [0-9:]+ +Nop\\.Web\\.dll$' \
-                || { echo "ERROR: Nop.Web.dll is not at the zip root."; unzip -l app.zip | head -n 30; exit 1; }
-        else
-            python3 -c "import zipfile,sys; z=zipfile.ZipFile('app.zip'); bad=z.testzip(); sys.exit(1 if bad else 0); " \
-                || { echo "ERROR: app.zip failed integrity check."; exit 1; }
-        fi
-        echo "app.zip looks valid."
         '''
     }
    }
