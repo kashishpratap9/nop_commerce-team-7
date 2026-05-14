@@ -155,7 +155,6 @@ pipeline {
                 --configuration Release \
                 --runtime linux-x64 \
                 --self-contained false \
-                --no-build \
                 --output publish
                 
                 echo "Copying plugin folders with all dependencies..."
@@ -336,7 +335,7 @@ pipeline {
  
         always
         {
-            archiveArtifacts artifacts: 'coverage/**', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'coverage/**,app.zip', allowEmptyArchive: true
         }
  
         cleanup
