@@ -191,7 +191,7 @@ pipeline {
         sh '''#!/bin/bash
         set -euo pipefail
 
-        echo "Creating app.zip (excluding .sonarqube/, obj/, refs/)..."
+        echo "Creating app.zip..."
 
         # Sanity: refuse to zip if publish/ is suspiciously huge.
         PUB_SIZE=$(du -sm publish | awk '{print $1}')
@@ -203,15 +203,39 @@ pipeline {
             exit 1
         fi
 
-        cd publish
-        # Exclude only noise that should never have been in publish/ anyway.
+        # Strip noise that should never have been in publish/ anyway BEFORE archiving.
         # PDBs are intentionally KEPT so production stack traces include file+line info.
-        zip -r -q ../app.zip . \
-            -x "*/.sonarqube/*" \
-            -x ".sonarqube/*" \
-            -x "*/obj/*" \
-            -x "*/refs/*" \
-            -x "refs/*"
+        echo "Pruning unwanted directories from publish/ ..."
+        find publish -type d -name ".sonarqube" -prune -exec rm -rf {} + 2>/dev/null || true
+        find publish -type d -name "obj"         -prune -exec rm -rf {} + 2>/dev/null || true
+        find publish -type d -name "refs"        -prune -exec rm -rf {} + 2>/dev/null || true
+
+        # Pick an archiver that is actually present on the agent.
+        # `zip` is not installed on in-node1-linux, so we fall back to `jar`
+        # (ships with the JDK that Jenkins itself requires) or python3.
+        rm -f app.zip
+        cd publish
+        if command -v zip >/dev/null 2>&1; then
+            echo "Using zip"
+            zip -r -q ../app.zip .
+        elif command -v jar >/dev/null 2>&1; then
+            echo "Using jar (produces a valid zip)"
+            # cMf = create, no manifest, output file. '.' archives current dir contents.
+            jar cMf ../app.zip .
+        elif command -v python3 >/dev/null 2>&1; then
+            echo "Using python3 zipfile"
+            python3 - <<'PY'
+import os, zipfile
+with zipfile.ZipFile("../app.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    for root, _, files in os.walk("."):
+        for f in files:
+            p = os.path.join(root, f)
+            z.write(p, os.path.relpath(p, "."))
+PY
+        else
+            echo "ERROR: no archiver found (zip / jar / python3 all missing)."
+            exit 1
+        fi
         cd ..
 
         ls -lh app.zip
