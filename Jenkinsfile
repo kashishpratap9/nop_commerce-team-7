@@ -97,7 +97,7 @@ pipeline {
                         /k:"$SONAR_PROJECT_KEY" \
                         /v:"$BUILD_NUMBER" \
                         /d:sonar.token="$SONAR_TOKEN" \
-                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/reports/OpenCover.xml" \
+                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/**/coverage.opencover.xml" \
                         /d:sonar.branch.name="$BRANCH_NAME" \
                         /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
 
@@ -113,14 +113,14 @@ pipeline {
                         --no-restore \
                         --verbosity minimal \
                         --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
-                        --collect:"XPlat Code Coverage" \
+                        --collect:"XPlat Code Coverage;Format=opencover" \
                         --results-directory "$WORKSPACE/coverage/"
  
-                        echo "========== GENERATE REPORT =========="
+                        echo "========== GENERATE HTML REPORT (for Jenkins) =========="
                         reportgenerator \
-                        -reports:"$WORKSPACE/coverage/**/coverage.cobertura.xml" \
+                        -reports:"$WORKSPACE/coverage/**/coverage.opencover.xml" \
                         -targetdir:"$WORKSPACE/coverage/reports" \
-                        -reporttypes:"Html;OpenCover" || true
+                        -reporttypes:"Html" || true
  
                         echo "========== SONAR END =========="
                         dotnet sonarscanner end \
@@ -138,7 +138,7 @@ pipeline {
             {
                 timeout(time: 40, unit: 'MINUTES')
                 {
-                    waitForQualityGate abortPipeline: false
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
@@ -149,11 +149,27 @@ pipeline {
             steps
             {
                 sh '''
+                set -euo pipefail
+
+                # Always start from a clean publish folder so we never carry over
+                # binaries from a previous build that would balloon the zip.
+                rm -rf publish
+
                 dotnet publish src/Presentation/Nop.Web/Nop.Web.csproj \
                 --configuration Release \
                 --runtime linux-x64 \
                 --self-contained false \
+                --no-build \
+                --no-restore \
                 --output publish
+
+                # Reference assemblies are only needed at compile time, not at runtime.
+                # Removing them typically saves 50-100 MB.
+                rm -rf publish/refs || true
+
+                echo "---- publish/ size summary ----"
+                du -sh publish
+                du -sh publish/* 2>/dev/null | sort -h | tail -n 20 || true
                 '''
             }
         }
@@ -166,10 +182,27 @@ pipeline {
         sh '''#!/bin/bash
         set -euo pipefail
 
-        echo "Creating app.zip using Python..."
+        echo "Creating app.zip (excluding .sonarqube/, obj/, refs/)..."
+
+        # Sanity: refuse to zip if publish/ is suspiciously huge.
+        PUB_SIZE=$(du -sm publish | awk '{print $1}')
+        echo "publish/ is ${PUB_SIZE} MB"
+        if [ "$PUB_SIZE" -gt 500 ]; then
+            echo "ERROR: publish/ is ${PUB_SIZE} MB. Far larger than a normal Nop.Web publish (~150-250 MB)."
+            echo "Largest items:"
+            du -sh publish/* 2>/dev/null | sort -h | tail -n 30
+            exit 1
+        fi
 
         cd publish
-        python3 -c "import shutil; shutil.make_archive('../app','zip','.')"
+        # Exclude only noise that should never have been in publish/ anyway.
+        # PDBs are intentionally KEPT so production stack traces include file+line info.
+        zip -r -q ../app.zip . \
+            -x "*/.sonarqube/*" \
+            -x ".sonarqube/*" \
+            -x "*/obj/*" \
+            -x "*/refs/*" \
+            -x "refs/*"
         cd ..
 
         ls -lh app.zip
