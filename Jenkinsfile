@@ -211,34 +211,51 @@ pipeline {
         find publish -type d -name "refs"        -prune -exec rm -rf {} + 2>/dev/null || true
 
         # Pick an archiver that is actually present on the agent.
-        # `zip` is not installed on in-node1-linux, so we fall back to `jar`
-        # (ships with the JDK that Jenkins itself requires) or python3.
+        # Order matters: prefer `zip` (most compatible), then python3 (produces
+        # a standard PKZIP that Kudu /api/zipdeploy accepts), then `jar` as
+        # last resort. `jar`-produced zips use leading "./" entry names and
+        # have triggered Kudu HTTP 400 ("bad archive") in the past, so we
+        # avoid it unless nothing else is available.
         rm -f app.zip
         cd publish
         if command -v zip >/dev/null 2>&1; then
             echo "Using zip"
             zip -r -q ../app.zip .
-        elif command -v jar >/dev/null 2>&1; then
-            echo "Using jar (produces a valid zip)"
-            # cMf = create, no manifest, output file. '.' archives current dir contents.
-            jar cMf ../app.zip .
         elif command -v python3 >/dev/null 2>&1; then
-            echo "Using python3 zipfile"
+            echo "Using python3 zipfile (standard PKZIP)"
             python3 - <<'PY'
 import os, zipfile
-with zipfile.ZipFile("../app.zip", "w", zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile("../app.zip", "w", zipfile.ZIP_DEFLATED, allowZip64=True) as z:
     for root, _, files in os.walk("."):
         for f in files:
             p = os.path.join(root, f)
-            z.write(p, os.path.relpath(p, "."))
+            # arcname without leading "./" — what Kudu expects
+            arc = os.path.relpath(p, ".").replace(os.sep, "/")
+            z.write(p, arc)
 PY
+        elif command -v jar >/dev/null 2>&1; then
+            echo "WARNING: falling back to jar; Kudu may reject this format."
+            jar cMf ../app.zip .
         else
-            echo "ERROR: no archiver found (zip / jar / python3 all missing)."
+            echo "ERROR: no archiver found (zip / python3 / jar all missing)."
             exit 1
         fi
         cd ..
 
         ls -lh app.zip
+
+        # Sanity-check: archive must be a valid zip and contain Nop.Web.dll at root.
+        echo "---- verifying app.zip ----"
+        if command -v unzip >/dev/null 2>&1; then
+            unzip -tq app.zip
+            unzip -l app.zip | head -n 5
+            unzip -l app.zip | grep -E '^[ 0-9]+[ ]+[0-9-]+ [0-9:]+ +Nop\\.Web\\.dll$' \
+                || { echo "ERROR: Nop.Web.dll is not at the zip root."; unzip -l app.zip | head -n 30; exit 1; }
+        else
+            python3 -c "import zipfile,sys; z=zipfile.ZipFile('app.zip'); bad=z.testzip(); sys.exit(1 if bad else 0); " \
+                || { echo "ERROR: app.zip failed integrity check."; exit 1; }
+        fi
+        echo "app.zip looks valid."
         '''
     }
    }
@@ -311,22 +328,64 @@ PY
                     passwordVariable: 'AZ_PASS'
                 )])
                 {
-                    sh '''
+                    sh '''#!/bin/bash
+                    set -euo pipefail
+
                     echo "Deploying to Azure Web App from branch: $BRANCH_NAME"
                     echo "Checking app.zip exists..."
                     ls -lh app.zip
 
-                    echo "Starting deployment to Azure..."
-                    curl --show-error --fail-with-body \
+                    # Use ASYNC zipdeploy. Recommended by Azure for any deploy > 50 MB.
+                    # On failure, Kudu actually returns a JSON body explaining why,
+                    # instead of the opaque HTTP 400 we got from the synchronous endpoint.
+                    DEPLOY_URL="${AZURE_DEPLOY_URL}?isAsync=true"
+                    echo "POST -> $DEPLOY_URL"
+
+                    HTTP_CODE=$(curl --show-error \
+                        -o deploy_response.txt -w "%{http_code}" \
+                        -D deploy_headers.txt \
                         -X POST \
                         -u "$AZ_USER:$AZ_PASS" \
                         -H "Content-Type: application/octet-stream" \
                         --data-binary @app.zip \
                         --max-time 600 \
                         --connect-timeout 30 \
-                        "$AZURE_DEPLOY_URL"
+                        "$DEPLOY_URL")
 
-                    echo "Deployment completed successfully"
+                    echo "---- Kudu HTTP $HTTP_CODE ----"
+                    echo "---- response headers ----"
+                    cat deploy_headers.txt || true
+                    echo "---- response body ----"
+                    cat deploy_response.txt || true
+                    echo "--------------------------"
+
+                    # 202 = Accepted, deployment queued. Anything else is a failure.
+                    if [ "$HTTP_CODE" != "202" ]; then
+                        echo "ERROR: zipdeploy upload failed (HTTP $HTTP_CODE)."
+                        exit 1
+                    fi
+
+                    # Poll deployment status until it finishes (or 10 min timeout).
+                    STATUS_URL=$(grep -i '^Location:' deploy_headers.txt | awk '{print $2}' | tr -d '\\r\\n')
+                    if [ -z "$STATUS_URL" ]; then
+                        STATUS_URL="https://${AZURE_DEPLOY_URL#https://}"
+                        STATUS_URL="${STATUS_URL%/api/zipdeploy}/api/deployments/latest"
+                    fi
+                    echo "Polling: $STATUS_URL"
+
+                    for i in $(seq 1 60); do
+                        sleep 10
+                        STATUS_JSON=$(curl -s -u "$AZ_USER:$AZ_PASS" "$STATUS_URL" || true)
+                        STATUS=$(echo "$STATUS_JSON" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('status', d.get('complete','?')))" 2>/dev/null || echo "?")
+                        echo "[$i] status=$STATUS"
+                        case "$STATUS" in
+                            4|"4"|True|true) echo "Deployment SUCCESS"; exit 0 ;;
+                            3|"3"|Failed|failed) echo "Deployment FAILED:"; echo "$STATUS_JSON"; exit 1 ;;
+                        esac
+                    done
+
+                    echo "ERROR: deployment did not finish within 10 minutes."
+                    exit 1
                     '''
                 }
             }
