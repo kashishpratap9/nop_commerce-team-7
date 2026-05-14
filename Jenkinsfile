@@ -219,15 +219,6 @@ pipeline {
                 }
             }
         }
-
-        stage('Simulate Failure')
-        {
-            when { expression { params.FORCE_FAIL == true && params.ROLLBACK_BUILD == '' } }
-            steps
-            {
-                sh 'exit 1'
-            }
-        }
  
         stage('Deploy')
         {
