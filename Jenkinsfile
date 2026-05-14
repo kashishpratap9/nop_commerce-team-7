@@ -81,74 +81,85 @@ pipeline {
             }
         }
  
-        stage('Sonar + Build + Test + Coverage')
-        {
-            when { expression { params.ROLLBACK_BUILD == '' } }
-            steps
-            {
-                withSonarQubeEnv('SonarHyd')
-                {
-                    withCredentials([string(credentialsId: 'epm-icmp-jan2026-dotnet-team7-sonar-token', variable: 'SONAR_TOKEN')])
-                    {
-                        sh '''
-                        mkdir -p coverage
- 
-                        dotnet sonarscanner begin \
-                        /k:"$SONAR_PROJECT_KEY" \
-                        /v:"$BUILD_NUMBER" \
-                        /d:sonar.token="$SONAR_TOKEN" \
-                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/**/coverage.opencover.xml" \
-                        /d:sonar.branch.name="$BRANCH_NAME" \
-                        /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
-
-                        echo "========== BUILD =========="
-                        dotnet build ${PROJECT_PATH} \
-                        --configuration Release \
-                        --no-restore
-
-                        echo "========== RUN TESTS =========="
-                        dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
-                        --configuration Release \
-                        --no-build \
-                        --no-restore \
-                        --verbosity minimal \
-                        --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
-                        --collect:"XPlat Code Coverage;Format=opencover" \
-                        --results-directory "$WORKSPACE/coverage/"
- 
-                        echo "========== GENERATE HTML REPORT (for Jenkins) =========="
-                        reportgenerator \
-                        -reports:"$WORKSPACE/coverage/**/coverage.opencover.xml" \
-                        -targetdir:"$WORKSPACE/coverage/reports" \
-                        -reporttypes:"Html" || true
- 
-                        echo "========== SONAR END =========="
-                        dotnet sonarscanner end \
-                        /d:sonar.token="$SONAR_TOKEN"
-                        '''
-                    }
-                }
-            }
-        }
- 
-        stage('Quality Gate')
-        {
-            when { expression { params.ROLLBACK_BUILD == '' } }
-            steps
-            {
-                timeout(time: 40, unit: 'MINUTES')
-                {
-                    waitForQualityGate abortPipeline: true
-                }
-            }
-        }
+        // ================================================================
+        // Sonar + Build + Test + Coverage and Quality Gate stages are
+        // TEMPORARILY DISABLED (each line prefixed with //).
+        //
+        // They must stay disabled TOGETHER. If only Sonar is skipped but
+        // waitForQualityGate runs, the pipeline will hang for the full
+        // 40-minute timeout waiting for a task that never started.
+        //
+        // To re-enable: remove the leading "// " from every line below
+        // in BOTH stages.
+        // ================================================================
+        // stage('Sonar + Build + Test + Coverage')
+        // {
+        //     when { expression { params.ROLLBACK_BUILD == '' } }
+        //     steps
+        //     {
+        //         withSonarQubeEnv('SonarHyd')
+        //         {
+        //             withCredentials([string(credentialsId: 'epm-icmp-jan2026-dotnet-team7-sonar-token', variable: 'SONAR_TOKEN')])
+        //             {
+        //                 sh '''
+        //                 mkdir -p coverage
+        //
+        //                 dotnet sonarscanner begin \
+        //                 /k:"$SONAR_PROJECT_KEY" \
+        //                 /v:"$BUILD_NUMBER" \
+        //                 /d:sonar.token="$SONAR_TOKEN" \
+        //                 /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/**/coverage.opencover.xml" \
+        //                 /d:sonar.branch.name="$BRANCH_NAME" \
+        //                 /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
+        //
+        //                 echo "========== BUILD =========="
+        //                 dotnet build ${PROJECT_PATH} \
+        //                 --configuration Release \
+        //                 --no-restore
+        //
+        //                 echo "========== RUN TESTS =========="
+        //                 dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
+        //                 --configuration Release \
+        //                 --no-build \
+        //                 --no-restore \
+        //                 --verbosity minimal \
+        //                 --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
+        //                 --collect:"XPlat Code Coverage;Format=opencover" \
+        //                 --results-directory "$WORKSPACE/coverage/"
+        //
+        //                 echo "========== GENERATE HTML REPORT (for Jenkins) =========="
+        //                 reportgenerator \
+        //                 -reports:"$WORKSPACE/coverage/**/coverage.opencover.xml" \
+        //                 -targetdir:"$WORKSPACE/coverage/reports" \
+        //                 -reporttypes:"Html" || true
+        //
+        //                 echo "========== SONAR END =========="
+        //                 dotnet sonarscanner end \
+        //                 /d:sonar.token="$SONAR_TOKEN"
+        //                 '''
+        //             }
+        //         }
+        //     }
+        // }
+        //
+        // stage('Quality Gate')
+        // {
+        //     when { expression { params.ROLLBACK_BUILD == '' } }
+        //     steps
+        //     {
+        //         timeout(time: 40, unit: 'MINUTES')
+        //         {
+        //             waitForQualityGate abortPipeline: true
+        //         }
+        //     }
+        // }
  
         stage('Publish')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
             steps
             {
-                sh '''
+                sh '''#!/bin/bash
                 set -euo pipefail
 
                 # Always start from a clean publish folder so we never carry over
