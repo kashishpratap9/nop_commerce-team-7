@@ -20,6 +20,9 @@ pipeline {
         PROJECT_PATH = "src/NopCommerce.sln"
         NUGET_PACKAGES = "${HOME}/.nuget/packages"
         AZURE_DEPLOY_URL = "https://estore-team-7-gdbff4d4g4hyajcf.scm.southindia-01.azurewebsites.net/api/zipdeploy"
+        // Comma-separated list of branches that are allowed to deploy to Azure.
+        // Add/remove branch names here — every deploy-gated stage reads from this.
+        DEPLOY_BRANCHES = "develop,feature/login_via_otp"
     }
  
     options
@@ -190,11 +193,16 @@ pipeline {
             {
                 script
                 {
+                    def branch = env.BRANCH_NAME ?: env.GIT_BRANCH ?: ''
+                    branch = branch.replaceFirst(/^origin\//, '')
+                    def deployBranches = env.DEPLOY_BRANCHES.tokenize(',')*.trim()
+                    def willDeploy = (params.ROLLBACK_BUILD == '' && deployBranches.contains(branch))
                     echo "=== DEBUG INFORMATION ==="
-                    echo "Current Branch: ${env.BRANCH_NAME}"
-                    echo "Build Number: ${env.BUILD_NUMBER}"
-                    echo "Rollback Build Param: ${params.ROLLBACK_BUILD}"
-                    echo "Will Deploy: ${params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'develop'}"
+                    echo "Resolved Branch    : ${branch}"
+                    echo "Deployable Branches: ${deployBranches}"
+                    echo "Build Number       : ${env.BUILD_NUMBER}"
+                    echo "Rollback Param     : ${params.ROLLBACK_BUILD}"
+                    echo "Will Deploy        : ${willDeploy}"
                     echo "========================="
                 }
             }
@@ -215,7 +223,9 @@ pipeline {
             {
                 expression 
                 { 
-                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'develop'
+                    if (params.ROLLBACK_BUILD != '') return false
+                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
+                    return env.DEPLOY_BRANCHES.tokenize(',')*.trim().contains(branch)
                 }
             }
 
@@ -262,7 +272,9 @@ pipeline {
             {
                 expression 
                 { 
-                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'develop'
+                    if (params.ROLLBACK_BUILD != '') return false
+                    def branch = (env.BRANCH_NAME ?: env.GIT_BRANCH ?: '').replaceFirst(/^origin\//, '')
+                    return env.DEPLOY_BRANCHES.tokenize(',')*.trim().contains(branch)
                 }
             }
             steps
