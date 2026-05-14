@@ -159,8 +159,6 @@ pipeline {
                 --configuration Release \
                 --runtime linux-x64 \
                 --self-contained false \
-                --no-build \
-                --no-restore \
                 --output publish
 
                 # Reference assemblies are only needed at compile time, not at runtime.
