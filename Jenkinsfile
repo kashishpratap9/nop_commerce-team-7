@@ -175,24 +175,24 @@ pipeline {
             }
         }
  
-        stage('Archiving')
-        {
-            when { expression { params.ROLLBACK_BUILD == '' } }
-            steps
-            {
-                sh '''#!/bin/bash
-                set -euo pipefail
- 
-                echo "Creating app.zip using Python..."
- 
-                cd publish
-                python3 -c "import shutil; shutil.make_archive('../app','zip','.')"
-                cd ..
- 
-                ls -lh app.zip
-                '''
-            }
-        }
+       stage('Archiving')
+    {
+    when { expression { params.ROLLBACK_BUILD == '' } }
+    steps
+    {
+        sh '''#!/bin/bash
+        set -euo pipefail
+
+        echo "Creating app.zip using Python..."
+
+        cd publish
+        python3 -c "import shutil; shutil.make_archive('../app','zip','.')"
+        cd ..
+
+        ls -lh app.zip
+        '''
+    }
+   }
  
         stage('Archive Artifact')
         {
