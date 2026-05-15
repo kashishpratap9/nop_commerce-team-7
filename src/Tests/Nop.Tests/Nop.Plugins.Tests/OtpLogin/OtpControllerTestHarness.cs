@@ -10,6 +10,7 @@ using Nop.Plugin.Misc.OtpLogin.Services;
 using Nop.Services.Authentication;
 using Nop.Services.Customers;
 using Nop.Services.Messages;
+using Nop.Services.Configuration;
 
 namespace Nop.Tests.Nop.Plugins.Tests.OtpLogin;
 
@@ -39,7 +40,8 @@ internal static class OtpControllerTestHarness
             customerSettings: new CustomerSettings(),
             otpEmailSender: emailSender.Object,
             otpSmsSender: smsSender.Object,
-            logger: NullLogger<OtpController>.Instance);
+            logger: NullLogger<OtpController>.Instance,
+            settingService: Mock.Of<ISettingService>());
     }
 
     /// <summary>
@@ -170,7 +172,8 @@ internal static class OtpControllerTestHarness
             customerSettings: new CustomerSettings(),
             otpEmailSender: emailSender.Object,
             otpSmsSender: smsSender.Object,
-            logger: NullLogger<OtpController>.Instance);
+            logger: NullLogger<OtpController>.Instance,
+            settingService: Mock.Of<ISettingService>());
     }
 
     /// <summary>Clears the pending-registrations store between tests.</summary>
