@@ -19,8 +19,9 @@ pipeline {
         SONAR_PROJECT_KEY = "EPM-ICMP-JAN-2026-DOTNET-TEAM7"
         PROJECT_PATH = "src/NopCommerce.sln"
         NUGET_PACKAGES = "${HOME}/.nuget/packages"
-        AZURE_DEPLOY_URL = "AZURE_DEPLOY_URL = "https://estore-team-7-gdbff4d4g4hyajcf.scm.southindia-01.azurewebsites.net/api/zipdeploy?isAsync=true""
+        AZURE_DEPLOY_URL = "https://estore-team-7-gdbff4d4g4hyajcf.scm.southindia-01.azurewebsites.net/api/zipdeploy?isAsync=true"
     }
+       
  
     options
     {
