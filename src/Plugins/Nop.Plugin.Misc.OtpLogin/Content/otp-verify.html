@@ -31,54 +31,72 @@
             padding: 20px;
         }
         .card {
-            width: 100%; max-width: 440px; background: #fff;
-            border-radius: 16px; padding: 32px 28px;
-            box-shadow: 0 20px 60px rgba(139, 92, 246, 0.15);
+            width: 100%; max-width: 420px; background: #fff;
+            border-radius: 20px; padding: 36px 28px 28px;
+            box-shadow: 0 20px 60px rgba(139, 92, 246, 0.13);
             position: relative; overflow: hidden;
         }
         .card::before {
-            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px;
             background: linear-gradient(90deg, var(--brand) 0%, var(--accent) 100%);
         }
-        .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+
+        /* Minimal logo — no brand text */
+        .logo-wrap {
+            display: flex; justify-content: center; margin-bottom: 20px;
+            user-select: none;
+        }
         .logo {
-            width: 36px; height: 36px; border-radius: 10px;
+            width: 48px; height: 48px; border-radius: 14px;
             background: linear-gradient(135deg, var(--brand), var(--accent));
             color: #fff; display: flex; align-items: center; justify-content: center;
-            font-weight: 800; font-size: 18px;
         }
-        .brand-name { font-weight: 700; color: #111; font-size: 15px; }
-        h1 { margin: 0 0 6px; font-size: 22px; color: #111; font-weight: 700; }
-        .subtitle { margin: 0 0 20px; font-size: 14px; color: var(--muted); }
+        .logo svg { width: 26px; height: 26px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+        h1 {
+            margin: 0 0 8px; font-size: 22px; color: #111; font-weight: 700;
+            text-align: center; user-select: none; caret-color: transparent;
+        }
+        .subtitle {
+            margin: 0 0 24px; font-size: 14px; color: var(--muted);
+            text-align: center; line-height: 1.5;
+            user-select: none; caret-color: transparent;
+        }
         .destination { font-weight: 600; color: var(--brand-dark); }
 
-        .otp-boxes { display: flex; gap: 8px; justify-content: space-between; margin-top: 8px; }
+        .otp-boxes { display: flex; gap: 8px; justify-content: space-between; }
         .otp-boxes input {
             width: 100%; max-width: 52px; aspect-ratio: 1 / 1.1;
             text-align: center; font-size: 22px; font-weight: 700;
             border: 1.5px solid var(--border); border-radius: 10px;
             outline: none; background: #fff; color: #111;
             transition: border-color 0.15s, box-shadow 0.15s;
+            user-select: none; -webkit-user-select: none;
+            caret-color: transparent;
         }
         .otp-boxes input:focus {
             border-color: var(--brand);
             box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
         }
         .otp-boxes input.filled { border-color: var(--brand); background: #faf5ff; }
+        .otp-boxes input.error-flash { border-color: var(--error) !important; box-shadow: 0 0 0 3px rgba(220,38,38,0.18) !important; background: #fff5f5 !important; }
 
-        .expiry-row {
-            display: flex; align-items: center; justify-content: space-between;
-            margin-top: 14px; font-size: 13px; color: var(--muted);
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            15%      { transform: translateX(-6px); }
+            30%      { transform: translateX(6px); }
+            45%      { transform: translateX(-4px); }
+            60%      { transform: translateX(4px); }
+            75%      { transform: translateX(-2px); }
+            90%      { transform: translateX(2px); }
         }
-        .expiry-row .expiry-time { font-weight: 600; color: #111; font-variant-numeric: tabular-nums; }
-        .expiry-row .expiry-time.warning { color: #d97706; }
-        .expiry-row .expiry-time.expired { color: var(--error); }
+        .otp-boxes.shake { animation: shake 0.45s ease; }
 
-        .error-msg   { color: var(--error);   font-size: 13px; min-height: 18px; margin-top: 10px; user-select: none; cursor: default; }
-        .success-msg { color: var(--success); font-size: 13px; margin-top: 10px; font-weight: 600; user-select: none; }
+        .error-msg   { color: var(--error);   font-size: 13px; min-height: 18px; margin-top: 12px; text-align: center; user-select: none; cursor: default; }
+        .success-msg { color: var(--success); font-size: 13px; margin-top: 12px; font-weight: 600; text-align: center; user-select: none; }
 
         button.primary {
-            width: 100%; margin-top: 16px; padding: 13px 14px;
+            width: 100%; margin-top: 20px; padding: 13px 14px;
             background: linear-gradient(135deg, var(--brand), var(--brand-dark));
             color: #fff; border: 0; border-radius: 10px;
             font-size: 15px; font-weight: 600; cursor: pointer;
@@ -88,23 +106,25 @@
         button.primary:active:not(:disabled) { transform: scale(0.99); }
         button.primary:disabled { background: #d1d5db; cursor: not-allowed; }
 
-        .resend-row {
-            margin-top: 16px; display: flex; justify-content: space-between;
-            align-items: center; font-size: 13px;
+        /* Resend section — centred, clean */
+        .resend-section {
+            margin-top: 18px; text-align: center;
+            user-select: none;
         }
-        .timer { color: var(--muted); font-variant-numeric: tabular-nums; }
+        .resend-hint {
+            font-size: 13px; color: var(--muted);
+            margin: 0 0 4px;
+            font-variant-numeric: tabular-nums;
+            min-height: 20px;
+        }
         .resend-btn {
             background: none; border: 0; color: var(--brand-dark);
-            font-weight: 600; cursor: pointer; padding: 0; font-size: 13px;
+            font-weight: 600; cursor: pointer; padding: 4px 0; font-size: 13px;
         }
         .resend-btn:disabled { color: #9ca3af; cursor: not-allowed; }
 
-        .meta {
-            margin-top: 10px; font-size: 12px; color: var(--muted); text-align: right;
-        }
-
         .back-link {
-            display: block; text-align: center; margin-top: 16px;
+            display: block; text-align: center; margin-top: 18px;
             font-size: 13px; color: var(--brand-dark); text-decoration: none; font-weight: 500;
         }
         .back-link:hover { text-decoration: underline; }
@@ -112,11 +132,19 @@
 </head>
 <body>
     <main class="card">
-        <div class="brand-row">
-            <div class="logo">N</div>
-            <div class="brand-name">nopCommerce</div>
+        <!-- Minimal icon — no brand text -->
+        <div class="logo-wrap">
+            <div class="logo">
+                <!-- shield/lock icon -->
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2L4 5v6c0 5.25 3.5 10.15 8 11.5C16.5 21.15 20 16.25 20 11V5L12 2z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <circle cx="12" cy="15.5" r="0.5" fill="#fff"/>
+                </svg>
+            </div>
         </div>
-        <h1>Verify OTP</h1>
+
+        <h1>Verify your identity</h1>
         <p class="subtitle">Enter the 6-digit code sent to <span id="destination" class="destination"></span></p>
 
         <form id="verifyForm" novalidate>
@@ -129,25 +157,18 @@
                 <input type="text" inputmode="numeric" maxlength="1" />
             </div>
 
-            <div class="expiry-row">
-                <span>OTP expires in:</span>
-                <span class="expiry-time" id="expiryTime">--:--</span>
-            </div>
-
             <div id="otpError" class="error-msg"></div>
             <div id="otpSuccess" class="success-msg" style="display:none;"></div>
 
             <button type="submit" id="verifyBtn" class="primary" disabled>Verify &amp; continue</button>
 
-            <div class="resend-row">
-                <span class="timer" id="timerLabel">Resend available in 60s</span>
+            <!-- Resend section — no attempt counters, no expiry timers -->
+            <div class="resend-section">
+                <p class="resend-hint" id="resendHint"></p>
                 <button type="button" class="resend-btn" id="resendBtn" disabled>Resend OTP</button>
             </div>
-            <div class="meta">
-                <span id="resendsLabel">Resend attempts: 0/3</span>
-            </div>
 
-            <a class="back-link" href="/otp/login" id="backLink">← Back</a>
+            <a class="back-link" href="/otp/login" id="backLink">&#8592; Back</a>
         </form>
     </main>
 
@@ -155,16 +176,18 @@
         (function () {
             var STORAGE_KEY = 'nop_otp_session';
 
+            var otpBoxes     = document.getElementById('otpBoxes');
             var boxes        = Array.prototype.slice.call(document.querySelectorAll('#otpBoxes input'));
             var err          = document.getElementById('otpError');
             var ok           = document.getElementById('otpSuccess');
             var verifyBtn    = document.getElementById('verifyBtn');
             var resendBtn    = document.getElementById('resendBtn');
-            var timerLabel   = document.getElementById('timerLabel');
-            var resendsLbl   = document.getElementById('resendsLabel');
+            var resendHint   = document.getElementById('resendHint');
             var destEl       = document.getElementById('destination');
-            var expiryTime   = document.getElementById('expiryTime');
             var form         = document.getElementById('verifyForm');
+
+            // Track which box had focus last so we can return to it
+            var lastFocusedIdx = 0;
 
             function loadSession() {
                 try {
@@ -177,123 +200,216 @@
             }
 
             var session = loadSession();
-            if (!session || !session.sessionId) {
-                err.textContent = 'No active OTP session. Redirecting...';
+            // If URL has a sid that doesn't match the stored session, the session is stale → redirect
+            var urlSid = (new URLSearchParams(window.location.search)).get('sid');
+            if (!session || !session.sessionId || (urlSid && decodeURIComponent(urlSid) !== session.sessionId)) {
+                err.textContent = 'Session expired or invalid. Redirecting...';
                 boxes.forEach(function (b) { b.disabled = true; });
                 verifyBtn.disabled = true; resendBtn.disabled = true;
-                setTimeout(function () { window.location.href = '/otp/login'; }, 1500);
+                setTimeout(function () { window.location.href = '/otp/login'; }, 1200);
                 return;
             }
 
-            destEl.textContent = session.destination || '';
+            destEl.textContent = session.destination || 'your registered contact';
+
+            // Fallback: if resend timer not stored, assume 60s cooldown from now
+            if (!session.nextResendAvailableAt || isNaN(Number(session.nextResendAvailableAt))) {
+                session.nextResendAvailableAt = Date.now() + 60000;
+                saveSession(session);
+            }
 
             // ---- OTP boxes UX ----
             function getCode() { return boxes.map(function (b) { return b.value; }).join(''); }
+
             function refreshFilled() {
                 boxes.forEach(function (b) {
                     if (b.value) b.classList.add('filled'); else b.classList.remove('filled');
                 });
             }
+
+            function isExpired() { return session.expiresAt && Date.now() > session.expiresAt; }
+
             function updateVerifyEnabled() {
                 var code = getCode();
                 verifyBtn.disabled = !(code.length === 6 && /^\d{6}$/.test(code) && !isExpired());
             }
 
+            // Shake boxes + flash red on wrong OTP
+            function flashError() {
+                boxes.forEach(function (b) { b.classList.add('error-flash'); });
+                otpBoxes.classList.remove('shake');
+                void otpBoxes.offsetWidth; // force reflow to restart animation
+                otpBoxes.classList.add('shake');
+                setTimeout(function () {
+                    boxes.forEach(function (b) { b.classList.remove('error-flash'); });
+                    otpBoxes.classList.remove('shake');
+                }, 500);
+            }
+
+            // Mousedown trap — stops clicks on non-interactive areas (headings, bg) from placing a caret
+            // NOTE: focusin trap removed — it was stealing focus from the Verify/Resend buttons
+
             boxes.forEach(function (box, idx) {
-                box.addEventListener('input', function (e) {
+                box.addEventListener('focus', function () {
+                    lastFocusedIdx = idx;
+                    box.select();
+                });
+
+                // PRIMARY handler: keydown with preventDefault stops browser inserting char,
+                // so input event never fires → no double-advance on desktop
+                box.addEventListener('keydown', function (e) {
+                    // Block Ctrl+C / Ctrl+X / Ctrl+A; Ctrl+V is handled by paste event
+                    if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a'].indexOf(e.key.toLowerCase()) !== -1) {
+                        e.preventDefault(); return;
+                    }
+
+                    if (e.key >= '0' && e.key <= '9') {
+                        e.preventDefault();            // stop browser inserting char (prevents input event)
+                        box.value = e.key;             // set value programmatically (doesn't fire input)
+                        refreshFilled();
+                        updateVerifyEnabled();
+                        if (idx < boxes.length - 1) {
+                            boxes[idx + 1].focus();
+                        }
+                        // Auto-submit after last digit
+                        if (getCode().length === 6 && /^\d{6}$/.test(getCode()) && !isExpired()) {
+                            setTimeout(function () {
+                                form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit'));
+                            }, 0);
+                        }
+                    } else if (e.key === 'Backspace') {
+                        e.preventDefault();
+                        if (box.value) {
+                            box.value = '';
+                            refreshFilled();
+                            updateVerifyEnabled();
+                        } else if (idx > 0) {
+                            boxes[idx - 1].focus();
+                        }
+                    } else if (e.key === 'ArrowLeft' && idx > 0) {
+                        e.preventDefault();
+                        boxes[idx - 1].focus();
+                    } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+                        e.preventDefault();
+                        boxes[idx + 1].focus();
+                    } else if (e.key === 'Tab') {
+                        e.preventDefault();
+                        if (e.shiftKey) {
+                            boxes[idx > 0 ? idx - 1 : boxes.length - 1].focus();
+                        } else {
+                            boxes[idx < boxes.length - 1 ? idx + 1 : 0].focus();
+                        }
+                    }
+                });
+
+                // MOBILE fallback: input event fires when keydown doesn't produce a digit key
+                // (e.g. Android virtual keyboard fires key='Unidentified')
+                box.addEventListener('input', function () {
                     var v = box.value.replace(/\D/g, '');
                     box.value = v.slice(-1);
                     refreshFilled();
-                    if (box.value && idx < boxes.length - 1) boxes[idx + 1].focus();
                     updateVerifyEnabled();
-                });
-                box.addEventListener('keydown', function (e) {
-                    if (e.key === 'Backspace' && !box.value && idx > 0) {
-                        boxes[idx - 1].focus();
-                    } else if (e.key === 'ArrowLeft' && idx > 0) {
-                        boxes[idx - 1].focus();
-                    } else if (e.key === 'ArrowRight' && idx < boxes.length - 1) {
+                    if (box.value && idx < boxes.length - 1) {
                         boxes[idx + 1].focus();
                     }
+                    if (getCode().length === 6 && /^\d{6}$/.test(getCode()) && !isExpired()) {
+                        form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit'));
+                    }
                 });
+
+                // Block copy/cut/right-click; ALLOW paste (handled below for full OTP)
+                box.addEventListener('copy',        function (e) { e.preventDefault(); });
+                box.addEventListener('cut',         function (e) { e.preventDefault(); });
+                box.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+                // Smart paste: fill all 6 boxes if user pastes a 6-digit code
                 box.addEventListener('paste', function (e) {
                     e.preventDefault();
-                    var data = (e.clipboardData || window.clipboardData).getData('text') || '';
-                    var digits = data.replace(/\D/g, '').slice(0, boxes.length);
-                    for (var i = 0; i < digits.length; i++) boxes[i].value = digits[i];
-                    refreshFilled();
-                    var nextIdx = Math.min(digits.length, boxes.length - 1);
-                    boxes[nextIdx].focus();
-                    updateVerifyEnabled();
+                    var pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+                    if (pasted.length === 0) return;
+                    for (var i = 0; i < pasted.length && i < boxes.length; i++) {
+                        boxes[idx + i < boxes.length ? idx + i : boxes.length - 1].value = pasted[i] || '';
+                    }
+                    // Fill from box 0 if paste is full OTP
+                    if (pasted.length === 6) {
+                        for (var j = 0; j < 6; j++) { boxes[j].value = pasted[j]; }
+                        refreshFilled(); updateVerifyEnabled();
+                        boxes[5].focus();
+                        if (!isExpired()) {
+                            setTimeout(function () {
+                                form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit'));
+                            }, 80);
+                        }
+                    } else {
+                        // Partial paste — focus next empty
+                        refreshFilled(); updateVerifyEnabled();
+                        var nextEmpty = boxes.findIndex(function (b) { return !b.value; });
+                        if (nextEmpty !== -1) boxes[nextEmpty].focus();
+                        else boxes[5].focus();
+                    }
                 });
             });
+
+            // ---- Mousedown focus trap: clicking anywhere non-interactive snaps focus back to OTP boxes ----
+            var INTERACTIVE_TAGS = ['INPUT', 'SELECT', 'BUTTON', 'A', 'TEXTAREA'];
+            document.querySelector('.card').addEventListener('mousedown', function (e) {
+                if (INTERACTIVE_TAGS.indexOf(e.target.tagName) !== -1) return;
+                if (boxes[0].disabled) return; // don't trap when inputs are locked
+                e.preventDefault(); // stops browser placing text caret in heading/subtitle
+                var firstEmpty = boxes.findIndex(function (b) { return !b.value; });
+                boxes[firstEmpty !== -1 ? firstEmpty : lastFocusedIdx].focus();
+            });
+
             boxes[0].focus();
 
-            // ---- Timers ----
-            function fmtMs(ms) {
+            // ---- Timers (internal — NOT shown to user) ----
+            function fmtCountdown(ms) {
                 var s = Math.max(0, Math.ceil(ms / 1000));
                 var m = Math.floor(s / 60);
                 var ss = s % 60;
-                return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+                return (m > 0 ? m + ':' : '') + (m > 0 && ss < 10 ? '0' : '') + ss + 's';
             }
-            function fmtSecsHuman(ms) {
-                var s = Math.max(0, Math.ceil(ms / 1000));
-                var m = Math.floor(s / 60);
-                var ss = s % 60;
-                return m > 0 ? (m + 'm ' + (ss < 10 ? '0' : '') + ss + 's') : (s + 's');
-            }
-            function isExpired() { return Date.now() > session.expiresAt; }
 
-            function tickExpiry() {
-                var rem = session.expiresAt - Date.now();
-                if (rem <= 0) {
-                    expiryTime.textContent = 'Expired';
-                    expiryTime.className = 'expiry-time expired';
-                    // Lock inputs client-side when timer hits zero
+            // Track expiry internally to disable verify button — but never display countdown
+            function checkExpiryInternal() {
+                if (session.expiresAt && Date.now() > session.expiresAt) {
                     boxes.forEach(function (bx) { bx.disabled = true; });
                     verifyBtn.disabled = true;
-                    err.textContent = 'OTP has expired. Please use Resend OTP to get a new code.';
-                    return;
+                    if (!err.textContent) {
+                        err.textContent = 'OTP has expired. Please request a new code.';
+                    }
                 }
-                expiryTime.textContent = fmtMs(rem);
-                expiryTime.className = 'expiry-time' + (rem < 60 * 1000 ? ' warning' : '');
-            }
-
-            function refreshResendsLabel() {
-                resendsLbl.textContent = 'Resend attempts: ' + (session.resendCount || 0) +
-                                          '/' + (session.maxResends || 3);
             }
 
             function tickResendTimer() {
                 var now = Date.now();
+
+                // Hard cooldown (max resends hit)
                 if (session.cooldownUntil && now < session.cooldownUntil) {
-                    timerLabel.textContent = 'Resend limit reached. Try again in ' + fmtSecsHuman(session.cooldownUntil - now);
+                    resendHint.textContent = 'Please try again after 5 minutes.';
                     resendBtn.disabled = true;
                     return;
                 }
                 if (session.cooldownUntil && now >= session.cooldownUntil) {
-                    // Cooldown ended -> reset resend counter
+                    // Cooldown over — reset counter
                     session.cooldownUntil = 0;
                     session.resendCount = 0;
                     saveSession(session);
-                    refreshResendsLabel();
                 }
+
+                // Per-request cooldown (between resends)
                 if (session.nextResendAvailableAt && now < session.nextResendAvailableAt) {
-                    timerLabel.textContent = 'Resend available in ' + fmtSecsHuman(session.nextResendAvailableAt - now);
+                    var rem = session.nextResendAvailableAt - now;
+                    resendHint.textContent = 'You can request a new code in ' + fmtCountdown(rem);
                     resendBtn.disabled = true;
                 } else {
-                    if ((session.resendCount || 0) >= (session.maxResends || 3)) {
-                        timerLabel.textContent = 'Resend limit reached.';
-                        resendBtn.disabled = true;
-                    } else {
-                        timerLabel.textContent = 'You can resend the OTP now.';
-                        resendBtn.disabled = false;
-                    }
+                    resendHint.textContent = '';
+                    resendBtn.disabled = false;
                 }
             }
 
-            setInterval(function () { tickExpiry(); tickResendTimer(); updateVerifyEnabled(); }, 1000);
-            tickExpiry(); tickResendTimer(); refreshResendsLabel();
+            setInterval(function () { checkExpiryInternal(); tickResendTimer(); updateVerifyEnabled(); }, 1000);
+            checkExpiryInternal(); tickResendTimer();
 
             function setError(msg)   { err.textContent = msg || ''; ok.style.display = 'none'; }
             function setOk(html)     { ok.innerHTML = html; ok.style.display = 'block'; err.textContent = ''; }
@@ -327,7 +443,7 @@
                 e.preventDefault();
                 var code = getCode();
                 if (!/^\d{6}$/.test(code)) { setError('Please enter the 6-digit OTP.'); return; }
-                if (isExpired())            { setError('OTP has expired. Please request a new one.'); return; }
+                if (isExpired())            { setError('OTP has expired. Please request a new code.'); return; }
 
                 verifyBtn.disabled = true;
                 verifyBtn.textContent = 'Verifying...';
@@ -339,7 +455,7 @@
                 }).then(function (res) { return res.json().then(function (b) { return { res: res, body: b }; }); })
                   .then(function (r) {
                       verifyBtn.textContent = 'Verify & continue';
-                      var b = r.body || {};
+                      updateVerifyEnabled(); var b = r.body || {};
                       if (handleSessionExpiry(b)) return;
                       if (b.ok) {
                           if (b.isNewUser && b.registrationToken) {
@@ -352,19 +468,18 @@
                               try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
                               setTimeout(function () { window.location.href = b.redirectUrl || '/'; }, 1200);
                           }
-                      } else {
-                          if (b.locked) {
-                              // Max attempts reached — lock everything, prompt to resend
-                              lockInputs(b.error || 'Too many incorrect attempts. Please request a new OTP.');
-                          } else if (b.expired) {
-                              // Expired confirmed by server — lock inputs
-                              lockInputs(b.error || 'OTP has expired. Please request a new one.');
-                          } else {
-                              // Wrong code but retries remain — clear boxes for easy re-entry
-                              setError(b.error || 'Verification failed.');
-                              clearBoxes();
-                          }
-                      }
+                       } else {
+                           if (b.locked) {
+                               flashError();
+                               lockInputs('Too many attempts. Please try again later.');
+                           } else if (b.expired) {
+                               lockInputs('OTP has expired. Please request a new code.');
+                           } else {
+                               flashError();
+                               setError('Incorrect OTP. Please try again.');
+                               setTimeout(function () { clearBoxes(); }, 450);
+                           }
+                       }
                   })
                   .catch(function () {
                       verifyBtn.textContent = 'Verify & continue';
@@ -373,11 +488,11 @@
                   });
             });
 
-            // ---- Resend ----
+                        // ---- Resend ----
             resendBtn.addEventListener('click', function () {
                 if (resendBtn.disabled) return;
                 resendBtn.disabled = true;
-                timerLabel.textContent = 'Resending OTP...';
+                resendHint.textContent = 'Sending new code...';
 
                 fetch('/otp/resend', {
                     method: 'POST',
@@ -388,40 +503,37 @@
                       var b = r.body || {};
                       if (handleSessionExpiry(b)) return;
                       if (!r.res.ok && r.res.status === 404) {
-                          setError('Session expired. Redirecting to request a new OTP...');
+                          setError('Session expired. Redirecting...');
                           setTimeout(function () { window.location.href = '/otp/login'; }, 1500);
                           return;
                       }
                       if (b.ok) {
-                          // Refresh session timers
                           session.expiresAt = Date.now() + (b.expiresInSeconds * 1000);
                           session.nextResendAvailableAt = Date.now() + (b.resendAvailableInSeconds * 1000);
                           session.resendCount = b.resendCount;
                           session.maxResends  = b.maxResends;
                           session.cooldownUntil = 0;
                           saveSession(session);
-                          refreshResendsLabel();
-                          // Clear OTP boxes (previous OTP invalidated)
-                          boxes.forEach(function (bx) { bx.value = ''; bx.classList.remove('filled'); });
+                          boxes.forEach(function (bx) { bx.disabled = false; bx.value = ''; bx.classList.remove('filled'); });
                           boxes[0].focus();
-
-                          var html = 'A new OTP has been sent to <strong>' + session.destination + '</strong>.';
-                          if (b.demoCode) {
-                              html += '<br><small>(Demo mode)</small><br>OTP: <strong style="font-size:16px; letter-spacing:3px;">' + b.demoCode + '</strong>';
-                          }
-                          setOk(html);
-                          tickResendTimer(); tickExpiry();
+                          updateVerifyEnabled();
+                          setOk('A new code has been sent to <strong>' + session.destination + '</strong>.');
+                          tickResendTimer();
                       } else {
-                          // Cooldown / wait response
                           if (b.cooldown && b.waitSeconds) {
                               session.cooldownUntil = Date.now() + (b.waitSeconds * 1000);
                               saveSession(session);
+                              resendHint.textContent = 'Please try again after 5 minutes.';
+                              setError('Maximum limit reached. Please try again after 5 minutes.');
                           } else if (b.waitSeconds) {
                               session.nextResendAvailableAt = Date.now() + (b.waitSeconds * 1000);
                               saveSession(session);
+                              tickResendTimer();
+                              setError(b.error || 'Please wait before requesting a new code.');
+                          } else {
+                              tickResendTimer();
+                              setError(b.error || 'Could not send a new code. Please try again.');
                           }
-                          setError(b.error || 'Could not resend OTP.');
-                          tickResendTimer();
                       }
                   })
                   .catch(function () {

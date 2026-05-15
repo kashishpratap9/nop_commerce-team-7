@@ -40,16 +40,14 @@
             content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
             background: linear-gradient(90deg, var(--brand) 0%, var(--accent) 100%);
         }
-        .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .logo-wrap { display: flex; justify-content: center; margin-bottom: 20px; user-select: none; }
         .logo {
-            width: 36px; height: 36px; border-radius: 10px;
+            width: 48px; height: 48px; border-radius: 14px;
             background: linear-gradient(135deg, var(--brand), var(--accent));
-            color: #fff; display: flex; align-items: center; justify-content: center;
-            font-weight: 800; font-size: 18px;
+            display: flex; align-items: center; justify-content: center;
         }
-        .brand-name { font-weight: 700; color: #111; font-size: 15px; }
-        h1 { margin: 0 0 6px; font-size: 22px; color: #111; font-weight: 700; }
-        .subtitle { margin: 0 0 22px; font-size: 14px; color: var(--muted); }
+        h1 { margin: 0 0 6px; font-size: 22px; color: #111; font-weight: 700; user-select: none; caret-color: transparent; }
+        .subtitle { margin: 0 0 22px; font-size: 14px; color: var(--muted); user-select: none; caret-color: transparent; }
         .mode-toggle {
             display: flex; background: #f3f4f6; border-radius: 10px;
             padding: 4px; margin-bottom: 20px;
@@ -137,9 +135,13 @@
 </head>
 <body>
     <main class="otp-card">
-        <div class="brand-row">
-            <div class="logo">N</div>
-            <div class="brand-name">nopCommerce</div>
+        <div class="logo-wrap">
+            <div class="logo">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.35C17.25 22.15 21 17.25 21 12V7L12 2z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                </svg>
+            </div>
         </div>
         <h1>Login with OTP</h1>
         <p class="subtitle">We'll send a 6-digit code to your mobile or email.</p>
@@ -171,7 +173,6 @@
 
             <button type="submit" id="requestOtpBtn" class="primary" disabled>Request OTP</button>
             <a class="back-link" href="/login">&larr; Back to standard login</a>
-            <div class="demo-banner">SMS OTPs run in demo mode (code shown on screen). Email OTPs are delivered via the configured email account.</div>
         </form>
 
         <!-- Admin login form (separate, hidden by default) -->
@@ -254,15 +255,21 @@
 
             function validateMobile() {
                 var val = (mobileInput.value || '').trim();
+                var cc  = ccSelect.value; // e.g. '+91'
                 var opt = ccSelect.options[ccSelect.selectedIndex];
                 var min = parseInt(opt.dataset.min, 10) || 6;
                 var max = parseInt(opt.dataset.max, 10) || 15;
+
                 if (!val) return 'Mobile number is required.';
-                if (!/^\d+$/.test(val)) return 'Mobile number must contain digits only.';
-                if (val.length < min || val.length > max) {
-                    return 'Mobile number must be ' +
-                        (min === max ? min + ' digits' : 'between ' + min + ' and ' + max + ' digits') +
-                        ' for ' + opt.textContent + '.';
+                if (!/^\d+$/.test(val)) return 'Please enter a valid mobile number.';
+
+                // India (+91): exactly 10 digits, must start with 6, 7, 8, or 9
+                if (cc === '+91') {
+                    if (val.length !== 10 || !/^[6789]/.test(val))
+                        return 'Please enter a valid mobile number.';
+                } else {
+                    if (val.length < min || val.length > max)
+                        return 'Please enter a valid mobile number.';
                 }
                 return '';
             }
@@ -344,28 +351,19 @@
                       var html = '';
                       if (status === 'sent') {
                           serverMsg.className = 'server-msg success';
-                          html = '&#10003; OTP sent to <strong>' + session.destination + '</strong> in ' + elapsedMs + ' ms.<br>' +
+                          html = '&#10003; OTP sent to <strong>' + session.destination + '</strong>.<br>' +
                                  '<small>Please check your inbox (and spam folder).</small>';
                       } else if (status === 'queued') {
                           serverMsg.className = 'server-msg success';
-                          html = '&#8987; OTP <strong>queued</strong> for <strong>' + session.destination + '</strong>.<br>' +
-                                 '<small>Direct SMTP send failed; the email is in the queue and will be retried.<br>' +
-                                 'Reason: ' + (b.deliveryError || 'unknown') + '</small>';
-                          if (b.demoCode) html += '<br>Backup code: <strong style="font-size:18px;letter-spacing:3px">' + b.demoCode + '</strong>';
-                      } else if (status === 'demo') {
-                          serverMsg.className = 'server-msg success';
-                          html = 'OTP generated for <strong>' + session.destination + '</strong>.<br>' +
-                                 '<small>(Demo mode &mdash; no live SMS gateway configured)</small><br>' +
-                                 'Your OTP is: <strong style="font-size:18px;letter-spacing:3px">' + b.demoCode + '</strong>';
+                          html = '&#10003; OTP sent to <strong>' + session.destination + '</strong>.';
                       } else {
-                          serverMsg.className = 'server-msg error';
-                          html = '&#9888; Email delivery failed for <strong>' + session.destination + '</strong>.<br>' +
-                                 '<small>' + (b.deliveryError || 'Unknown error') + '</small>';
-                          if (b.demoCode) html += '<br>Use this OTP to continue: <strong style="font-size:18px;letter-spacing:3px">' + b.demoCode + '</strong>';
+                          // demo or failed — show generic success, OTP is in server logs only
+                          serverMsg.className = 'server-msg success';
+                          html = '&#10003; OTP sent to <strong>' + session.destination + '</strong>.';
                       }
                       serverMsg.innerHTML = html;
 
-                      var delay = status === 'sent' ? 1100 : status === 'queued' ? 2500 : 3000;
+                      var delay = 1100;
                       setTimeout(function () {
                           window.location.href = '/otp/verify-page?sid=' + encodeURIComponent(b.sessionId) + '&v=' + Date.now();
                       }, delay);
@@ -436,6 +434,23 @@
                     adminServerMsg.textContent = 'Network error. Please try again.';
                 });
             });
+
+            // ---- Focus trap: clicking non-interactive areas returns focus to the active input ----
+            function focusActiveInput() {
+                if (mode === 'mobile')      mobileInput.focus();
+                else if (mode === 'email')  emailInput.focus();
+                else if (mode === 'admin')  adminEmailInput.focus();
+            }
+
+            var INTERACTIVE_TAGS = ['INPUT', 'SELECT', 'BUTTON', 'A', 'TEXTAREA', 'OPTION'];
+            document.querySelector('.otp-card').addEventListener('mousedown', function (e) {
+                if (INTERACTIVE_TAGS.indexOf(e.target.tagName) !== -1) return;
+                e.preventDefault(); // stops browser from moving text caret to clicked element
+                focusActiveInput();
+            });
+
+            // Auto-focus active input on page load
+            focusActiveInput();
 
             validate();
         })();

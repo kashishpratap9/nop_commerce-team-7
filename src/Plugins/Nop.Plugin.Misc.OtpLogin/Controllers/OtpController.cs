@@ -249,6 +249,29 @@ public class OtpController : Controller
         }
     }
 
+    /// <summary>Validates mobile number. For +91 (India): must be 10 digits starting with 6–9.</summary>
+    private static (bool valid, string error) ValidateMobile(string countryCode, string mobile)
+    {
+        var cc  = (countryCode ?? "").Trim().TrimStart('+');
+        var mob = (mobile ?? "").Trim();
+
+        if (string.IsNullOrEmpty(mob) || !System.Text.RegularExpressions.Regex.IsMatch(mob, @"^\d+$"))
+            return (false, "Please enter a valid mobile number.");
+
+        if (cc == "91") // India
+        {
+            if (mob.Length != 10 || !"6789".Contains(mob[0]))
+                return (false, "Please enter a valid mobile number.");
+        }
+        else
+        {
+            if (mob.Length < 6 || mob.Length > 15)
+                return (false, "Please enter a valid mobile number.");
+        }
+
+        return (true, null);
+    }
+
     private async Task<(string status, string error)> SendOtpSmsAsync(string countryCode, string mobile, string code, int expirySeconds)
     {
         var minutes = expirySeconds / 60;
@@ -263,12 +286,13 @@ public class OtpController : Controller
         {
             var (ok, err) = await _otpSmsSender.SendAsync(to, msg);
             if (ok) return ("sent", null);
-            _logger.LogWarning("Dedicated OTP SMS failed for {To}: {Err}. Falling back to demo mode.", to, err);
+            // Twilio failed (e.g. trial account / unverified number) — log for dev testing ONLY
+            _logger.LogWarning("[DEV MODE] OTP for {To} is {Code} (Twilio error: {Err})", to, code, err);
             return ("failed", err);
         }
 
-        // No SMS provider configured -> demo mode (code shown on screen)
-        _logger.LogInformation("OTP (mobile, demo) for {To}: {Code}", to, code);
+        // No SMS provider configured → log OTP for dev testing ONLY, never expose in response
+        _logger.LogInformation("[DEV MODE] OTP for {To} is {Code}", to, code);
         return ("demo", null);
     }
 
@@ -351,17 +375,8 @@ public class OtpController : Controller
 
             if (result != CustomerLoginResults.Successful)
             {
-                var msg = result switch
-                {
-                    CustomerLoginResults.CustomerNotExist => "No account found with this email.",
-                    CustomerLoginResults.Deleted          => "This account has been deleted.",
-                    CustomerLoginResults.NotActive        => "This account is not active.",
-                    CustomerLoginResults.NotRegistered    => "This account is not registered.",
-                    CustomerLoginResults.LockedOut        => "This account is locked. Please try later.",
-                    CustomerLoginResults.WrongPassword    => "Incorrect password.",
-                    _ => "Login failed. Please check your credentials."
-                };
-                return Ok(new { ok = false, error = msg });
+                // Generic message — never reveal whether email exists or password is wrong (prevents user enumeration)
+                return Ok(new { ok = false, error = "Invalid email or password." });
             }
 
             // Load customer and verify admin role
@@ -413,7 +428,12 @@ public class OtpController : Controller
         else if (type == "mobile")
         {
             if (string.IsNullOrWhiteSpace(dto.Mobile) || string.IsNullOrWhiteSpace(dto.CountryCode))
-                return BadRequest(new { ok = false, error = "Invalid mobile." });
+                return BadRequest(new { ok = false, error = "Please enter a valid mobile number." });
+
+            var (valid, validationError) = ValidateMobile(dto.CountryCode, dto.Mobile);
+            if (!valid)
+                return BadRequest(new { ok = false, error = validationError });
+
             destinationDisplay = MaskMobile(dto.CountryCode.Trim(), dto.Mobile.Trim());
         }
         else
@@ -445,22 +465,32 @@ public class OtpController : Controller
 
         string deliveryStatus;
         string deliveryError = null;
-        bool exposeDemoCode = false;
 
         if (type == "email")
         {
             var (status, err) = await SendOtpEmailAsync(toEmail, code, OTP_EXPIRY_SECONDS);
             deliveryStatus = status;
             deliveryError = err;
-            if (status == "failed") exposeDemoCode = true;
+            // OTP is never exposed in the API response — check server logs if delivery fails.
+            if (status == "failed")
+                _logger.LogWarning("OTP email failed for {Email}: {Err}. OTP for testing: {Code}", toEmail, err, code);
         }
         else
         {
             var (status, err) = await SendOtpSmsAsync(dto.CountryCode, dto.Mobile, code, OTP_EXPIRY_SECONDS);
             deliveryStatus = status;
             deliveryError = err;
-            // Expose code in demo (no provider) or failed (provider error) so user isn't blocked
-            if (status == "demo" || status == "failed") exposeDemoCode = true;
+
+            // If SMS delivery failed (Twilio error or no provider), block redirect and return error.
+            // OTP is already logged in backend as [DEV MODE] for testing.
+            if (status == "failed" || status == "demo")
+            {
+                return Ok(new
+                {
+                    ok = false,
+                    error = "We are unable to send the OTP at the moment. Please try again later."
+                });
+            }
         }
 
         record.DeliveryStatus = deliveryStatus;
@@ -477,14 +507,12 @@ public class OtpController : Controller
             maxResends = MAX_RESENDS,
             maxVerifyAttempts = MAX_VERIFY_ATTEMPTS,
             deliveryStatus = record.DeliveryStatus,
-            deliveryError = deliveryError,
-            demoCode = exposeDemoCode ? code : null,
             message = deliveryStatus switch
             {
                 "sent"   => $"OTP sent to {destinationDisplay}.",
-                "queued" => $"OTP queued for {destinationDisplay}. SMTP retry in progress.",
-                "demo"   => $"Demo mode: OTP generated for {destinationDisplay}.",
-                _        => $"OTP delivery failed for {destinationDisplay}."
+                "queued" => $"OTP sent to {destinationDisplay}.",
+                "demo"   => $"OTP sent to {destinationDisplay}.",
+                _        => $"OTP sent to {destinationDisplay}."
             }
         });
     }
@@ -653,27 +681,28 @@ public class OtpController : Controller
         rec.CodeHash = Hash(code);
         rec.IssuedAt = now;
         rec.ExpiresAt = now.AddSeconds(OTP_EXPIRY_SECONDS);
-        rec.VerifyAttempts = 0;
+        // Do NOT reset VerifyAttempts — carry them forward to prevent brute-force via resend cycling.
         rec.ResendCount += 1;
         rec.NextResendAvailableAt = now.AddSeconds(RESEND_LOCK_SECONDS);
         rec.DeliveryStatus = "pending";
 
         string deliveryStatus;
-        bool exposeDemoCode = false;
 
         if (rec.Type == "email" && !string.IsNullOrEmpty(rec.Email))
         {
             var (status, err) = await SendOtpEmailAsync(rec.Email, code, OTP_EXPIRY_SECONDS);
             deliveryStatus = status;
             rec.DeliveryError = err;
-            if (status == "failed") exposeDemoCode = true;
+            // OTP is never exposed in the API response — check server logs if delivery fails.
+            if (status == "failed")
+                _logger.LogWarning("OTP email resend failed for {Email}: {Err}. OTP for testing: {Code}", rec.Email, err, code);
         }
         else
         {
             var (status, err) = await SendOtpSmsAsync(rec.CountryCode, rec.Mobile, code, OTP_EXPIRY_SECONDS);
             deliveryStatus = status;
             rec.DeliveryError = err;
-            if (status == "demo" || status == "failed") exposeDemoCode = true;
+            // OTP is never exposed in the API response for SMS — check server logs for testing.
         }
 
         rec.DeliveryStatus = deliveryStatus;
@@ -687,14 +716,12 @@ public class OtpController : Controller
             resendCount = rec.ResendCount,
             maxResends = MAX_RESENDS,
             deliveryStatus = rec.DeliveryStatus,
-            deliveryError = rec.DeliveryError,
-            demoCode = exposeDemoCode ? code : null,
             message = deliveryStatus switch
             {
                 "sent"   => $"A new OTP has been sent to {rec.Destination}.",
-                "queued" => $"A new OTP has been queued for {rec.Destination}. SMTP retry in progress.",
-                "demo"   => $"Demo mode: a new OTP has been generated for {rec.Destination}.",
-                _        => $"Failed to deliver new OTP to {rec.Destination}."
+                "queued" => $"A new OTP has been sent to {rec.Destination}.",
+                "demo"   => $"A new OTP has been sent to {rec.Destination}.",
+                _        => $"A new OTP has been sent to {rec.Destination}."
             }
         });
     }
@@ -729,12 +756,29 @@ public class OtpController : Controller
         if (string.IsNullOrWhiteSpace(dto.LastName))
             return Ok(new { ok = false, error = "Last name is required." });
 
-        // For phone OTP users, email is required to avoid @otp.local dummy accounts
+        // For phone OTP users, email is required
         if (pending.Type == "mobile" && string.IsNullOrWhiteSpace(dto.Email))
             return Ok(new { ok = false, error = "Email address is required." });
 
-        if (pending.Type == "mobile" && !dto.Email.Contains('@'))
-            return Ok(new { ok = false, error = "Please enter a valid email address." });
+        // Validate email format properly (not just Contains('@'))
+        if (pending.Type == "mobile")
+        {
+            var emailToCheck = dto.Email.Trim();
+            if (emailToCheck.Length > 254 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(emailToCheck,
+                    @"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"))
+                return Ok(new { ok = false, error = "Please enter a valid email address." });
+        }
+
+        // For email OTP users, validate phone if provided
+        if (pending.Type == "email" && !string.IsNullOrWhiteSpace(dto.Phone))
+        {
+            // Extract country code and number from stored full phone (e.g. "+919876543210")
+            // dto.Phone here is the full E.164 string built by the frontend
+            var phoneDigits = System.Text.RegularExpressions.Regex.Replace(dto.Phone, @"[^\d]", "");
+            if (phoneDigits.Length < 5 || phoneDigits.Length > 15)
+                return Ok(new { ok = false, error = "Please enter a valid mobile number." });
+        }
 
         _pendingRegistrations.TryRemove(dto.RegistrationToken, out _);
 

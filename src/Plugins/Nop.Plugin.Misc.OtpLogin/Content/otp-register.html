@@ -38,14 +38,12 @@
             content: ''; position: absolute; top: 0; left: 0; right: 0; height: 6px;
             background: linear-gradient(90deg, var(--brand) 0%, var(--accent) 100%);
         }
-        .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+        .logo-wrap { display: flex; justify-content: center; margin-bottom: 20px; user-select: none; }
         .logo {
-            width: 36px; height: 36px; border-radius: 10px;
+            width: 48px; height: 48px; border-radius: 14px;
             background: linear-gradient(135deg, var(--brand), var(--accent));
-            color: #fff; display: flex; align-items: center; justify-content: center;
-            font-weight: 800; font-size: 18px;
+            display: flex; align-items: center; justify-content: center;
         }
-        .brand-name { font-weight: 700; color: #111; font-size: 15px; }
         h1 { margin: 0 0 4px; font-size: 22px; color: #111; font-weight: 700; }
         .subtitle { margin: 0 0 20px; font-size: 14px; color: var(--muted); }
         .verified-badge {
@@ -106,9 +104,13 @@
 </head>
 <body>
     <main class="card">
-        <div class="brand-row">
-            <div class="logo">N</div>
-            <div class="brand-name">nopCommerce</div>
+        <div class="logo-wrap">
+            <div class="logo">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.35C17.25 22.15 21 17.25 21 12V7L12 2z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                </svg>
+            </div>
         </div>
         <h1>Create your account</h1>
         <p class="subtitle">OTP verified! Just a few more details to get you started.</p>
@@ -252,13 +254,29 @@
 
         function validateEmail(val) {
             if (!val) return 'Email address is required.';
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) return 'Please enter a valid email address.';
+            if (val.length > 254) return 'Email address is too long.';
+            // Must have local@domain.tld format, no leading/trailing dots, no consecutive dots
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val))
+                return 'Please enter a valid email address.';
+            var parts = val.split('@');
+            var local = parts[0], domain = parts[1];
+            if (/^\.|\.$|\.\./.test(local))  return 'Please enter a valid email address.';
+            if (/^\.|\.$|\.\./.test(domain)) return 'Please enter a valid email address.';
             return '';
         }
 
-        function validatePhone(val) {
+        function validatePhone(val, countryCode) {
             if (!val) return 'Mobile number is required.';
-            if (!/^\d{5,15}$/.test(val)) return 'Enter a valid mobile number (digits only, 5–15 digits).';
+            if (!/^\d+$/.test(val)) return 'Please enter a valid mobile number.';
+            var cc = (countryCode || '+91').replace('+', '');
+            if (cc === '91') {
+                // India: exactly 10 digits, must start with 6, 7, 8, or 9
+                if (val.length !== 10 || !/^[6789]/.test(val))
+                    return 'Please enter a valid mobile number.';
+            } else {
+                if (val.length < 5 || val.length > 15)
+                    return 'Please enter a valid mobile number.';
+            }
             return '';
         }
 
@@ -277,7 +295,7 @@
             }
             if (otpType === 'email' && phoneInput) {
                 var phoneVal = (phoneInput.value || '').trim().replace(/\s+/g, '');
-                var phoneErr = validatePhone(phoneVal);
+                var phoneErr = validatePhone(phoneVal, phoneCC ? phoneCC.value : '+91');
                 if (phoneError) phoneError.textContent = phoneInput.dataset.touched ? phoneErr : '';
                 contactOk = contactOk && !phoneErr;
             }
