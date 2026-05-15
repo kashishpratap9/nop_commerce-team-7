@@ -1609,6 +1609,41 @@ public partial class SettingModelFactory : ISettingModelFactory
     }
 
     /// <summary>
+    /// Prepare login settings model
+    /// </summary>
+    /// <returns>
+    /// A task that represents the asynchronous operation
+    /// The task result contains the login settings model
+    /// </returns>
+    protected virtual async Task<LoginSettingsModel> PrepareLoginSettingsModelAsync()
+    {
+        //load settings
+        var loginSettings = await _settingService.LoadSettingAsync<LoginSettings>();
+
+        //fill in model values from the entity
+        var model = new LoginSettingsModel
+        {
+            DefaultLoginMethod = loginSettings.DefaultLoginMethod,
+            AllowUserToChangeLoginMethod = loginSettings.AllowUserToChangeLoginMethod,
+            RememberLastUsedMethod = loginSettings.RememberLastUsedMethod
+        };
+
+        //prepare available login methods (only OTP options)
+        model.AvailableLoginMethods.Add(new SelectListItem
+        {
+            Text = "Email OTP (One-Time Password via Email)",
+            Value = "OtpEmail"
+        });
+        model.AvailableLoginMethods.Add(new SelectListItem
+        {
+            Text = "Mobile OTP (One-Time Password via SMS)",
+            Value = "OtpMobile"
+        });
+
+        return model;
+    }
+
+    /// <summary>
     /// Prepare customer user settings model
     /// </summary>
     /// <param name="model">Customer user settings model</param>
@@ -1647,6 +1682,9 @@ public partial class SettingModelFactory : ISettingModelFactory
         model.ExternalAuthenticationSettings = await PrepareExternalAuthenticationSettingsModelAsync(storeId);
 
         model.PrivateMessageSettings = await PreparePrivateMessageModelAsync(storeId);
+
+        //prepare login settings model
+        model.LoginSettings = await PrepareLoginSettingsModelAsync();
 
         //prepare nested search models
         await _customerAttributeModelFactory.PrepareCustomerAttributeSearchModelAsync(model.CustomerAttributeSearchModel);
