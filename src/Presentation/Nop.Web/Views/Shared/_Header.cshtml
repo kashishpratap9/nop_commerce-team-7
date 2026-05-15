@@ -7,6 +7,11 @@
             @await Component.InvokeAsync(typeof(CurrencySelectorViewComponent))
             @await Component.InvokeAsync(typeof(LanguageSelectorViewComponent))
             @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HeaderSelectors })
+            <div class="font-size-selector" role="group" aria-label="Font size">
+                <button class="font-size-option" data-size="small"  type="button" title="Small"  aria-pressed="false">A</button>
+                <button class="font-size-option" data-size="medium" type="button" title="Medium" aria-pressed="false">A</button>
+                <button class="font-size-option" data-size="large"  type="button" title="Large"  aria-pressed="false">A</button>
+            </div>
         </div>
         <div class="header-links-wrapper">
             @await Component.InvokeAsync(typeof(HeaderLinksViewComponent))

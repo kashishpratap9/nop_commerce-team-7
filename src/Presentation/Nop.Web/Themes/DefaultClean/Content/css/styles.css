@@ -8320,3 +8320,66 @@ a.skip:hover {
   width: 100%;
   font-size: 16px;
 }
+
+
+/*********** FONT SIZE PREFERENCE **********/
+
+/*
+ * These classes are toggled on <html> by public.fontsize.js.
+ *
+ * WHY zoom:
+ * The theme stylesheet hardcodes font-size in px on hundreds of selectors
+ * (product titles, banners, prices, nav, footer, forms, etc.).
+ * Overriding each individually is impractical and fragile.
+ * CSS `zoom` on the body scales ALL descendants — text, spacing, and
+ * layout — uniformly, so every component (banners, product names, details,
+ * checkout, footer…) reflects the chosen size while keeping proportions stable.
+ *
+ * Ratios based on 14px default:
+ *   small  → 12 / 14 ≈ 0.857
+ *   medium → 14 / 14  = 1.000  (no rule needed — native zoom)
+ *   large  → 16 / 14 ≈ 1.143
+ */
+
+html.font-small body { zoom: 0.857; }
+html.font-large body { zoom: 1.143; }
+
+
+/*** FONT SIZE PICKER WIDGET ***/
+
+.font-size-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+}
+
+.font-size-option {
+  border: 1px solid #003d82;
+  background: #003d82;
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 2px 6px;
+  color: #ffffff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: bold;
+  line-height: 1.2;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.font-size-option:hover {
+  border-color: #002a5c;
+  background: #002a5c;
+  color: #ffffff;
+}
+
+.font-size-option.selected {
+  border-color: #001f45;
+  background: #001f45;
+  color: #ffffff;
+}
+
+/* Visual scale hint: each button renders at its own target size */
+.font-size-option[data-size="small"]  { font-size: 11px; }
+.font-size-option[data-size="medium"] { font-size: 13px; }
+.font-size-option[data-size="large"]  { font-size: 16px; }

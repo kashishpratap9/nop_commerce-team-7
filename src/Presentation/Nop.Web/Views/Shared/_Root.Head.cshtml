@@ -21,6 +21,7 @@
     {
         NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.filterlevelselect.js");
     }
+    NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.fontsize.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.countryselect.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.ajaxcart.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.common.js");
@@ -81,6 +82,10 @@
     @NopHtml.GenerateScripts(ResourceLocation.Head)
     @NopHtml.GenerateInlineScripts(ResourceLocation.Head)
     <!--Powered by nopCommerce - https://www.nopCommerce.com-->
+    <script>
+        /* Apply saved font-size class before first paint to avoid flash */
+        (function(){var s=localStorage.getItem('nop-font-size');if(s&&['small','medium','large'].indexOf(s)>-1){document.documentElement.classList.add('font-'+s);}else{document.documentElement.classList.add('font-medium');}})();
+    </script>
     
     @Html.Raw(commonSettings.HeaderCustomHtml)
 </head>
