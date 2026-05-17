@@ -95,7 +95,7 @@ pipeline {
                         /k:"$SONAR_PROJECT_KEY" \
                         /v:"$BUILD_NUMBER" \
                         /d:sonar.token="$SONAR_TOKEN" \
-                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/**/coverage.opencover.xml" \
+                        /d:sonar.cs.cobertura.reportsPaths="$WORKSPACE/coverage/**/coverage.cobertura.xml" \
                         /d:sonar.branch.name="$BRANCH_NAME" \
                         /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**" \
                         /d:sonar.cpd.exclusions="**/Tests/**,**/test/**" \
@@ -114,12 +114,14 @@ pipeline {
                         --verbosity minimal \
                         --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
                         --collect:"XPlat Code Coverage" \
-                        --results-directory "$WORKSPACE/coverage" \
-                        -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+                        --results-directory "$WORKSPACE/coverage"
+
+                        echo "========== VERIFY COVERAGE FILE =========="
+                        find "$WORKSPACE/coverage" -name "*.xml" -type f || echo "No coverage XML found"
 
                         echo "========== GENERATE REPORT =========="
                         reportgenerator \
-                        -reports:"$WORKSPACE/coverage/**/coverage.opencover.xml" \
+                        -reports:"$WORKSPACE/coverage/**/coverage.cobertura.xml" \
                         -targetdir:"coverage/reports" \
                         -reporttypes:"Html;Cobertura" || true
  
