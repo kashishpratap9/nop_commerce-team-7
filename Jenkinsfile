@@ -110,7 +110,9 @@ pipeline {
                         set +e
                         dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
                         --configuration Release \
+                        --no-build \
                         --verbosity normal \
+                        --logger "trx;LogFileName=$WORKSPACE/coverage/test-results.trx" \
                         --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
                         /p:CollectCoverage=true \
                         /p:CoverletOutput="coverage/coverage.opencover.xml" \
