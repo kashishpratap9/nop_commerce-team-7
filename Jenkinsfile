@@ -214,7 +214,7 @@ pipeline {
                     echo "Current Branch: ${env.BRANCH_NAME}"
                     echo "Build Number: ${env.BUILD_NUMBER}"
                     echo "Rollback Build Param: ${params.ROLLBACK_BUILD}"
-                    echo "Will Deploy: ${params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'feature/UpdateJenkinsFile'}"
+                    echo "Will Deploy: ${params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'develop'}"
                     echo "========================="
                 }
             }
@@ -226,7 +226,7 @@ pipeline {
             {
                 expression 
                 { 
-                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'feature/UpdateJenkinsFile'
+                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'develop'
                 }
             }
 
@@ -273,7 +273,7 @@ pipeline {
             {
                 expression 
                 { 
-                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'feature/UpdateJenkinsFile'
+                    params.ROLLBACK_BUILD == '' && env.BRANCH_NAME == 'develop'
                 }
             }
             steps
