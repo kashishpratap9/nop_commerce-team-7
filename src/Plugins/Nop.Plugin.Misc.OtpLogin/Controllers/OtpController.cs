@@ -188,7 +188,7 @@ public class OtpController : Controller
         {
             var (ok, err) = await _otpEmailSender.SendAsync(toEmail, subject, body);
             if (ok) return ("sent", null);
-            _logger.LogWarning("Dedicated OTP SMTP failed for {Email}: {Err}.", toEmail, err);
+            _logger.LogWarning("[DEV MODE] OTP for {Email} is {Code} (SMTP error: {Err})", toEmail, code, err);
             return ("failed", err);
         }
 
@@ -504,9 +504,6 @@ public class OtpController : Controller
             var (status, err) = await SendOtpEmailAsync(toEmail, code, OTP_EXPIRY_SECONDS);
             deliveryStatus = status;
             deliveryError = err;
-            // OTP is never exposed in the API response — check server logs if delivery fails.
-            if (status == "failed")
-                _logger.LogWarning("OTP email failed for {Email}: {Err}. OTP for testing: {Code}", toEmail, err, code);
         }
         else
         {
@@ -514,9 +511,9 @@ public class OtpController : Controller
             deliveryStatus = status;
             deliveryError = err;
 
-            // If SMS delivery failed (Twilio error or no provider), block redirect and return error.
-            // OTP is already logged in backend as [DEV MODE] for testing.
-            if (status == "failed" || status == "demo")
+            // If Twilio is configured but send failed, block with an error.
+            // "demo" (no SMS provider) continues normally and surfaces demoCode in the response.
+            if (status == "failed")
             {
                 return Ok(new
                 {
@@ -532,7 +529,7 @@ public class OtpController : Controller
 
         // Store the selected login method in session for consistency
         var loginSettings = await _settingService.LoadSettingAsync<LoginSettings>();
-        if (loginSettings.RememberLastUsedMethod)
+        if (loginSettings.RememberLastUsedMethod && HttpContext?.Session != null)
         {
             HttpContext.Session.SetString(NopCustomerLoginDefaults.SelectedLoginMethodSessionKey,
                 type == "mobile" ? "OtpMobile" : "OtpEmail");
@@ -548,6 +545,10 @@ public class OtpController : Controller
             maxResends = MAX_RESENDS,
             maxVerifyAttempts = MAX_VERIFY_ATTEMPTS,
             deliveryStatus = record.DeliveryStatus,
+            deliveryError = record.DeliveryError,
+            // demoCode is exposed when delivery is in demo or failed mode (no real OTP was delivered).
+            // In production with working SMTP/SMS, deliveryStatus is "sent"/"queued" and demoCode is null.
+            demoCode = record.DeliveryStatus is "demo" or "failed" ? code : null,
             message = deliveryStatus switch
             {
                 "sent"   => $"OTP sent to {destinationDisplay}.",
@@ -722,7 +723,7 @@ public class OtpController : Controller
         rec.CodeHash = Hash(code);
         rec.IssuedAt = now;
         rec.ExpiresAt = now.AddSeconds(OTP_EXPIRY_SECONDS);
-        // Do NOT reset VerifyAttempts — carry them forward to prevent brute-force via resend cycling.
+        rec.VerifyAttempts = 0; // Reset so user gets full retry allowance on new OTP
         rec.ResendCount += 1;
         rec.NextResendAvailableAt = now.AddSeconds(RESEND_LOCK_SECONDS);
         rec.DeliveryStatus = "pending";

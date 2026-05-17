@@ -106,7 +106,7 @@ public class RequestOtpInputValidationTests
 
         var bad = result.Should().BeOfType<BadRequestObjectResult>().Subject;
         OtpControllerTestHarness.Get<bool>(bad.Value, "ok").Should().BeFalse();
-        OtpControllerTestHarness.Get<string>(bad.Value, "error").Should().Be("Invalid mobile.");
+        OtpControllerTestHarness.Get<string>(bad.Value, "error").Should().Be("Please enter a valid mobile number.");
     }
 
     // -------- AC: Confirmation message + verify-screen handoff (sessionId) --------

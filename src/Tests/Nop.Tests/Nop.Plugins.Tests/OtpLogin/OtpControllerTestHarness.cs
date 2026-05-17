@@ -24,6 +24,14 @@ namespace Nop.Tests.Nop.Plugins.Tests.OtpLogin;
 /// </summary>
 internal static class OtpControllerTestHarness
 {
+    private static ISettingService BuildSettingServiceMock()
+    {
+        var mock = new Mock<ISettingService>();
+        mock.Setup(s => s.LoadSettingAsync<LoginSettings>(It.IsAny<int>()))
+            .ReturnsAsync(new LoginSettings());
+        return mock.Object;
+    }
+
     public static OtpController Build(
         Mock<IOtpEmailSender> emailSender,
         Mock<IOtpSmsSender> smsSender)
@@ -41,7 +49,7 @@ internal static class OtpControllerTestHarness
             otpEmailSender: emailSender.Object,
             otpSmsSender: smsSender.Object,
             logger: NullLogger<OtpController>.Instance,
-            settingService: Mock.Of<ISettingService>());
+            settingService: BuildSettingServiceMock());
     }
 
     /// <summary>
@@ -173,10 +181,8 @@ internal static class OtpControllerTestHarness
             otpEmailSender: emailSender.Object,
             otpSmsSender: smsSender.Object,
             logger: NullLogger<OtpController>.Instance,
-            settingService: Mock.Of<ISettingService>());
+            settingService: BuildSettingServiceMock());
     }
-
-    /// <summary>Clears the pending-registrations store between tests.</summary>
     public static void ClearPendingRegistrations()
     {
         var field = typeof(OtpController).GetField("_pendingRegistrations",
