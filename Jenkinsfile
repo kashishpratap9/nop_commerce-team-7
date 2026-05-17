@@ -90,12 +90,12 @@ pipeline {
                     {
                         sh '''
                         mkdir -p coverage
- 
+
                         dotnet sonarscanner begin \
                         /k:"$SONAR_PROJECT_KEY" \
                         /v:"$BUILD_NUMBER" \
                         /d:sonar.token="$SONAR_TOKEN" \
-                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/coverage.opencover.xml" \
+                        /d:sonar.cs.opencover.reportsPaths="coverage/coverage.opencover.xml" \
                         /d:sonar.branch.name="$BRANCH_NAME" \
                         /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**" \
                         /d:sonar.cpd.exclusions="**/Tests/**,**/test/**" \
@@ -110,22 +110,21 @@ pipeline {
                         set +e
                         dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
                         --configuration Release \
-                        --no-restore \
-                        --verbosity minimal \
+                        --verbosity normal \
                         --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
                         /p:CollectCoverage=true \
-                        /p:CoverletOutput="$WORKSPACE/coverage/coverage.opencover.xml" \
+                        /p:CoverletOutput="coverage/coverage.opencover.xml" \
                         /p:CoverletOutputFormat=opencover \
                         /p:Exclude="[xunit.*]*%2c[NUnit.*]*%2c[Moq]*"
                         TEST_EXIT_CODE=$?
                         set -e
 
                         echo "========== VERIFY COVERAGE FILE =========="
-                        ls -lh "$WORKSPACE/coverage/coverage.opencover.xml" || echo "WARNING: Coverage file not found!"
+                        ls -lh coverage/coverage.opencover.xml || echo "WARNING: Coverage file not found!"
 
                         echo "========== GENERATE REPORT =========="
                         reportgenerator \
-                        -reports:"$WORKSPACE/coverage/coverage.opencover.xml" \
+                        -reports:"coverage/coverage.opencover.xml" \
                         -targetdir:"coverage/reports" \
                         -reporttypes:"Html;Cobertura" || true
 
@@ -133,19 +132,13 @@ pipeline {
                         dotnet sonarscanner end \
                         /d:sonar.token="$SONAR_TOKEN"
 
-                        echo "TEST_EXIT_CODE=$TEST_EXIT_CODE" > "$WORKSPACE/test-result.txt"
+                        echo $TEST_EXIT_CODE > coverage/test-exit-code.txt
                         '''
-                    }
-                }
-                script {
-                    def testResult = sh(script: "grep TEST_EXIT_CODE ${WORKSPACE}/test-result.txt | cut -d= -f2", returnStdout: true).trim()
-                    if (testResult != '0') {
-                        error("Tests failed — see test output above.")
                     }
                 }
             }
         }
- 
+
         stage('Quality Gate')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
@@ -154,6 +147,21 @@ pipeline {
                 timeout(time: 40, unit: 'MINUTES')
                 {
                     waitForQualityGate abortPipeline: false
+                }
+            }
+        }
+
+        stage('Check Test Results')
+        {
+            when { expression { params.ROLLBACK_BUILD == '' } }
+            steps
+            {
+                script
+                {
+                    def code = sh(script: 'cat coverage/test-exit-code.txt || echo 0', returnStdout: true).trim()
+                    if (code != '0') {
+                        error("Tests failed — check the 'Sonar + Build + Test + Coverage' stage output for details.")
+                    }
                 }
             }
         }
