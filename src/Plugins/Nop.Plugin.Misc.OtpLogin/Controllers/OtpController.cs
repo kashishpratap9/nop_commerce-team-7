@@ -532,7 +532,7 @@ public class OtpController : Controller
 
         // Store the selected login method in session for consistency
         var loginSettings = await _settingService.LoadSettingAsync<LoginSettings>();
-        if (loginSettings.RememberLastUsedMethod)
+        if (loginSettings.RememberLastUsedMethod && HttpContext?.Session != null)
         {
             HttpContext.Session.SetString(NopCustomerLoginDefaults.SelectedLoginMethodSessionKey,
                 type == "mobile" ? "OtpMobile" : "OtpEmail");
