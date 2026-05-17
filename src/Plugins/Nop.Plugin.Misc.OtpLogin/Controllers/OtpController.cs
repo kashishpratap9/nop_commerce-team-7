@@ -514,9 +514,9 @@ public class OtpController : Controller
             deliveryStatus = status;
             deliveryError = err;
 
-            // If SMS delivery failed (Twilio error or no provider), block redirect and return error.
-            // OTP is already logged in backend as [DEV MODE] for testing.
-            if (status == "failed" || status == "demo")
+            // If Twilio is configured but send failed, block with an error.
+            // "demo" (no SMS provider) continues normally and surfaces demoCode in the response.
+            if (status == "failed")
             {
                 return Ok(new
                 {
@@ -725,7 +725,7 @@ public class OtpController : Controller
         rec.CodeHash = Hash(code);
         rec.IssuedAt = now;
         rec.ExpiresAt = now.AddSeconds(OTP_EXPIRY_SECONDS);
-        // Do NOT reset VerifyAttempts — carry them forward to prevent brute-force via resend cycling.
+        rec.VerifyAttempts = 0; // Reset so user gets full retry allowance on new OTP
         rec.ResendCount += 1;
         rec.NextResendAvailableAt = now.AddSeconds(RESEND_LOCK_SECONDS);
         rec.DeliveryStatus = "pending";
