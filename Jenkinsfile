@@ -95,9 +95,11 @@ pipeline {
                         /k:"$SONAR_PROJECT_KEY" \
                         /v:"$BUILD_NUMBER" \
                         /d:sonar.token="$SONAR_TOKEN" \
-                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/coverage.opencover.xml" \
+                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/**/coverage.opencover.xml" \
                         /d:sonar.branch.name="$BRANCH_NAME" \
-                        /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**"
+                        /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**" \
+                        /d:sonar.cpd.exclusions="**/Tests/**,**/test/**" \
+                        /d:sonar.coverage.exclusions="**/Tests/**,**/test/**,**/Migrations/**"
 
                         echo "========== BUILD =========="
                         dotnet build ${PROJECT_PATH} \
@@ -111,14 +113,13 @@ pipeline {
                         --no-restore \
                         --verbosity minimal \
                         --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
-                        /p:CollectCoverage=true \
-                        /p:CoverletOutput="$WORKSPACE/coverage/" \
-                        /p:CoverletOutputFormat=opencover \
-                        /p:Exclude="[xunit.*]*"
- 
+                        --collect:"XPlat Code Coverage" \
+                        --results-directory "$WORKSPACE/coverage" \
+                        -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+
                         echo "========== GENERATE REPORT =========="
                         reportgenerator \
-                        -reports:"$WORKSPACE/coverage/coverage.opencover.xml" \
+                        -reports:"$WORKSPACE/coverage/**/coverage.opencover.xml" \
                         -targetdir:"coverage/reports" \
                         -reporttypes:"Html;Cobertura" || true
  
