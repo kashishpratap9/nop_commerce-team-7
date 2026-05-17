@@ -191,20 +191,36 @@ pipeline {
                     echo "Plugin DLLs copied successfully"
                 fi
 
-                echo "Verifying plugin deployment..."
-                find publish/Plugins -name "*.dll" -type f | head -20 || echo "No plugin DLLs found"
+                echo "========== VERIFICATION =========="
 
-                echo "Checking OTP Login plugin..."
-                ls -lh publish/Plugins/Misc.OtpLogin/ || echo "WARNING: OTP Login plugin not found!"
+                echo "✓ Checking plugins.json deployment..."
+                if [ -f "publish/App_Data/plugins.json" ]; then
+                    echo "✓ plugins.json found!"
+                    cat publish/App_Data/plugins.json
+                else
+                    echo "✗ CRITICAL: plugins.json NOT found in publish/App_Data/"
+                    ls -lh publish/App_Data/ || echo "App_Data folder missing!"
+                fi
 
-                echo "Verifying OTP Login plugin Content files..."
+                echo ""
+                echo "✓ Checking OTP Login plugin DLL..."
+                if [ -f "publish/Plugins/Misc.OtpLogin/Nop.Plugin.Misc.OtpLogin.dll" ]; then
+                    echo "✓ Plugin DLL found"
+                    ls -lh publish/Plugins/Misc.OtpLogin/Nop.Plugin.Misc.OtpLogin.dll
+                else
+                    echo "✗ CRITICAL: Plugin DLL missing!"
+                fi
+
+                echo ""
+                echo "✓ Checking OTP Login Content files..."
                 if [ -d "publish/Plugins/Misc.OtpLogin/Content" ]; then
-                    echo "✓ Content folder found in OTP plugin:"
+                    echo "✓ Content folder found:"
                     ls -lh publish/Plugins/Misc.OtpLogin/Content/
                 else
-                    echo "✗ WARNING: Content folder missing! Checking source..."
-                    ls -lh src/Presentation/Nop.Web/Plugins/Misc.OtpLogin/ || echo "Source plugin folder not found!"
+                    echo "✗ WARNING: Content folder missing!"
                 fi
+
+                echo "=================================="
                 '''
             }
         }
