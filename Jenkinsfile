@@ -107,6 +107,7 @@ pipeline {
                         --no-restore
 
                         echo "========== RUN TESTS =========="
+                        set +e
                         dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
                         --configuration Release \
                         --no-restore \
@@ -116,6 +117,8 @@ pipeline {
                         /p:CoverletOutput="$WORKSPACE/coverage/coverage.opencover.xml" \
                         /p:CoverletOutputFormat=opencover \
                         /p:Exclude="[xunit.*]*%2c[NUnit.*]*%2c[Moq]*"
+                        TEST_EXIT_CODE=$?
+                        set -e
 
                         echo "========== VERIFY COVERAGE FILE =========="
                         ls -lh "$WORKSPACE/coverage/coverage.opencover.xml" || echo "WARNING: Coverage file not found!"
@@ -125,10 +128,15 @@ pipeline {
                         -reports:"$WORKSPACE/coverage/coverage.opencover.xml" \
                         -targetdir:"coverage/reports" \
                         -reporttypes:"Html;Cobertura" || true
- 
+
                         echo "========== SONAR END =========="
                         dotnet sonarscanner end \
                         /d:sonar.token="$SONAR_TOKEN"
+
+                        if [ $TEST_EXIT_CODE -ne 0 ]; then
+                            echo "Tests failed with exit code $TEST_EXIT_CODE"
+                            exit $TEST_EXIT_CODE
+                        fi
                         '''
                     }
                 }
