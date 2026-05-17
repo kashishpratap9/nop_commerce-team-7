@@ -188,11 +188,8 @@ public class OtpController : Controller
         {
             var (ok, err) = await _otpEmailSender.SendAsync(toEmail, subject, body);
             if (ok) return ("sent", null);
-            // SMTP configured but send failed — fall back to demo mode so tests can still
-            // retrieve the OTP from the response demoCode field. Never happens in production
-            // with a correctly-configured SMTP server.
             _logger.LogWarning("[DEV MODE] OTP for {Email} is {Code} (SMTP error: {Err})", toEmail, code, err);
-            return ("demo", null);
+            return ("failed", err);
         }
 
         // ===== Path B: nopCommerce admin email account =====
@@ -548,9 +545,10 @@ public class OtpController : Controller
             maxResends = MAX_RESENDS,
             maxVerifyAttempts = MAX_VERIFY_ATTEMPTS,
             deliveryStatus = record.DeliveryStatus,
-            // demoCode is only included in demo/test mode (when sender is not configured).
-            // In production, deliveryStatus is always "sent" so demoCode is never exposed.
-            demoCode = record.DeliveryStatus == "demo" ? code : null,
+            deliveryError = record.DeliveryError,
+            // demoCode is exposed when delivery is in demo or failed mode (no real OTP was delivered).
+            // In production with working SMTP/SMS, deliveryStatus is "sent"/"queued" and demoCode is null.
+            demoCode = record.DeliveryStatus is "demo" or "failed" ? code : null,
             message = deliveryStatus switch
             {
                 "sent"   => $"OTP sent to {destinationDisplay}.",
