@@ -133,11 +133,14 @@ pipeline {
                         dotnet sonarscanner end \
                         /d:sonar.token="$SONAR_TOKEN"
 
-                        if [ $TEST_EXIT_CODE -ne 0 ]; then
-                            echo "Tests failed with exit code $TEST_EXIT_CODE"
-                            exit $TEST_EXIT_CODE
-                        fi
+                        echo "TEST_EXIT_CODE=$TEST_EXIT_CODE" > "$WORKSPACE/test-result.txt"
                         '''
+                    }
+                }
+                script {
+                    def testResult = sh(script: "grep TEST_EXIT_CODE ${WORKSPACE}/test-result.txt | cut -d= -f2", returnStdout: true).trim()
+                    if (testResult != '0') {
+                        error("Tests failed — see test output above.")
                     }
                 }
             }
