@@ -242,6 +242,14 @@
                 form.style.display      = next !== 'admin' ? '' : 'none';
                 adminForm.style.display = next === 'admin' ? '' : 'none';
                 clearServerMsg(); validate();
+
+                // Save selected method to localStorage
+                if (next === 'mobile' || next === 'email') {
+                    try {
+                        localStorage.setItem('nop_last_login_method', next);
+                    } catch (e) {}
+                }
+
                 if (next === 'admin') {
                     document.getElementById('adminEmail').focus();
                     validateAdmin();
@@ -449,10 +457,55 @@
                 focusActiveInput();
             });
 
-            // Auto-focus active input on page load
-            focusActiveInput();
+            // ---- Restore last used login method on page load ----
+            function loadDefaultLoginMethod() {
+                // First, try to fetch from server
+                fetch('/otp/default-method', {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                })
+                .then(function (res) { return res.json(); })
+                .then(function (b) {
+                    if (b && b.ok && b.rememberChoice) {
+                        // Check localStorage for last used method
+                        var lastMethod = null;
+                        try {
+                            lastMethod = localStorage.getItem('nop_last_login_method');
+                        } catch (e) {}
 
-            validate();
+                        // Use last method if available, otherwise use default from server
+                        var methodToUse = lastMethod || b.defaultMethod || 'email';
+
+                        // Normalize method name
+                        if (methodToUse === 'OtpMobile' || methodToUse === 'mobile') {
+                            setMode('mobile');
+                        } else if (methodToUse === 'OtpEmail' || methodToUse === 'email') {
+                            setMode('email');
+                        }
+                    }
+                })
+                .catch(function () {
+                    // If server call fails, try localStorage
+                    try {
+                        var lastMethod = localStorage.getItem('nop_last_login_method');
+                        if (lastMethod) {
+                            if (lastMethod === 'OtpMobile' || lastMethod === 'mobile') {
+                                setMode('mobile');
+                            } else if (lastMethod === 'OtpEmail' || lastMethod === 'email') {
+                                setMode('email');
+                            }
+                        }
+                    } catch (e) {}
+                })
+                .finally(function () {
+                    // Auto-focus active input after setting mode
+                    focusActiveInput();
+                    validate();
+                });
+            }
+
+            // Load default method on page load
+            loadDefaultLoginMethod();
         })();
     </script>
 </body>
