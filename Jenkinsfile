@@ -28,7 +28,6 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '20'))
-        timeout(time: 70, unit: 'MINUTES')
     }
  
     stages
@@ -95,7 +94,7 @@ pipeline {
                         /k:"$SONAR_PROJECT_KEY" \
                         /v:"$BUILD_NUMBER" \
                         /d:sonar.token="$SONAR_TOKEN" \
-                        /d:sonar.cs.opencover.reportsPaths="coverage/coverage.opencover.xml" \
+                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/coverage.opencover.xml" \
                         /d:sonar.branch.name="$BRANCH_NAME" \
                         /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**" \
                         /d:sonar.cpd.exclusions="**/Tests/**,**/test/**" \
@@ -115,19 +114,19 @@ pipeline {
                         --logger "trx;LogFileName=$WORKSPACE/coverage/test-results.trx" \
                         --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
                         /p:CollectCoverage=true \
-                        /p:CoverletOutput="coverage/coverage.opencover.xml" \
+                        /p:CoverletOutput="$WORKSPACE/coverage/coverage.opencover.xml" \
                         /p:CoverletOutputFormat=opencover \
                         /p:Exclude="[xunit.*]*%2c[NUnit.*]*%2c[Moq]*"
                         TEST_EXIT_CODE=$?
                         set -e
 
                         echo "========== VERIFY COVERAGE FILE =========="
-                        ls -lh coverage/coverage.opencover.xml || echo "WARNING: Coverage file not found!"
+                        ls -lh $WORKSPACE/coverage/coverage.opencover.xml || echo "WARNING: Coverage file not found!"
 
                         echo "========== GENERATE REPORT =========="
                         reportgenerator \
-                        -reports:"coverage/coverage.opencover.xml" \
-                        -targetdir:"coverage/reports" \
+                        -reports:"$WORKSPACE/coverage/coverage.opencover.xml" \
+                        -targetdir:"$WORKSPACE/coverage/reports" \
                         -reporttypes:"Html;Cobertura" || true
 
                         echo "========== SONAR END =========="
@@ -148,7 +147,7 @@ pipeline {
             {
                 timeout(time: 40, unit: 'MINUTES')
                 {
-                    waitForQualityGate abortPipeline: false
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
