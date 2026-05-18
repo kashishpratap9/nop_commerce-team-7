@@ -119,8 +119,12 @@ pipeline {
                         set -e
 
                         echo "========== VERIFY COVERAGE FILE =========="
-                        find $WORKSPACE/coverage -name "coverage.opencover.xml" -exec ls -lh {} \; \
-                            || echo "WARNING: Coverage file not found!"
+                        COV_FILE=$(find $WORKSPACE/coverage -name "coverage.opencover.xml" -print -quit 2>/dev/null || true)
+                        if [ -n "$COV_FILE" ]; then
+                            ls -lh "$COV_FILE"
+                        else
+                            echo "WARNING: Coverage file not found!"
+                        fi
 
                         echo "========== GENERATE REPORT =========="
                         reportgenerator \
