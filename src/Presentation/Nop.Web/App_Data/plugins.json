@@ -10,6 +10,10 @@
     {
       "SystemName": "ExternalAuth.Google",
       "Version": "1.0.0"
+    },
+    {
+      "SystemName": "Misc.RiderManagement",
+      "Version": "1.00"
     }
   ],
   "PluginNamesToUninstall": [],
