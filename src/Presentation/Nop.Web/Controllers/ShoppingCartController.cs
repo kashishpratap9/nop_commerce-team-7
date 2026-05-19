@@ -1588,6 +1588,54 @@ public partial class ShoppingCartController : BasePublicController
     }
 
     [HttpPost, ActionName("Cart")]
+    [FormValueRequired(FormValueRequirement.StartsWith, "removeitem-")]
+    public virtual async Task<IActionResult> RemoveCartItem(IFormCollection form)
+    {
+        var model = new ShoppingCartModel();
+
+        //get cart item identifier
+        var cartItemId = 0;
+        foreach (var formValue in form.Keys)
+        {
+            if (formValue.StartsWith("removeitem-", StringComparison.InvariantCultureIgnoreCase))
+            {
+                cartItemId = Convert.ToInt32(formValue["removeitem-".Length..]);
+                break;
+            }
+        }
+
+        var customer = await _workContext.GetCurrentCustomerAsync();
+        var store = await _storeContext.GetCurrentStoreAsync();
+        var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
+
+        var cartItem = cart.FirstOrDefault(item => item.Id == cartItemId);
+        if (cartItem != null)
+            await _shoppingCartService.DeleteShoppingCartItemAsync(cartItem);
+
+        cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
+        model = await _shoppingCartModelFactory.PrepareShoppingCartModelAsync(model, cart);
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public virtual async Task<IActionResult> RemoveCartItemDirect(int itemId)
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.PublicStore.ENABLE_SHOPPING_CART))
+            return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
+
+        var customer = await _workContext.GetCurrentCustomerAsync();
+        var store = await _storeContext.GetCurrentStoreAsync();
+        var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
+
+        var cartItem = cart.FirstOrDefault(item => item.Id == itemId);
+        if (cartItem != null)
+            await _shoppingCartService.DeleteShoppingCartItemAsync(cartItem);
+
+        return RedirectToRoute(NopRouteNames.General.CART);
+    }
+
+    [HttpPost, ActionName("Cart")]
     [FormValueRequired(FormValueRequirement.StartsWith, "removegiftcard-")]
     public virtual async Task<IActionResult> RemoveGiftCardCode(IFormCollection form)
     {
