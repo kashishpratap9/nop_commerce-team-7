@@ -1,7 +1,7 @@
 /*********** CSS RESET **********/
 :root {
-  --accent-blue-color: #4ab2f1;
-  --accent-blue-active-color: #248ece;
+  --accent-blue-color: #7c3aed;
+  --accent-blue-active-color: #6d28d9;
   --gray-color: #6B6B6B;
   --dark-gray-color: #444;
   --error-red-color: #dc2626;
@@ -3555,7 +3555,7 @@ label, label + * {
 
 .button-2.custom-wishlist-button {
   height: 36px;
-  background-color: #cfd6e1;
+  background-color: var(--accent-blue-color);
   border: none;
   display: flex;
   align-items: center;
@@ -3563,7 +3563,7 @@ label, label + * {
   padding-inline: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: #1f2d3d;
+  color: #fff;
   text-align: center;
   cursor: pointer;
   margin-block: 10px;
@@ -3584,7 +3584,7 @@ label, label + * {
 }
 
 .button-2.custom-wishlist-button:hover {
-  background-color: #e9eff6;
+  background-color: var(--accent-blue-active-color);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
