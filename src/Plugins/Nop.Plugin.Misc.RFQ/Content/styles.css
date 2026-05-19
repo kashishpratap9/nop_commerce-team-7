@@ -77,6 +77,10 @@ textarea {
   background-color: #999;
 }
 
+.rfq-action-wrapper {
+  margin-top: 10px;
+}
+
 input[type="number"] {
   height: 36px; /*safari padding fix*/
   border: 1px solid #ddd;

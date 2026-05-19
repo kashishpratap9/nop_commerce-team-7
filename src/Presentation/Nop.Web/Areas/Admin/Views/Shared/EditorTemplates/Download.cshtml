@@ -184,7 +184,7 @@
             },
             onprocessfiles: (error) => {
                 if (error) {
-                    alert(error);
+                    displayBarNotification(error, 1, 0);
                 }
             },
             files: @Json.Serialize(files),

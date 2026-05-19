@@ -123,7 +123,16 @@
                     {
                         addToCartText = T("ShoppingCart.PreOrder").Text;
                     }
-                    <button type="button" class="button-2 product-box-add-to-cart-button" onclick="AjaxCart.addproducttocart_catalog('@addtocartlink');return false;">@(addToCartText)</button>
+                    <button type="button"
+                            class="button-2 product-box-add-to-cart-button"
+                            data-addtocart-url="@addtocartlink"
+                            data-productid="@Model.Id">@(addToCartText)</button>
+                    <div class="qty-control" style="display:none;">
+                        <button type="button" class="qty-btn qty-minus" aria-label="Decrease quantity">&#8722;</button>
+                        <span class="qty-display">1</span>
+                        <button type="button" class="qty-btn qty-plus" aria-label="Increase quantity">&#43;</button>
+                    </div>
+                    NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/product-box-cart.js");
                 }
                 @if (!Model.ProductPrice.DisableAddToCompareListButton)
                 {

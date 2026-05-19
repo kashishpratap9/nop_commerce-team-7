@@ -57,7 +57,7 @@
                                 location.reload();
                             },
                             error: function (jqXHR, textStatus, errorThrown) {
-                                alert('Failed to change subscription.');
+                                displayBarNotification('Failed to change subscription.', 'error', 0);
                             }
                         });
 

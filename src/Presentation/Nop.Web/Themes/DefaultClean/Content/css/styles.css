@@ -4,8 +4,15 @@
   --accent-blue-active-color: #248ece;
   --gray-color: #6B6B6B;
   --dark-gray-color: #444;
-  --error-red-color: #d51f28;
+  --error-red-color: #dc2626;
   --success-green-color: #207d4c;
+  --clr-violet: #7C3AED;
+  --clr-fuchsia: #C026D3;
+  --clr-rose: #F43F5E;
+  --clr-gradient: linear-gradient(135deg, #7C3AED, #C026D3, #F43F5E);
+  --clr-violet-tint: #F3E8FF;
+  --clr-disabled: #D1D5DB;
+  --clr-error: #DC2626;
 }
 
 * {
@@ -68,7 +75,7 @@ input:-webkit-autofill {
 }
 
 script {
-  display: none !important;
+  display: none !important; 
 }
 
 
@@ -153,6 +160,98 @@ input[type="radio"] + * {
 input[type="button"], input[type="submit"],
 button, .button-1, .button-2 {
   cursor: pointer;
+}
+
+a.button-1,
+.button-1,
+a.button-2,
+.button-2,
+input[type="button"],
+input[type="submit"],
+button {
+  border: none;
+  background: var(--clr-gradient);
+  color: #fff;
+}
+
+button,
+.button-1,
+.button-2,
+a.button-1,
+a.button-2 {
+  transition: background-color .2s ease, color .2s ease, opacity .2s ease, box-shadow .2s ease;
+}
+
+button:hover,
+.button-1:hover,
+.button-2:hover,
+a.button-1:hover,
+a.button-2:hover {
+  color: #fff;
+  filter: brightness(1.08);
+  opacity: 1;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.28);
+}
+
+button:focus-visible,
+.button-1:focus-visible,
+.button-2:focus-visible,
+a.button-1:focus-visible,
+a.button-2:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.35);
+}
+
+button:disabled,
+.button-1:disabled,
+.button-2:disabled,
+button.disabled,
+.button-1.disabled,
+.button-2.disabled,
+a.button-1.disabled,
+a.button-2.disabled,
+a.button-1.button-loading,
+a.button-2.button-loading,
+button.button-loading,
+.button-1.button-loading,
+.button-2.button-loading {
+  cursor: not-allowed;
+  opacity: 0.7;
+  pointer-events: none;
+  background: var(--clr-disabled);
+}
+
+button.button-loading,
+.button-1.button-loading,
+.button-2.button-loading,
+a.button-1.button-loading,
+a.button-2.button-loading {
+  position: relative;
+  color: transparent !important;
+}
+
+button.button-loading::after,
+.button-1.button-loading::after,
+.button-2.button-loading::after,
+a.button-1.button-loading::after,
+a.button-2.button-loading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid rgba(124, 58, 237, 0.25);
+  border-top-color: var(--clr-violet);
+  border-radius: 50%;
+  animation: button-loading-spin .8s linear infinite;
+}
+
+@keyframes button-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 label, label + * {
@@ -1921,6 +2020,48 @@ label, label + * {
 .item-box .product-box-add-to-cart-button:hover,
 .item-box .product-box-add-to-cart-button:focus {
   background-color: var(--accent-blue-active-color);
+}
+
+.item-box .qty-control {
+  display: inline-flex;
+  align-items: center;
+  width: 60%;
+  height: 40px;
+  border: 2px solid var(--accent-blue-color);
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.item-box .qty-control .qty-btn {
+  width: 34px;
+  height: 100%;
+  flex-shrink: 0;
+  background-color: var(--accent-blue-color);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-box .qty-control .qty-btn:hover {
+  background-color: var(--accent-blue-active-color);
+}
+
+.item-box .qty-control .qty-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.item-box .qty-control .qty-display {
+  flex: 1;
+  text-align: center;
+  font-size: 15px;
+  font-weight: bold;
+  color: #333;
 }
 
 .item-box .add-to-compare-list-button,

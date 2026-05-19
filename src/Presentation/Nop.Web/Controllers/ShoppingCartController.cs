@@ -785,6 +785,53 @@ public partial class ShoppingCartController : BasePublicController
         }
     }
 
+    //update (or remove) a cart item to an absolute quantity for a specific product. used on catalog pages. (AJAX)
+    [HttpPost]
+    public virtual async Task<IActionResult> UpdateCartItemQuantity(int productId, int quantity)
+    {
+        var customer = await _workContext.GetCurrentCustomerAsync();
+        var store = await _storeContext.GetCurrentStoreAsync();
+        var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
+
+        var product = await _productService.GetProductByIdAsync(productId);
+        if (product == null)
+            return Json(new { success = false, message = "Product not found" });
+
+        var cartItem = await _shoppingCartService.FindShoppingCartItemInTheCartAsync(cart, ShoppingCartType.ShoppingCart, product);
+        if (cartItem == null)
+            return Json(new { success = false, message = "Item not found in cart" });
+
+        if (quantity <= 0)
+        {
+            await _shoppingCartService.DeleteShoppingCartItemAsync(cartItem);
+        }
+        else
+        {
+            var warnings = await _shoppingCartService.UpdateShoppingCartItemAsync(customer,
+                cartItem.Id, cartItem.AttributesXml, cartItem.CustomerEnteredPrice,
+                cartItem.RentalStartDateUtc, cartItem.RentalEndDateUtc, quantity);
+
+            if (warnings.Any())
+                return Json(new { success = false, message = warnings.ToArray() });
+        }
+
+        var updatedCart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
+
+        var updatetopcartsectionhtml = string.Format(await _localizationService.GetResourceAsync("ShoppingCart.HeaderQuantity"),
+            updatedCart.Sum(item => item.Quantity));
+
+        var updateflyoutcartsectionhtml = _shoppingCartSettings.MiniShoppingCartEnabled
+            ? await RenderViewComponentToStringAsync(typeof(FlyoutShoppingCartViewComponent))
+            : string.Empty;
+
+        return Json(new
+        {
+            success = true,
+            updatetopcartsectionhtml,
+            updateflyoutcartsectionhtml
+        });
+    }
+
     //add product to cart using AJAX
     //currently we use this method on the product details pages
     [HttpPost]
