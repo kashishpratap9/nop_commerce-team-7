@@ -138,11 +138,19 @@ public class GoogleAuthenticationController : BasePluginController
             .IsPluginActiveAsync(GoogleAuthenticationDefaults.SystemName, customer, store.Id);
 
         if (!methodIsAvailable)
-            throw new NopException("Google authentication module cannot be loaded");
+        {
+            _notificationService.ErrorNotification(
+                await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
+            return RedirectToRoute(NopRouteNames.General.LOGIN, new { returnUrl });
+        }
 
         if (string.IsNullOrEmpty(_googleExternalAuthSettings.ClientId) ||
             string.IsNullOrEmpty(_googleExternalAuthSettings.ClientSecret))
-            throw new NopException("Google authentication module is not configured");
+        {
+            _notificationService.ErrorNotification(
+                await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
+            return RedirectToRoute(NopRouteNames.General.LOGIN, new { returnUrl });
+        }
 
         var authenticationProperties = new AuthenticationProperties
         {
