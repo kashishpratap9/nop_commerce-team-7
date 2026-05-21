@@ -23,5 +23,25 @@ public class RouteProvider : IRouteProvider
             name: RiderManagementDefaults.ConfigureRouteName,
             pattern: "Admin/RiderManagement/Configure",
             defaults: new { controller = "RiderManagement", action = "Configure", area = "Admin" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.RiderListRouteName,
+            pattern: "Admin/RiderManagement/List",
+            defaults: new { controller = "RiderManagement", action = "List", area = "Admin" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.RiderCreateRouteName,
+            pattern: "Admin/RiderManagement/Create",
+            defaults: new { controller = "RiderManagement", action = "Create", area = "Admin" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.RiderEditRouteName,
+            pattern: "Admin/RiderManagement/Edit/{id:int}",
+            defaults: new { controller = "RiderManagement", action = "Edit", area = "Admin" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.RiderDeleteRouteName,
+            pattern: "Admin/RiderManagement/Delete/{id:int}",
+            defaults: new { controller = "RiderManagement", action = "Delete", area = "Admin" });
     }
 }

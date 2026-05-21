@@ -13,4 +13,16 @@ public static class RiderManagementDefaults
 
     /// <summary>Admin configure route name.</summary>
     public const string ConfigureRouteName = "Plugin.Misc.RiderManagement.Configure";
+
+    /// <summary>Admin rider list route name.</summary>
+    public const string RiderListRouteName = "Plugin.Misc.RiderManagement.List";
+
+    /// <summary>Admin rider create route name.</summary>
+    public const string RiderCreateRouteName = "Plugin.Misc.RiderManagement.Create";
+
+    /// <summary>Admin rider edit route name.</summary>
+    public const string RiderEditRouteName = "Plugin.Misc.RiderManagement.Edit";
+
+    /// <summary>Admin rider delete route name.</summary>
+    public const string RiderDeleteRouteName = "Plugin.Misc.RiderManagement.Delete";
 }

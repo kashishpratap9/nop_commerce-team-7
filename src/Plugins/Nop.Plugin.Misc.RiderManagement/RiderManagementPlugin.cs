@@ -52,6 +52,22 @@ public class RiderManagementPlugin : BasePlugin
             [$"{RiderManagementDefaults.LocaleResourcePrefix}.Menu.Title"] = "Rider Management",
             [$"{RiderManagementDefaults.LocaleResourcePrefix}.Admin.Title"] = "Rider Management",
             [$"{RiderManagementDefaults.LocaleResourcePrefix}.Admin.Description"] = "Manage delivery riders for quick commerce operations.",
+
+            // Rider list / CRUD
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Riders"] = "Riders",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Rider.AddNew"] = "Add New Rider",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Rider.Edit"] = "Edit Rider",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Rider.Added"] = "Rider has been added successfully.",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Rider.Updated"] = "Rider has been updated successfully.",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Rider.Deleted"] = "Rider has been deleted successfully.",
+
+            // Field labels
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Fields.Name"] = "Name",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Fields.Phone"] = "Phone",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Fields.Email"] = "Email",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Fields.Status"] = "Status",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Fields.IsOnline"] = "Is Online",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.Fields.CustomerId"] = "Customer ID",
         });
 
         _logger.LogInformation("RiderManagementPlugin: Plugin installed successfully.");
