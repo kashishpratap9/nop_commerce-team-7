@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
+using Nop.Web.Framework;
 using Nop.Web.Framework.Mvc.Routing;
 
 namespace Nop.Plugin.Misc.RiderManagement.Infrastructure;
@@ -22,26 +23,26 @@ public class RouteProvider : IRouteProvider
         endpointRouteBuilder.MapControllerRoute(
             name: RiderManagementDefaults.ConfigureRouteName,
             pattern: "Admin/RiderManagement/Configure",
-            defaults: new { controller = "RiderManagement", action = "Configure", area = "Admin" });
+            defaults: new { controller = "RiderManagement", action = "Configure", area = AreaNames.ADMIN });
 
         endpointRouteBuilder.MapControllerRoute(
             name: RiderManagementDefaults.RiderListRouteName,
             pattern: "Admin/RiderManagement/List",
-            defaults: new { controller = "RiderManagement", action = "List", area = "Admin" });
+            defaults: new { controller = "RiderManagement", action = "List", area = AreaNames.ADMIN });
 
         endpointRouteBuilder.MapControllerRoute(
             name: RiderManagementDefaults.RiderCreateRouteName,
             pattern: "Admin/RiderManagement/Create",
-            defaults: new { controller = "RiderManagement", action = "Create", area = "Admin" });
+            defaults: new { controller = "RiderManagement", action = "Create", area = AreaNames.ADMIN });
 
         endpointRouteBuilder.MapControllerRoute(
             name: RiderManagementDefaults.RiderEditRouteName,
             pattern: "Admin/RiderManagement/Edit/{id:int}",
-            defaults: new { controller = "RiderManagement", action = "Edit", area = "Admin" });
+            defaults: new { controller = "RiderManagement", action = "Edit", area = AreaNames.ADMIN });
 
         endpointRouteBuilder.MapControllerRoute(
             name: RiderManagementDefaults.RiderDeleteRouteName,
             pattern: "Admin/RiderManagement/Delete/{id:int}",
-            defaults: new { controller = "RiderManagement", action = "Delete", area = "Admin" });
+            defaults: new { controller = "RiderManagement", action = "Delete", area = AreaNames.ADMIN });
     }
 }

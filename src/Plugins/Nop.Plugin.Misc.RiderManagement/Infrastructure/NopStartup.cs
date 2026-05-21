@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Nop.Core.Infrastructure;
 using Nop.Plugin.Misc.RiderManagement.Services;
 
@@ -22,9 +21,6 @@ public class NopStartup : INopStartup
     public void ConfigureServices(IServiceCollection services, Microsoft.Extensions.Configuration.IConfiguration configuration)
     {
         services.AddScoped<IRiderService, RiderService>();
-
-        var logger = services.BuildServiceProvider().GetService<ILogger<NopStartup>>();
-        logger?.LogInformation("RiderManagementPlugin: Plugin services registered.");
     }
 
     /// <summary>
