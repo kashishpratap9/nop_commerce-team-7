@@ -1,24 +1,24 @@
 ﻿.request-list-page .info {
   margin: 0 0 10px;
-  border-top: 1px solid #e6e6e6;
-  background-color: #f9f9f9;
+  border-top: 1px solid var(--border-soft);
+  background-color: var(--surface-alt-bg);
   padding: 20px;
   line-height: 26px;
-  color: #444;
+  color: var(--text-primary);
 }
 
 .request-list-page .button-2 {
   display: inline-block;
   border: none;
   font-size: 12px;
-  color: #444;
-  background-color: white;
+  color: var(--text-primary);
+  background-color: var(--surface-bg);
   background: url('~/images/details.png') left center no-repeat
 }
 
 .request-list-page .button-2:hover,
 .request-list-page .button-2:focus {
-  color: #7c3aed;
+  color: var(--primary-color);
 }
 
 .request-list-page .section {
@@ -39,7 +39,7 @@
 
 .request-list-page .request-title {
   font-size: 20px;
-  color: #444;
+  color: var(--text-primary);
 }
 
 .request-options .common-buttons,
@@ -63,7 +63,7 @@ textarea {
 .rfq-button-2 {
   cursor: pointer;
   border: none;
-  background-color: #aaa;
+  background: var(--primary-gradient);
   padding: 10px 15px;
   color: #fff;
   text-transform: uppercase;
@@ -74,16 +74,12 @@ textarea {
 
 .rfq-button-2:hover,
 .rfq-button-2:focus {
-  background-color: #999;
-}
-
-.rfq-action-wrapper {
-  margin-top: 10px;
+  background: var(--primary-gradient-hover);
 }
 
 input[type="number"] {
   height: 36px; /*safari padding fix*/
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   padding: 8px;
   vertical-align: middle;
   max-width: 100%;
