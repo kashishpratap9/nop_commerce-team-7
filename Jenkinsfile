@@ -158,60 +158,9 @@ pipeline {
             when { expression { params.ROLLBACK_BUILD == '' } }
             steps
             {
-                script
+                timeout(time: 40, unit: 'MINUTES')
                 {
-                    timeout(time: 40, unit: 'MINUTES')
-                    {
-                        def qg = waitForQualityGate abortPipeline: false
-                        echo "Quality Gate status: ${qg.status}"
-
-                        if (qg.status != 'OK')
-                        {
-                            withSonarQubeEnv('SonarHyd')
-                            {
-                                withCredentials([string(credentialsId: 'epm-icmp-jan2026-dotnet-team7-sonar-token', variable: 'SONAR_TOKEN')])
-                                {
-                                    sh '''
-                                    set +e
-                                    mkdir -p coverage
-                                    API_URL="$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$SONAR_PROJECT_KEY&branch=$BRANCH_NAME"
-                                    echo "Sonar Quality Gate API: $API_URL"
-
-                                    curl -s -u "$SONAR_TOKEN:" "$API_URL" > coverage/quality-gate-status.json
-
-                                    python3 - <<'PY'
-import json
-from pathlib import Path
-
-path = Path("coverage/quality-gate-status.json")
-try:
-    payload = json.loads(path.read_text())
-    project_status = payload.get("projectStatus", {})
-    print("Quality Gate:", project_status.get("status"))
-
-    failed = [c for c in project_status.get("conditions", []) if c.get("status") == "ERROR"]
-    if failed:
-        print("Failed conditions:")
-        for condition in failed:
-            print(
-                f"- {condition.get('metricKey')}: "
-                f"actual={condition.get('actualValue')} "
-                f"comparator={condition.get('comparator')} "
-                f"threshold={condition.get('errorThreshold')}"
-            )
-    else:
-        print("No failing conditions returned by Sonar API.")
-except Exception as exc:
-    print(f"Could not parse Quality Gate details: {exc}")
-PY
-                                    set -e
-                                    '''
-                                }
-                            }
-
-                            error("Quality Gate failed with status: ${qg.status}. Check Sonar and coverage/quality-gate-status.json.")
-                        }
-                    }
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
