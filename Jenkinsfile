@@ -193,7 +193,6 @@ pipeline {
                 --configuration Release \
                 --runtime ${PUBLISH_RUNTIME} \
                 --self-contained false \
-                --no-build \
                 --no-restore \
                 --output publish
 
