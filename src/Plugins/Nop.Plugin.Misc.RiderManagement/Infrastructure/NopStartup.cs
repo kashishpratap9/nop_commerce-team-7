@@ -21,6 +21,7 @@ public class NopStartup : INopStartup
     public void ConfigureServices(IServiceCollection services, Microsoft.Extensions.Configuration.IConfiguration configuration)
     {
         services.AddScoped<IRiderService, RiderService>();
+        services.AddScoped<IDeliveryOrderService, DeliveryOrderService>();
     }
 
     /// <summary>

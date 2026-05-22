@@ -23,6 +23,7 @@ public class RiderBuilder : NopEntityBuilder<Rider>
             .WithColumn(nameof(Rider.Email)).AsString(1000).Nullable()
             .WithColumn(nameof(Rider.StatusId)).AsInt32().NotNullable()
             .WithColumn(nameof(Rider.IsOnline)).AsBoolean().NotNullable()
+            .WithColumn(nameof(Rider.IsAvailable)).AsBoolean().NotNullable().WithDefaultValue(true)
             .WithColumn(nameof(Rider.CustomerId)).AsInt32().ForeignKey<Customer>().Indexed("IX_Rider_CustomerId");
     }
 }

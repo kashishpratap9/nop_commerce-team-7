@@ -37,9 +37,15 @@ public class Rider : BaseEntity
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the rider is currently online/available
+    /// Gets or sets a value indicating whether the rider is currently online/connected
     /// </summary>
     public bool IsOnline { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the rider is available for new assignments.
+    /// Must be true for a rider to be assigned to an order.
+    /// </summary>
+    public bool IsAvailable { get; set; }
 
     /// <summary>
     /// Gets or sets the associated nopCommerce customer identifier

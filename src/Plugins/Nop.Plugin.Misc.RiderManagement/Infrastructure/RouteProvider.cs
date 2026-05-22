@@ -44,5 +44,21 @@ public class RouteProvider : IRouteProvider
             name: RiderManagementDefaults.RiderDeleteRouteName,
             pattern: "Admin/RiderManagement/Delete/{id:int}",
             defaults: new { controller = "RiderManagement", action = "Delete", area = AreaNames.ADMIN });
+
+        // Delivery Order API routes
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.DeliveryAssignRouteName,
+            pattern: "Admin/DeliveryOrder/Assign",
+            defaults: new { controller = "DeliveryOrder", action = "Assign", area = AreaNames.ADMIN });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.DeliveryByOrderRouteName,
+            pattern: "Admin/DeliveryOrder/ByOrder/{orderId:int}",
+            defaults: new { controller = "DeliveryOrder", action = "ByOrder", area = AreaNames.ADMIN });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.DeliveryByRiderRouteName,
+            pattern: "Admin/DeliveryOrder/ByRider/{riderId:int}",
+            defaults: new { controller = "DeliveryOrder", action = "ByRider", area = AreaNames.ADMIN });
     }
 }
