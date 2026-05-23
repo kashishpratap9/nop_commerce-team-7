@@ -70,15 +70,6 @@ pipeline {
             }
         }
 
-        stage('Clean')
-        {
-            when { expression { params.ROLLBACK_BUILD == '' } }
-            steps
-            {
-                sh 'dotnet clean ${PROJECT_PATH} --configuration Release'
-            }
-        }
-
         stage('Restore')
         {
             when { expression { params.ROLLBACK_BUILD == '' } }
