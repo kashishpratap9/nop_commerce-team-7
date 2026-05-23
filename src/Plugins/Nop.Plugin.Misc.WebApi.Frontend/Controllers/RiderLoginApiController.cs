@@ -124,7 +124,7 @@ public class RiderLoginApiController : Controller
                 return Ok(new { ok = false, error = "Account is not active. Please contact support." });
 
             // --- AC: Check user has the "Rider" role ---
-            var isRider = await _customerService.IsInCustomerRoleAsync(customer, RiderRoleSystemName, onlyActiveRoles: true);
+            var isRider = await _customerService.IsInCustomerRoleAsync(customer, RiderRoleSystemName, true);
             if (!isRider)
             {
                 // --- AC: If NOT rider → access denied ---
