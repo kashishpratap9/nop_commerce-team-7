@@ -233,26 +233,7 @@
                                         </td>
                                         <td class="quantity">
                                             <label class="td-title">@T("ShoppingCart.Quantity"):</label>
-                                            @if (Model.IsEditable)
-                                            {
-                                                if (item.AllowedQuantities.Count > 0)
-                                                {
-                                                    <select name="itemquantity@(item.Id)" class="qty-dropdown">
-                                                        @foreach (var qty in item.AllowedQuantities)
-                                                        {
-                                                            <option selected="@qty.Selected" value="@qty.Value">@qty.Value</option>
-                                                        }
-                                                    </select>
-                                                }
-                                                else
-                                                {
-                                                    <input name="itemquantity@(item.Id)" type="text" value="@(item.Quantity)" class="qty-input" aria-label="@T("ShoppingCart.Quantity")" />
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <span class="product-quantity">@item.Quantity</span>
-                                            }
+                                            <span class="product-quantity">1</span>
                                         </td>
                                         <td class="subtotal">
                                             <label class="td-title">@T("ShoppingCart.ItemTotal"):</label>
@@ -274,7 +255,7 @@
                                         {
                                             <td class="remove-from-cart">
                                                 <input type="checkbox" name="removefromcart" id="removefromcart@(item.Id)" value="@(item.Id)" aria-label="@T("ShoppingCart.Remove")" />
-                                                <button type="button" name="updatecart" class="remove-btn" onclick="$('#removefromcart@(item.Id)').attr('checked', true); $('#updatecart').trigger('click');" aria-labelledby="removefromcart@(item.Id)"></button>
+                                                <button type="button" class="remove-btn" onclick="$('#removefromcart@(item.Id)').prop('checked', true); $('<input type=\'hidden\' name=\'updatecart\' value=\'true\' />').appendTo('#wishlist-form'); $('#wishlist-form').submit();" aria-labelledby="removefromcart@(item.Id)"></button>
                                             </td>
                                         }
                                     </tr>

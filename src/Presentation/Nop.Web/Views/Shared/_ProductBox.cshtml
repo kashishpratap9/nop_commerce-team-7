@@ -142,7 +142,7 @@
                 {
                     @await Html.PartialAsync("_MoveToWishlistModal", Model.ProductToWishlist)
 
-                    <button type="button" class="button-2 add-to-wishlist-button" title="@T("ShoppingCart.AddToWishlist")" onclick="AjaxCart.addproducttocart_catalog('@addtowishlistlink');return false;">@T("ShoppingCart.AddToWishlist")</button>
+                    <button type="button" class="button-2 add-to-wishlist-button" title="@T("ShoppingCart.AddToWishlist")" data-addtowishlist-url="@addtowishlistlink" @(Model.IsInWishlist ? "disabled" : "")>@(Model.IsInWishlist ? T("ShoppingCart.AddToWishlist").Text + " ✓" : T("ShoppingCart.AddToWishlist").Text)</button>
                 }
             </div>
             @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ProductBoxAddinfoAfter, additionalData = Model })

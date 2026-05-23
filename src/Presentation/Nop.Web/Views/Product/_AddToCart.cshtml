@@ -30,7 +30,7 @@
                 <label asp-for="EnteredQuantity" asp-postfix=":" class="qty-label"></label>
                 @if (Model.AllowedQuantities.Count > 0)
                 {
-                    <select asp-for="EnteredQuantity" asp-items="Model.AllowedQuantities" id="product_enteredQuantity_@Model.ProductId" class="qty-dropdown" aria-label=@T("Products.Qty.AriaLabel")></select>
+                    <select asp-for="EnteredQuantity" asp-items="Model.AllowedQuantities" id="product_enteredQuantity_@Model.ProductId" class="qty-dropdown details-entered-qty" aria-label=@T("Products.Qty.AriaLabel")></select>
                     <script asp-location="Footer">
                         $(function() {
                             $("#product_enteredQuantity_@Model.ProductId").on("change", function () {
@@ -45,7 +45,7 @@
                 }
                 else
                 {
-                    <input asp-for="EnteredQuantity" id="product_enteredQuantity_@Model.ProductId" class="qty-input" type="text" aria-label=@T("Products.Qty.AriaLabel")/>
+                    <input asp-for="EnteredQuantity" id="product_enteredQuantity_@Model.ProductId" class="qty-input details-entered-qty" type="text" aria-label=@T("Products.Qty.AriaLabel")/>
                     <script asp-location="Footer">
                         //when a customer clicks 'Enter' button we submit the "add to cart" button (if visible)
                         $(function() {
@@ -84,7 +84,179 @@
                             addToCartText = T("ShoppingCart.PreOrder").Text;
                         }
                     }
-                    <button type="button" id="add-to-cart-button-@Model.ProductId" class="button-1 add-to-cart-button" data-productid="@Model.ProductId" onclick="AjaxCart.addproducttocart_details('@Url.RouteUrl(NopRouteNames.Ajax.ADD_PRODUCT_TO_CART_DETAILS, new { productId = Model.ProductId, shoppingCartTypeId = (int)ShoppingCartType.ShoppingCart })', '#product-details-form');return false;">@addToCartText</button>
+                    var detailsAddToCartUrl = Url.RouteUrl(NopRouteNames.Ajax.ADD_PRODUCT_TO_CART_DETAILS, new { productId = Model.ProductId, shoppingCartTypeId = (int)ShoppingCartType.ShoppingCart });
+                    var initialCartQty = Model.CartQuantity;
+                    var isMaxed = initialCartQty >= 5;
+                    <button type="button" id="add-to-cart-button-@Model.ProductId" class="button-1 add-to-cart-button" data-productid="@Model.ProductId" onclick="return productDetailsAddToCartWithCounter_@(Model.ProductId)('@detailsAddToCartUrl');" style="@(initialCartQty > 0 ? "display:none;" : "")">@addToCartText</button>
+                    <div id="details-qty-control-@Model.ProductId" class="qty-control details-qty-control" style="@(initialCartQty > 0 ? "" : "display:none;")">
+                        <button type="button" class="qty-btn qty-minus" aria-label="Decrease quantity">&#8722;</button>
+                        <span class="qty-display">@(initialCartQty > 0 ? initialCartQty : 1)</span>
+                        <button type="button" class="qty-btn qty-plus" aria-label="Increase quantity" @(isMaxed ? "disabled" : "")>&#43;</button>
+                    </div>
+                    <script asp-location="Footer">
+                        (function() {
+                            var maxQty = 5;
+                            var productId = @Model.ProductId;
+                            var addButton = $('#add-to-cart-button-@Model.ProductId');
+                            var qtyControl = $('#details-qty-control-@Model.ProductId');
+                            var qtyDisplay = qtyControl.find('.qty-display');
+                            var plusBtn = qtyControl.find('.qty-plus');
+                            var minusBtn = qtyControl.find('.qty-minus');
+                            var enteredQty = $('#product_enteredQuantity_@Model.ProductId');
+
+                            // initialize button states based on server-side cart quantity
+                            (function initCartState() {
+                                var serverQty = @initialCartQty;
+                                if (serverQty > 0) {
+                                    plusBtn.prop('disabled', serverQty >= maxQty);
+                                    minusBtn.prop('disabled', false);
+                                }
+                            })();
+
+                            function updateCartHeader(response) {
+                                if (response.updatetopcartsectionhtml) {
+                                    $(AjaxCart.topcartselector).html(response.updatetopcartsectionhtml);
+                                }
+                                if (response.updateflyoutcartsectionhtml) {
+                                    $(AjaxCart.flyoutcartselector).replaceWith(response.updateflyoutcartsectionhtml);
+                                }
+                            }
+
+                            function showError(response) {
+                                if (!response || !response.message) {
+                                    return;
+                                }
+
+                                var msg = Array.isArray(response.message) ? response.message.join('<br/>') : response.message;
+                                if (AjaxCart.usepopupnotifications) {
+                                    displayPopupNotification(msg, 'error', true);
+                                } else {
+                                    displayBarNotification(msg, 'error', 0);
+                                }
+                            }
+
+                            function setEnteredQuantity(value) {
+                                if (!enteredQty.length) {
+                                    return;
+                                }
+
+                                if (enteredQty.is('select')) {
+                                    enteredQty.val(String(value));
+                                } else {
+                                    enteredQty.val(String(value));
+                                }
+                            }
+
+                            window.productDetailsAddToCartWithCounter_@(Model.ProductId) = function(urladd) {
+                                addButton.prop('disabled', true);
+                                setEnteredQuantity(1);
+
+                                $.ajax({
+                                    cache: false,
+                                    url: urladd,
+                                    type: 'POST',
+                                    data: $('#product-details-form').serialize(),
+                                    success: function(response) {
+                                        if (response.redirect) {
+                                            location.href = response.redirect;
+                                            return;
+                                        }
+
+                                        if (response.success === true || response.updatetopcartsectionhtml) {
+                                            updateCartHeader(response);
+                                            addButton.hide();
+                                            qtyDisplay.text('1');
+                                            minusBtn.prop('disabled', false);
+                                            plusBtn.prop('disabled', false);
+                                            qtyControl.show();
+                                        } else {
+                                            addButton.prop('disabled', false);
+                                            showError(response);
+                                        }
+                                    },
+                                    error: function() {
+                                        addButton.prop('disabled', false);
+                                    }
+                                });
+
+                                return false;
+                            };
+
+                            plusBtn.on('click', function() {
+                                var currentQty = parseInt(qtyDisplay.text(), 10);
+                                if (currentQty >= maxQty) {
+                                    return;
+                                }
+
+                                var newQty = currentQty + 1;
+                                var postData = {};
+                                addAntiForgeryToken(postData);
+
+                                plusBtn.prop('disabled', true);
+                                minusBtn.prop('disabled', true);
+
+                                $.ajax({
+                                    cache: false,
+                                    url: '/cart/updateitemqty/' + productId + '/' + newQty,
+                                    type: 'POST',
+                                    data: postData,
+                                    success: function(response) {
+                                        if (response.success !== false) {
+                                            updateCartHeader(response);
+                                            qtyDisplay.text(newQty);
+                                            setEnteredQuantity(newQty);
+                                        }
+
+                                        plusBtn.prop('disabled', newQty >= maxQty);
+                                        minusBtn.prop('disabled', false);
+                                    },
+                                    error: function() {
+                                        plusBtn.prop('disabled', currentQty >= maxQty);
+                                        minusBtn.prop('disabled', false);
+                                    }
+                                });
+                            });
+
+                            minusBtn.on('click', function() {
+                                var currentQty = parseInt(qtyDisplay.text(), 10);
+                                var newQty = currentQty - 1;
+                                var postData = {};
+                                addAntiForgeryToken(postData);
+
+                                minusBtn.prop('disabled', true);
+                                plusBtn.prop('disabled', true);
+
+                                $.ajax({
+                                    cache: false,
+                                    url: '/cart/updateitemqty/' + productId + '/' + newQty,
+                                    type: 'POST',
+                                    data: postData,
+                                    success: function(response) {
+                                        if (response.success !== false) {
+                                            updateCartHeader(response);
+
+                                            if (newQty <= 0) {
+                                                qtyControl.hide();
+                                                addButton.prop('disabled', false).show();
+                                                setEnteredQuantity(1);
+                                                return;
+                                            }
+
+                                            qtyDisplay.text(newQty);
+                                            setEnteredQuantity(newQty);
+                                        }
+
+                                        plusBtn.prop('disabled', newQty >= maxQty);
+                                        minusBtn.prop('disabled', false);
+                                    },
+                                    error: function() {
+                                        plusBtn.prop('disabled', currentQty >= maxQty);
+                                        minusBtn.prop('disabled', false);
+                                    }
+                                });
+                            });
+                        })();
+                    </script>
                 }
             </div>
             if (!string.IsNullOrEmpty(Model.PreOrderAvailabilityStartDateTimeUserTime))

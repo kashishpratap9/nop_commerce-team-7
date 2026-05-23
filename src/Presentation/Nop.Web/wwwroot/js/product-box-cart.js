@@ -155,4 +155,71 @@
             }
         });
     });
+
+    // ── Add to Wishlist button ──────────────────────────────────────────────────
+    $(document).on('click', '.add-to-wishlist-button', function (e) {
+        e.preventDefault();
+
+        var $btn = $(this);
+        
+        // Prevent duplicate clicks
+        if ($btn.prop('disabled')) {
+            return;
+        }
+
+        var url = $btn.data('addtowishlist-url');
+
+        $btn.prop('disabled', true);
+
+        var postData = {};
+        addAntiForgeryToken(postData);
+
+        $.ajax({
+            cache: false,
+            url: url,
+            type: 'POST',
+            data: postData,
+            success: function (response) {
+                if (response.redirect) {
+                    location.href = response.redirect;
+                    return;
+                }
+                if (response.success === true || response.updatetopwishlistsectionhtml) {
+                    // Update wishlist counter in navbar
+                    if (response.updatetopwishlistsectionhtml) {
+                        $(AjaxCart.topwishlistselector).html(response.updatetopwishlistsectionhtml);
+                    }
+                    
+                    // Update button text to show checkmark and keep it disabled
+                    var btnText = $btn.text();
+                    if (!btnText.includes('✓')) {
+                        $btn.text(btnText.trim() + ' ✓');
+                    }
+                    // Button stays disabled
+                    
+                    if (response.message) {
+                        var msg = Array.isArray(response.message) ? response.message.join('<br/>') : response.message;
+                        if (AjaxCart.usepopupnotifications) {
+                            displayPopupNotification(msg, 'success', true);
+                        } else {
+                            displayBarNotification(msg, 'success', 3500);
+                        }
+                    }
+                } else {
+                    $btn.prop('disabled', false);
+                    if (response.message) {
+                        var msg = Array.isArray(response.message) ? response.message.join('<br/>') : response.message;
+                        if (AjaxCart.usepopupnotifications) {
+                            displayPopupNotification(msg, 'error', true);
+                        } else {
+                            displayBarNotification(msg, 'error', 0);
+                        }
+                    }
+                }
+            },
+            error: function () {
+                $btn.prop('disabled', false);
+            }
+        });
+    });
 })();

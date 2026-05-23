@@ -789,6 +789,8 @@ public partial class ShoppingCartController : BasePublicController
     [HttpPost]
     public virtual async Task<IActionResult> UpdateCartItemQuantity(int productId, int quantity)
     {
+        const int maxCartQty = 5;
+
         var customer = await _workContext.GetCurrentCustomerAsync();
         var store = await _storeContext.GetCurrentStoreAsync();
         var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
@@ -807,6 +809,8 @@ public partial class ShoppingCartController : BasePublicController
         }
         else
         {
+            quantity = Math.Min(quantity, maxCartQty);
+
             var warnings = await _shoppingCartService.UpdateShoppingCartItemAsync(customer,
                 cartItem.Id, cartItem.AttributesXml, cartItem.CustomerEnteredPrice,
                 cartItem.RentalStartDateUtc, cartItem.RentalEndDateUtc, quantity);
@@ -1304,6 +1308,8 @@ public partial class ShoppingCartController : BasePublicController
     [FormValueRequired("updatecart")]
     public virtual async Task<IActionResult> UpdateCart(IFormCollection form)
     {
+        const int maxCartQty = 5;
+
         if (!await _permissionService.AuthorizeAsync(StandardPermission.PublicStore.ENABLE_SHOPPING_CART))
             return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
 
@@ -1324,7 +1330,11 @@ public partial class ShoppingCartController : BasePublicController
         var itemsWithNewQuantity = cart.Select(item => new
         {
             //try to get a new quantity for the item, set 0 for items to remove
-            NewQuantity = itemIdsToRemove.Contains(item.Id) ? 0 : int.TryParse(form[$"itemquantity{item.Id}"], out var quantity) ? quantity : item.Quantity,
+            NewQuantity = itemIdsToRemove.Contains(item.Id)
+                ? 0
+                : int.TryParse(form[$"itemquantity{item.Id}"], out var quantity)
+                    ? Math.Min(quantity, maxCartQty)
+                    : item.Quantity,
             Item = item,
             Product = products.TryGetValue(item.ProductId, out var value) ? value : null
         }).Where(item => item.NewQuantity != item.Item.Quantity);
