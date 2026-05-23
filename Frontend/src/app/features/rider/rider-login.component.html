@@ -1,0 +1,59 @@
+<!-- Rider Login Page
+     User Story: Rider logs in using standard nopCommerce email/password.
+     AC: Access denied message shown when user lacks the "Rider" role. -->
+<div class="rider-login-container">
+  <div class="rider-login-card">
+    <h1 class="rider-login-title">Rider Login</h1>
+    <p class="rider-login-subtitle">Sign in with your registered account</p>
+
+    <form (ngSubmit)="onSubmit()" #loginForm="ngForm" novalidate>
+
+      <!-- Email field -->
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          [(ngModel)]="email"
+          required
+          autocomplete="username"
+          placeholder="rider@example.com"
+          class="form-control"
+        />
+      </div>
+
+      <!-- Password field -->
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          [(ngModel)]="password"
+          required
+          autocomplete="current-password"
+          placeholder="Enter your password"
+          class="form-control"
+        />
+      </div>
+
+      <!-- Error message — shown when login fails (wrong creds, not a rider, inactive) -->
+      @if (errorMessage) {
+        <div class="error-message" role="alert">
+          {{ errorMessage }}
+        </div>
+      }
+
+      <!-- Submit button — disabled while API call is in flight -->
+      <button
+        type="submit"
+        class="btn-login"
+        [disabled]="loading"
+      >
+        {{ loading ? 'Signing in…' : 'Sign In' }}
+      </button>
+
+    </form>
+  </div>
+</div>
