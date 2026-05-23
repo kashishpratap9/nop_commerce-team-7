@@ -228,7 +228,10 @@ public class ExportManagerTests : ServiceTest
             { "ShippingPickupInStore", "PickupInStore" }
         };
 
-        var order = orders.FirstOrDefault(o => o.BillingAddressId > 0) ?? orders.First();
+        // Prefer an order that has both billing and non-pickup shipping data to keep assertions stable.
+        var order = orders.FirstOrDefault(o => o.BillingAddressId > 0 && o.ShippingAddressId is > 0 && !o.PickupInStore)
+                ?? orders.FirstOrDefault(o => o.BillingAddressId > 0)
+                ?? orders.First();
 
         var ignore = new List<string>();
         ignore.AddRange(replacePairs.Values);
@@ -289,7 +292,7 @@ public class ExportManagerTests : ServiceTest
 
         const string shippingPattern = "Shipping";
         replacePairs = addressFields.ToDictionary(p => shippingPattern + p, p => p);
-        if (order.ShippingAddressId is > 0)
+        if (order.ShippingAddressId is > 0 && !order.PickupInStore)
         {
             var testShippingAddress = await _addressService.GetAddressByIdAsync(order.ShippingAddressId.Value);
             PropertiesShouldEqual(testShippingAddress, manager, replacePairs, "CreatedOnUtc", "ShippingCountry");
