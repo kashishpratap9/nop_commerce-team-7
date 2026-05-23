@@ -228,10 +228,9 @@ public class ExportManagerTests : ServiceTest
             { "ShippingPickupInStore", "PickupInStore" }
         };
 
-        // Prefer an order that has both billing and non-pickup shipping data to keep assertions stable.
-        var order = orders.FirstOrDefault(o => o.BillingAddressId > 0 && o.ShippingAddressId is > 0 && !o.PickupInStore)
-                ?? orders.FirstOrDefault(o => o.BillingAddressId > 0)
-                ?? orders.First();
+        // Row 2 in the worksheet represents the first exported order; bind assertions to that exact order.
+        var exportedOrderId = manager.GetDefaultProperties.First(p => p.PropertyName == "OrderId").IntValue;
+        var order = orders.FirstOrDefault(o => o.Id == exportedOrderId) ?? orders.First();
 
         var ignore = new List<string>();
         ignore.AddRange(replacePairs.Values);
