@@ -8,6 +8,8 @@
 
     var MAX_QTY = 5;
 
+    window.ProductBoxCart = window.ProductBoxCart || {};
+
     function updateCartHeader(response) {
         if (response.updatetopcartsectionhtml) {
             $(AjaxCart.topcartselector).html(response.updatetopcartsectionhtml);
@@ -16,6 +18,156 @@
             $(AjaxCart.flyoutcartselector).replaceWith(response.updateflyoutcartsectionhtml);
         }
     }
+
+    function showNotification(response, type, duration) {
+        if (!response || !response.message) {
+            return;
+        }
+
+        var msg = Array.isArray(response.message) ? response.message.join('<br/>') : response.message;
+        if (AjaxCart.usepopupnotifications) {
+            displayPopupNotification(msg, type, true);
+        } else {
+            displayBarNotification(msg, type, duration);
+        }
+    }
+
+    function setEnteredQuantity($input, value) {
+        if (!$input.length) {
+            return;
+        }
+
+        $input.val(String(value));
+    }
+
+    window.ProductBoxCart.initDetailsCounter = function (config) {
+        var $addButton = $(config.addButtonSelector);
+        if (!$addButton.length || $addButton.data('detailsCounterInitialized')) {
+            return;
+        }
+
+        $addButton.data('detailsCounterInitialized', true);
+
+        var $qtyControl = $(config.qtyControlSelector);
+        var $qtyDisplay = $qtyControl.find('.qty-display');
+        var $plusBtn = $qtyControl.find('.qty-plus');
+        var $minusBtn = $qtyControl.find('.qty-minus');
+        var $enteredQty = $(config.enteredQtySelector);
+
+        if (config.initialCartQty > 0) {
+            $plusBtn.prop('disabled', config.initialCartQty >= MAX_QTY);
+            $minusBtn.prop('disabled', false);
+        }
+
+        window['productDetailsAddToCartWithCounter_' + config.productId] = function () {
+            $addButton.prop('disabled', true);
+            setEnteredQuantity($enteredQty, 1);
+
+            $.ajax({
+                cache: false,
+                url: config.addToCartUrl,
+                type: 'POST',
+                data: $(config.formSelector).serialize(),
+                success: function (response) {
+                    if (response.redirect) {
+                        location.href = response.redirect;
+                        return;
+                    }
+
+                    if (response.success === true || response.updatetopcartsectionhtml) {
+                        updateCartHeader(response);
+                        $addButton.hide();
+                        $qtyDisplay.text('1');
+                        $minusBtn.prop('disabled', false);
+                        $plusBtn.prop('disabled', false);
+                        $qtyControl.show();
+                    } else {
+                        $addButton.prop('disabled', false);
+                        showNotification(response, 'error', 0);
+                    }
+                },
+                error: function () {
+                    $addButton.prop('disabled', false);
+                }
+            });
+
+            return false;
+        };
+
+        $plusBtn.on('click', function () {
+            var currentQty = parseInt($qtyDisplay.text(), 10);
+            if (currentQty >= MAX_QTY) {
+                return;
+            }
+
+            var newQty = currentQty + 1;
+            var postData = {};
+            addAntiForgeryToken(postData);
+
+            $plusBtn.prop('disabled', true);
+            $minusBtn.prop('disabled', true);
+
+            $.ajax({
+                cache: false,
+                url: '/cart/updateitemqty/' + config.productId + '/' + newQty,
+                type: 'POST',
+                data: postData,
+                success: function (response) {
+                    if (response.success !== false) {
+                        updateCartHeader(response);
+                        $qtyDisplay.text(newQty);
+                        setEnteredQuantity($enteredQty, newQty);
+                    }
+
+                    $plusBtn.prop('disabled', newQty >= MAX_QTY);
+                    $minusBtn.prop('disabled', false);
+                },
+                error: function () {
+                    $plusBtn.prop('disabled', currentQty >= MAX_QTY);
+                    $minusBtn.prop('disabled', false);
+                }
+            });
+        });
+
+        $minusBtn.on('click', function () {
+            var currentQty = parseInt($qtyDisplay.text(), 10);
+            var newQty = currentQty - 1;
+            var postData = {};
+            addAntiForgeryToken(postData);
+
+            $minusBtn.prop('disabled', true);
+            $plusBtn.prop('disabled', true);
+
+            $.ajax({
+                cache: false,
+                url: '/cart/updateitemqty/' + config.productId + '/' + newQty,
+                type: 'POST',
+                data: postData,
+                success: function (response) {
+                    if (response.success !== false) {
+                        updateCartHeader(response);
+
+                        if (newQty <= 0) {
+                            $qtyControl.hide();
+                            $addButton.prop('disabled', false).show();
+                            setEnteredQuantity($enteredQty, 1);
+                            return;
+                        }
+
+                        $qtyDisplay.text(newQty);
+                        setEnteredQuantity($enteredQty, newQty);
+                    }
+
+                    $plusBtn.prop('disabled', newQty >= MAX_QTY);
+                    $minusBtn.prop('disabled', false);
+                },
+                error: function () {
+                    $plusBtn.prop('disabled', currentQty >= MAX_QTY);
+                    $minusBtn.prop('disabled', false);
+                }
+            });
+        });
+    };
 
     // ── Add to Cart button (first click on a card) ─────────────────────────────
     $(document).on('click', '.product-box-add-to-cart-button', function (e) {
@@ -197,24 +349,10 @@
                     }
                     // Button stays disabled
                     
-                    if (response.message) {
-                        var msg = Array.isArray(response.message) ? response.message.join('<br/>') : response.message;
-                        if (AjaxCart.usepopupnotifications) {
-                            displayPopupNotification(msg, 'success', true);
-                        } else {
-                            displayBarNotification(msg, 'success', 3500);
-                        }
-                    }
+                    showNotification(response, 'success', 3500);
                 } else {
                     $btn.prop('disabled', false);
-                    if (response.message) {
-                        var msg = Array.isArray(response.message) ? response.message.join('<br/>') : response.message;
-                        if (AjaxCart.usepopupnotifications) {
-                            displayPopupNotification(msg, 'error', true);
-                        } else {
-                            displayBarNotification(msg, 'error', 0);
-                        }
-                    }
+                    showNotification(response, 'error', 0);
                 }
             },
             error: function () {
