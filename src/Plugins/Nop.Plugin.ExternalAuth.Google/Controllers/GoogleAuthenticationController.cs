@@ -138,19 +138,11 @@ public class GoogleAuthenticationController : BasePluginController
             .IsPluginActiveAsync(GoogleAuthenticationDefaults.SystemName, customer, store.Id);
 
         if (!methodIsAvailable)
-        {
-            _notificationService.ErrorNotification(
-                await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"), true);
-            return RedirectToRoute(NopRouteNames.General.LOGIN, new { returnUrl });
-        }
+            throw new NopException(await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
 
         if (string.IsNullOrEmpty(_googleExternalAuthSettings.ClientId) ||
             string.IsNullOrEmpty(_googleExternalAuthSettings.ClientSecret))
-        {
-            _notificationService.ErrorNotification(
-                await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"), true);
-            return RedirectToRoute(NopRouteNames.General.LOGIN, new { returnUrl });
-        }
+            throw new NopException(await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
 
         var authenticationProperties = new AuthenticationProperties
         {
