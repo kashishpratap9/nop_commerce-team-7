@@ -18,7 +18,6 @@ pipeline {
         PATH = "${WORKSPACE}/.dotnet:${HOME}/.dotnet/tools:${env.PATH}"
         SONAR_PROJECT_KEY = "EPM-ICMP-JAN-2026-DOTNET-TEAM7"
         PROJECT_PATH = "src/NopCommerce.sln"
-        PUBLISH_RUNTIME = "linux-x64"
         NUGET_PACKAGES = "${HOME}/.nuget/packages"
         AZURE_DEPLOY_URL = "https://estore-team-7-gdbff4d4g4hyajcf.scm.southindia-01.azurewebsites.net/api/zipdeploy?isAsync=true"
     }
@@ -75,7 +74,7 @@ pipeline {
             when { expression { params.ROLLBACK_BUILD == '' } }
             steps
             {
-                sh 'dotnet restore ${PROJECT_PATH} --packages ${NUGET_PACKAGES} --runtime ${PUBLISH_RUNTIME}'
+                sh 'dotnet restore ${PROJECT_PATH} --packages ${NUGET_PACKAGES}'
             }
         }
  
@@ -185,9 +184,8 @@ pipeline {
                 echo "Publishing Nop.Web application..."
                 dotnet publish src/Presentation/Nop.Web/Nop.Web.csproj \
                 --configuration Release \
-                --runtime ${PUBLISH_RUNTIME} \
+                --runtime linux-x64 \
                 --self-contained false \
-                --no-restore \
                 --output publish
 
                 echo "Copying plugin folders with all dependencies..."
@@ -402,3 +400,4 @@ pipeline {
         }
     }
 }
+
