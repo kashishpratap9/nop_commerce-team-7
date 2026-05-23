@@ -182,15 +182,10 @@ public class GoogleAuthenticationControllerTests
             .Setup(l => l.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"))
             .ReturnsAsync("Google login is currently unavailable.");
 
-        // Act
-        var result = await _controller.Login("/dashboard");
-
-        // Assert
-        Assert.That(result, Is.InstanceOf<RedirectToRouteResult>());
-        var redirectResult = (RedirectToRouteResult)result;
-        Assert.That(redirectResult.RouteName, Is.EqualTo(NopRouteNames.General.LOGIN));
-        Assert.That(redirectResult.RouteValues?["returnUrl"], Is.EqualTo("/dashboard"));
-        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Once);
+        // Act + Assert
+        var ex = Assert.ThrowsAsync<NopException>(async () => await _controller.Login("/dashboard"));
+        Assert.That(ex!.Message, Is.EqualTo("Google login is currently unavailable."));
+        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Never);
     }
 
     #endregion
@@ -212,15 +207,10 @@ public class GoogleAuthenticationControllerTests
             .Setup(l => l.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"))
             .ReturnsAsync("Google login is currently unavailable.");
 
-        // Act
-        var result = await _controller.Login("/dashboard");
-
-        // Assert
-        Assert.That(result, Is.InstanceOf<RedirectToRouteResult>());
-        var redirectResult = (RedirectToRouteResult)result;
-        Assert.That(redirectResult.RouteName, Is.EqualTo(NopRouteNames.General.LOGIN));
-        Assert.That(redirectResult.RouteValues?["returnUrl"], Is.EqualTo("/dashboard"));
-        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Once);
+        // Act + Assert
+        var ex = Assert.ThrowsAsync<NopException>(async () => await _controller.Login("/dashboard"));
+        Assert.That(ex!.Message, Is.EqualTo("Google login is currently unavailable."));
+        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Never);
     }
 
     [Test]
@@ -238,15 +228,10 @@ public class GoogleAuthenticationControllerTests
             .Setup(l => l.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"))
             .ReturnsAsync("Google login is currently unavailable.");
 
-        // Act
-        var result = await _controller.Login("/dashboard");
-
-        // Assert
-        Assert.That(result, Is.InstanceOf<RedirectToRouteResult>());
-        var redirectResult = (RedirectToRouteResult)result;
-        Assert.That(redirectResult.RouteName, Is.EqualTo(NopRouteNames.General.LOGIN));
-        Assert.That(redirectResult.RouteValues?["returnUrl"], Is.EqualTo("/dashboard"));
-        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Once);
+        // Act + Assert
+        var ex = Assert.ThrowsAsync<NopException>(async () => await _controller.Login("/dashboard"));
+        Assert.That(ex!.Message, Is.EqualTo("Google login is currently unavailable."));
+        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Never);
     }
 
     [Test]
@@ -264,15 +249,10 @@ public class GoogleAuthenticationControllerTests
             .Setup(l => l.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"))
             .ReturnsAsync("Google login is currently unavailable.");
 
-        // Act
-        var result = await _controller.Login("/dashboard");
-
-        // Assert
-        Assert.That(result, Is.InstanceOf<RedirectToRouteResult>());
-        var redirectResult = (RedirectToRouteResult)result;
-        Assert.That(redirectResult.RouteName, Is.EqualTo(NopRouteNames.General.LOGIN));
-        Assert.That(redirectResult.RouteValues?["returnUrl"], Is.EqualTo("/dashboard"));
-        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Once);
+        // Act + Assert
+        var ex = Assert.ThrowsAsync<NopException>(async () => await _controller.Login("/dashboard"));
+        Assert.That(ex!.Message, Is.EqualTo("Google login is currently unavailable."));
+        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Never);
     }
 
     #endregion
