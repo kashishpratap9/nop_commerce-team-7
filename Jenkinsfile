@@ -195,7 +195,6 @@ pipeline {
                 --configuration Release \
                 --runtime linux-x64 \
                 --self-contained false \
-                --no-build \
                 --no-restore \
                 --output publish
 
