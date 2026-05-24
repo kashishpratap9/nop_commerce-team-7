@@ -1,9 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Nop.Plugin.Misc.RiderManagement.Domains;
 using Nop.Plugin.Misc.RiderManagement.Models;
+using Nop.Plugin.Misc.RiderManagement.Models.Admin;
 using Nop.Plugin.Misc.RiderManagement.Services;
+using Nop.Services.Customers;
+using Nop.Services.Localization;
+using Nop.Services.Messages;
 using Nop.Services.Security;
 using Nop.Web.Framework;
 using Nop.Web.Framework.Controllers;
+using Nop.Web.Framework.Models.Extensions;
+using Nop.Web.Framework.Mvc;
 using Nop.Web.Framework.Mvc.Filters;
 
 namespace Nop.Plugin.Misc.RiderManagement.Controllers;
@@ -15,6 +23,9 @@ public class RiderManagementController : BasePluginController
 {
     #region Fields
 
+    private readonly ICustomerService _customerService;
+    private readonly ILocalizationService _localizationService;
+    private readonly INotificationService _notificationService;
     private readonly IPermissionService _permissionService;
     private readonly IRiderService _riderService;
 
@@ -23,17 +34,47 @@ public class RiderManagementController : BasePluginController
     #region Ctor
 
     public RiderManagementController(
+        ICustomerService customerService,
+        ILocalizationService localizationService,
+        INotificationService notificationService,
         IPermissionService permissionService,
         IRiderService riderService)
     {
+        _customerService = customerService;
+        _localizationService = localizationService;
+        _notificationService = notificationService;
         _permissionService = permissionService;
         _riderService = riderService;
     }
 
     #endregion
 
+    #region Utilities
+
+    private List<SelectListItem> GetStatusSelectList()
+    {
+        return new List<SelectListItem>
+        {
+            new() { Value = "-1", Text = "All", Selected = false },
+            new() { Value = ((int)RiderStatus.Active).ToString(),   Text = "Active" },
+            new() { Value = ((int)RiderStatus.Inactive).ToString(), Text = "Inactive" }
+        };
+    }
+
+    private List<SelectListItem> GetStatusSelectListForEdit()
+    {
+        return new List<SelectListItem>
+        {
+            new() { Value = ((int)RiderStatus.Active).ToString(),   Text = "Active" },
+            new() { Value = ((int)RiderStatus.Inactive).ToString(), Text = "Inactive" }
+        };
+    }
+
+    #endregion
+
     #region Methods
 
+    // GET: Admin/RiderManagement/Configure
     public async Task<IActionResult> Configure()
     {
         if (!await _permissionService.AuthorizeAsync(StandardPermission.Configuration.MANAGE_PLUGINS))
@@ -47,6 +88,194 @@ public class RiderManagementController : BasePluginController
         };
 
         return View("~/Plugins/Misc.RiderManagement/Views/Configure.cshtml", model);
+    }
+
+    // GET: Admin/RiderManagement/List
+    public async Task<IActionResult> List()
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.Configuration.MANAGE_PLUGINS))
+            return AccessDeniedView();
+
+        var searchModel = new RiderSearchModel
+        {
+            AvailableStatuses = GetStatusSelectList()
+        };
+        searchModel.SetGridPageSize();
+
+        return View("~/Plugins/Misc.RiderManagement/Views/Admin/RiderList.cshtml", searchModel);
+    }
+
+    // POST: Admin/RiderManagement/RiderList (Ajax grid data)
+    [HttpPost]
+    public async Task<IActionResult> RiderList(RiderSearchModel searchModel)
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.Configuration.MANAGE_PLUGINS))
+            return await AccessDeniedJsonAsync();
+
+        var riders = await _riderService.GetAllRidersAsync(
+            name: searchModel.SearchName,
+            statusId: searchModel.SearchStatusId,
+            pageIndex: searchModel.Page - 1,
+            pageSize: searchModel.PageSize);
+
+        var model = new RiderListModel().PrepareToGrid(searchModel, riders, () =>
+        {
+            return riders.Select(r => new RiderModel
+            {
+                Id = r.Id,
+                Name = r.Name,
+                Phone = r.Phone,
+                Email = r.Email,
+                StatusId = r.StatusId,
+                IsOnline = r.IsOnline,
+                CustomerId = r.CustomerId
+            });
+        });
+
+        return Json(model);
+    }
+
+    // GET: Admin/RiderManagement/Create
+    public async Task<IActionResult> Create()
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.Configuration.MANAGE_PLUGINS))
+            return AccessDeniedView();
+
+        var model = new RiderModel
+        {
+            AvailableStatuses = GetStatusSelectListForEdit()
+        };
+
+        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+    }
+
+    // POST: Admin/RiderManagement/Create
+    [HttpPost, ParameterBasedOnFormName("save-continue", "continueEditing")]
+    public async Task<IActionResult> Create(RiderModel model, bool continueEditing)
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.Configuration.MANAGE_PLUGINS))
+            return AccessDeniedView();
+
+        if (ModelState.IsValid)
+        {
+            // Validate that Customer ID exists
+            var customer = await _customerService.GetCustomerByIdAsync(model.CustomerId);
+            if (customer == null)
+            {
+                ModelState.AddModelError(nameof(model.CustomerId), "Customer with this ID does not exist.");
+                model.AvailableStatuses = GetStatusSelectListForEdit();
+                return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+            }
+
+            var rider = new Rider
+            {
+                Name = model.Name,
+                Phone = model.Phone,
+                Email = model.Email,
+                StatusId = model.StatusId,
+                IsOnline = model.IsOnline,
+                CustomerId = model.CustomerId
+            };
+
+            await _riderService.InsertRiderAsync(rider);
+
+            _notificationService.SuccessNotification(
+                await _localizationService.GetResourceAsync("Plugins.Misc.RiderManagement.Rider.Added"));
+
+            return continueEditing
+                ? RedirectToAction("Edit", new { id = rider.Id })
+                : RedirectToAction("List");
+        }
+
+        model.AvailableStatuses = GetStatusSelectListForEdit();
+        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+    }
+
+    // GET: Admin/RiderManagement/Edit/{id}
+    public async Task<IActionResult> Edit(int id)
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.Configuration.MANAGE_PLUGINS))
+            return AccessDeniedView();
+
+        var rider = await _riderService.GetRiderByIdAsync(id);
+        if (rider == null)
+            return RedirectToAction("List");
+
+        var model = new RiderModel
+        {
+            Id = rider.Id,
+            Name = rider.Name,
+            Phone = rider.Phone,
+            Email = rider.Email,
+            StatusId = rider.StatusId,
+            IsOnline = rider.IsOnline,
+            CustomerId = rider.CustomerId,
+            AvailableStatuses = GetStatusSelectListForEdit()
+        };
+
+        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+    }
+
+    // POST: Admin/RiderManagement/Edit/{id}
+    [HttpPost, ParameterBasedOnFormName("save-continue", "continueEditing")]
+    public async Task<IActionResult> Edit(RiderModel model, bool continueEditing)
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.Configuration.MANAGE_PLUGINS))
+            return AccessDeniedView();
+
+        var rider = await _riderService.GetRiderByIdAsync(model.Id);
+        if (rider == null)
+            return RedirectToAction("List");
+
+        if (ModelState.IsValid)
+        {
+            // Validate that Customer ID exists
+            var customer = await _customerService.GetCustomerByIdAsync(model.CustomerId);
+            if (customer == null)
+            {
+                ModelState.AddModelError(nameof(model.CustomerId), "Customer with this ID does not exist.");
+                model.AvailableStatuses = GetStatusSelectListForEdit();
+                return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+            }
+
+            rider.Name = model.Name;
+            rider.Phone = model.Phone;
+            rider.Email = model.Email;
+            rider.StatusId = model.StatusId;
+            rider.IsOnline = model.IsOnline;
+            rider.CustomerId = model.CustomerId;
+
+            await _riderService.UpdateRiderAsync(rider);
+
+            _notificationService.SuccessNotification(
+                await _localizationService.GetResourceAsync("Plugins.Misc.RiderManagement.Rider.Updated"));
+
+            return continueEditing
+                ? RedirectToAction("Edit", new { id = rider.Id })
+                : RedirectToAction("List");
+        }
+
+        model.AvailableStatuses = GetStatusSelectListForEdit();
+        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+    }
+
+    // POST: Admin/RiderManagement/Delete/{id}
+    [HttpPost]
+    public async Task<IActionResult> Delete(int id)
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.Configuration.MANAGE_PLUGINS))
+            return AccessDeniedView();
+
+        var rider = await _riderService.GetRiderByIdAsync(id);
+        if (rider == null)
+            return RedirectToAction("List");
+
+        await _riderService.DeleteRiderAsync(rider);
+
+        _notificationService.SuccessNotification(
+            await _localizationService.GetResourceAsync("Plugins.Misc.RiderManagement.Rider.Deleted"));
+
+        return RedirectToAction("List");
     }
 
     #endregion

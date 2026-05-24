@@ -13,4 +13,26 @@ public static class RiderManagementDefaults
 
     /// <summary>Admin configure route name.</summary>
     public const string ConfigureRouteName = "Plugin.Misc.RiderManagement.Configure";
+
+    /// <summary>Admin rider list route name.</summary>
+    public const string RiderListRouteName = "Plugin.Misc.RiderManagement.List";
+
+    /// <summary>Admin rider create route name.</summary>
+    public const string RiderCreateRouteName = "Plugin.Misc.RiderManagement.Create";
+
+    /// <summary>Admin rider edit route name.</summary>
+    public const string RiderEditRouteName = "Plugin.Misc.RiderManagement.Edit";
+
+    /// <summary>Admin rider delete route name.</summary>
+    public const string RiderDeleteRouteName = "Plugin.Misc.RiderManagement.Delete";
+
+    // Delivery Order routes
+    /// <summary>API: assign or reassign rider to order.</summary>
+    public const string DeliveryAssignRouteName = "Plugin.Misc.RiderManagement.Delivery.Assign";
+
+    /// <summary>API: get delivery order details by orderId.</summary>
+    public const string DeliveryByOrderRouteName = "Plugin.Misc.RiderManagement.Delivery.ByOrder";
+
+    /// <summary>API: get all delivery orders for a riderId.</summary>
+    public const string DeliveryByRiderRouteName = "Plugin.Misc.RiderManagement.Delivery.ByRider";
 }
