@@ -35,6 +35,7 @@
     <ProjectReference Include="..\..\Presentation\Nop.Web\Nop.Web.csproj" />
     <ProjectReference Include="..\..\Plugins\Nop.Plugin.Misc.OtpLogin\Nop.Plugin.Misc.OtpLogin.csproj" />
     <ProjectReference Include="..\..\Plugins\Nop.Plugin.ExternalAuth.Google\Nop.Plugin.ExternalAuth.Google.csproj" />
+    <ProjectReference Include="..\..\Plugins\Nop.Plugin.Misc.RiderManagement\Nop.Plugin.Misc.RiderManagement.csproj" />
   </ItemGroup>
 
   <ItemGroup>
