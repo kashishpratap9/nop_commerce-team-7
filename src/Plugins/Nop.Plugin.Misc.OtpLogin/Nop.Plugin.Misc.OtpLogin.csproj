@@ -19,7 +19,6 @@
     <None Remove="Content\otp-login.html" />
     <None Remove="Content\otp-verify.html" />
     <None Remove="Content\otp-register.html" />
-    <None Remove="Content\otp-theme.css" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,9 +32,6 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Content\otp-register.html">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="Content\otp-theme.css">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

@@ -22,7 +22,7 @@
 }
 
 .forums-header {
-  background-color: var(--surface-alt-bg);
+  background-color: #f9f9f9;
   padding: 30px 20px 20px;
 }
 
@@ -84,8 +84,8 @@
 .forum-table th {
   border-width: 1px 1px 0;
   border-style: solid;
-  border-color: var(--border-color);
-  background-color: var(--surface-alt-bg);
+  border-color: #ddd;
+  background-color: #f6f6f6;
   padding: 10px;
   white-space: nowrap;
   font-weight: normal;
@@ -114,10 +114,10 @@
   min-width: 50px;
   border-width: 1px;
   border-style: solid;
-  border-color: transparent var(--border-color) var(--border-color);
-  background-color: var(--surface-bg);
+  border-color: transparent #ddd #ddd;
+  background-color: #fff;
   padding: 20px;
-  color: var(--text-primary);
+  color: var(--dark-gray-color);
 }
 
 .forum-table td {
@@ -230,7 +230,7 @@
 }
 
 .forums-table-section .view-all a {
-  background: var(--primary-gradient);
+  background-color: var(--accent-blue-color);
   padding: 10px 15px;
   font-size: 12px;
   color: #fff;
@@ -239,7 +239,7 @@
 
 .forums-table-section .view-all a:hover,
 .forums-table-section .view-all a:focus {
-  background: var(--primary-gradient-hover);
+  background-color: var(--accent-blue-active-color);
 }
 
 .topic-post .post-text {
@@ -852,6 +852,9 @@
   .topic-post .post-actions a {
     margin: 0;
     line-height: 20px;
+  }
+
+  .topic-post .post-actions .manage-post a {
   }
 
   .topic-post .post-actions .quote-post a {

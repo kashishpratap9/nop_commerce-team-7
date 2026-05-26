@@ -10,11 +10,11 @@
 .poll strong {
   display: block;
   margin: 10px 0;
-  background-color: var(--surface-alt-bg);
+  background-color: #f6f6f6;
   padding: 10px 15px;
   font-size: 15px;
   font-weight: normal;
-  color: var(--text-primary);
+  color: var(--dark-gray-color);
   text-transform: uppercase;
 }
 
@@ -24,7 +24,7 @@
   margin-block: 10px 15px;
   overflow: hidden;
   font-size: 15px;
-  color: var(--text-primary);
+  color: var(--dark-gray-color);
 }
 
 .poll-options li,
@@ -50,7 +50,7 @@
 
 .poll .buttons button {
   border: none;
-  background: var(--primary-gradient);
+  background-color: var(--accent-blue-color);
   padding: 10px 20px;
   font-size: 13px;
   color: #fff;
@@ -59,7 +59,7 @@
 
 .poll .buttons button:hover,
 .poll .buttons button:focus {
-  background: var(--primary-gradient-hover);
+  background-color: #bbb;
 }
 
 .poll-total-votes {
@@ -75,8 +75,8 @@
 }
 
 .home-page-polls .title {
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-primary);
+  border-bottom: 1px solid #ddd;
+  color: var(--dark-gray-color);
   font-size: 30px;
   font-weight: normal;
   margin-inline: 0;

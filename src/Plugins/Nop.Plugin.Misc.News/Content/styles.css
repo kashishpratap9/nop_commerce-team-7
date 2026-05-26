@@ -17,21 +17,21 @@
   line-height: 20px;
   font-size: 16px;
   font-weight: bold;
-  color: var(--text-primary);
+  color: #444;
 }
 
 .news-title:hover,
 .news-title:focus {
-  color: var(--primary-color);
+  color: #7c3aed;
 }
 
 .news-date {
   display: block;
   margin: 0 0 15px;
-  background-color: var(--surface-alt-bg);
+  background-color: #f6f6f6;
   padding: 10px;
   font-style: italic;
-  color: var(--text-primary);
+  color: #444;
 }
 
 .news-body {
@@ -48,7 +48,7 @@
 .news-items .buttons .read-more {
   display: inline-block;
   border: none;
-  background: var(--primary-gradient);
+  background-color: #7c3aed;
   padding: 10px 20px;
   font-size: 12px;
   color: #fff;
@@ -57,7 +57,7 @@
 
 .news-items .buttons .read-more:hover,
 .news-items .buttons .read-more:focus {
-  background: var(--primary-gradient-hover);
+  background-color: #6d28d9;
 }
 
 .news-list-homepage {
@@ -66,11 +66,11 @@
 
 .news-list-homepage .title {
   margin: 0 0 -1px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid #ddd;
   padding: 0 0 15px;
   font-size: 30px;
   font-weight: normal;
-  color: var(--text-primary);
+  color: #444;
 }
 
 .news-list-homepage .title strong {
@@ -82,13 +82,13 @@
 }
 
 .news-list-homepage .view-all a {
-  color: var(--text-primary);
+  color: #444;
   text-decoration: underline;
 }
 
 .news-list-homepage .view-all a:hover,
 .news-list-homepage .view-all a:focus {
-  color: var(--primary-color);
+  color: #7c3aed;
 }
 
 .news-item-page .new-comment {
@@ -109,7 +109,7 @@
 
 .news-item-page .new-comment .button-1 {
   border: none;
-  background: var(--primary-gradient);
+  background-color: #7c3aed;
   padding: 10px 30px;
   text-align: center;
   font-size: 15px;
@@ -119,7 +119,7 @@
 
 .news-item-page .new-comment .button-1:hover,
 .news-item-page .new-comment .button-1:focus {
-  background: var(--primary-gradient-hover);
+  background-color: #6d28d9;
 }
 
 .news-item-page .comment-list {
@@ -165,7 +165,7 @@
 
 .news-item-page .comment-info a.username:hover,
 .news-item-page .comment-info a.username:focus {
-  color: #4ab2f1;
+  color: #7c3aed;
 }
 
 

@@ -1,70 +1,11 @@
 /*********** CSS RESET **********/
 :root {
-  color-scheme: light;
-
-  --primary-color: #7c4dff;
-  --primary-hover: #6d3ef7;
-  --primary-active: #5d32d8;
-  --secondary-color: #f253a8;
-  --accent-color: #b067ff;
-
-  --surface-bg: #ffffff;
-  --surface-alt-bg: #f6f3fc;
-  --surface-subtle-bg: #f2edfb;
-  --page-gradient: linear-gradient(135deg, #f8f3ff 0%, #fff2f8 100%);
-
-  --text-primary: #231f32;
-  --text-secondary: #5d5770;
-  --text-muted: #7a748b;
-
-  --border-color: #dcd1ef;
-  --border-soft: #e9e1f7;
-  --border-focus-color: #b89bff;
-
-  --focus-ring: 0 0 0 3px rgba(124, 77, 255, 0.24);
-  --primary-gradient: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-  --primary-gradient-hover: linear-gradient(135deg, var(--primary-hover), var(--secondary-color));
-
-  --error-red-color: #b42318;
-  --success-green-color: #0f8a5f;
-
-  /* Legacy variable aliases for incremental migration */
-  --accent-blue-color: var(--primary-color);
-  --accent-blue-active-color: var(--primary-hover);
-  --gray-color: var(--text-secondary);
-  --dark-gray-color: var(--text-primary);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-
-    --primary-color: #b292ff;
-    --primary-hover: #c2a9ff;
-    --primary-active: #9d7ff7;
-    --secondary-color: #ff89c2;
-    --accent-color: #d09bff;
-
-    --surface-bg: #1d192a;
-    --surface-alt-bg: #26213a;
-    --surface-subtle-bg: #2f2944;
-    --page-gradient: linear-gradient(135deg, #171225 0%, #26192f 100%);
-
-    --text-primary: #f4efff;
-    --text-secondary: #c3badb;
-    --text-muted: #a69cbc;
-
-    --border-color: #3f345b;
-    --border-soft: #4f426f;
-    --border-focus-color: #b292ff;
-
-    --focus-ring: 0 0 0 3px rgba(178, 146, 255, 0.34);
-    --primary-gradient: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-    --primary-gradient-hover: linear-gradient(135deg, var(--primary-hover), var(--secondary-color));
-
-    --error-red-color: #ff8a80;
-    --success-green-color: #4ddb9d;
-  }
+  --accent-blue-color: #7c3aed;
+  --accent-blue-active-color: #6d28d9;
+  --gray-color: #6B6B6B;
+  --dark-gray-color: #444;
+  --error-red-color: #d51f28;
+  --success-green-color: #207d4c;
 }
 
 * {
@@ -123,7 +64,7 @@ input[type="reset"] {
 }
 
 input:-webkit-autofill {
-  -webkit-box-shadow: inset 0 0 0 1000px var(--surface-bg);
+  -webkit-box-shadow: inset 0 0 0 1000px #fff;
 }
 
 script {
@@ -138,8 +79,8 @@ script {
 body {
   max-width: 100%;
   overflow-x: hidden;
-  background: var(--page-gradient);
-  font: normal 14px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  background-color: #fff;
+  font: normal 14px Arial, Helvetica, sans-serif;
   color: var(--gray-color);
 }
 
@@ -168,8 +109,7 @@ input[type="tel"],
 input[type="password"],
 textarea, select {
   height: 36px; /*safari padding fix*/
-  border: 1px solid var(--border-color);
-  background-color: var(--surface-bg);
+  border: 1px solid #ddd;
   padding: 8px;
   vertical-align: middle;
   direction: rtl;
@@ -197,8 +137,7 @@ input[type="tel"]:focus,
 input[type="password"]:focus,
 textarea:focus,
 select:focus {
-  border-color: var(--border-focus-color);
-  box-shadow: var(--focus-ring);
+  border-color: #ccc;
   color: var(--dark-gray-color);
   position: relative;
   z-index: 1;
@@ -603,7 +542,6 @@ label, label + * {
 }
 
 .cart .product-quantity div.up {
-  background: url('../images/vote-up.png') no-repeat 50% 50%;
   width: 50px;
   height: 25px;
   border: 0;
@@ -611,7 +549,6 @@ label, label + * {
 }
 
 .cart .product-quantity div.down {
-  background: url('../images/vote-down.png') no-repeat 50% 50%;
   width: 50px;
   height: 25px;
   border: 0;
@@ -2650,6 +2587,16 @@ label, label + * {
   color: var(--dark-gray-color);
 }
 
+.overview .product-quantity .quantity.up,
+.variant-overview .product-quantity .quantity.up {
+  border-left: none;
+}
+
+.overview .product-quantity .quantity.down,
+.variant-overview .product-quantity .quantity.down {
+  border-right: none;
+}
+
 .overview .qty-dropdown,
 .variant-overview .qty-dropdown {
   height: 43px;
@@ -3520,7 +3467,7 @@ label, label + * {
 
 .button-2.custom-wishlist-button {
   height: 36px;
-  background-color: #cfd6e1;
+  background-color: var(--accent-blue-color);
   border: none;
   display: flex;
   align-items: center;
@@ -3528,7 +3475,7 @@ label, label + * {
   padding-inline: 12px;
   font-size: 14px;
   font-weight: 500;
-  color: #1f2d3d;
+  color: #fff;
   text-align: center;
   cursor: pointer;
   margin-top: 10px;
@@ -3550,7 +3497,7 @@ label, label + * {
 }
 
 .button-2.custom-wishlist-button:hover {
-  background-color: #e9eff6;
+  background-color: var(--accent-blue-active-color);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
@@ -3907,7 +3854,7 @@ label, label + * {
 .return-request-page .button-1 {
   min-width: 140px;
   border: none;
-  background: var(--primary-gradient);
+  background-color: var(--accent-blue-color);
   padding: 10px 30px;
   text-align: center;
   font-size: 15px;
@@ -3927,7 +3874,7 @@ label, label + * {
 .account-page .button-1:focus,
 .return-request-page .button-1:hover,
 .return-request-page .button-1:focus {
-  background: var(--primary-gradient-hover);
+  background-color: var(--accent-blue-active-color);
 }
 
 .return-request-page h1 a {
@@ -3990,8 +3937,8 @@ label, label + * {
 
 .login-page .new-wrapper .text {
   margin: 0 0 30px;
-  border-top: 1px solid var(--border-soft);
-  background-color: var(--surface-subtle-bg);
+  border-top: 1px solid #e6e6e6;
+  background-color: #f9f9f9;
   padding: 30px;
   line-height: 22px;
 }
@@ -4006,25 +3953,6 @@ label, label + * {
 
 .login-page .new-wrapper .button-1 {
   margin: 0 0 5px;
-}
-
-.login-page .otp-login-wrapper {
-  margin: 20px 0 28px;
-  text-align: center;
-  border: 1px solid var(--border-soft);
-  background: var(--surface-alt-bg);
-  border-radius: 14px;
-  padding: 20px;
-}
-
-.login-page .otp-login-wrapper .otp-login-description {
-  margin-bottom: 12px;
-  color: var(--text-secondary);
-}
-
-.login-page .otp-login-wrapper .otp-login-link {
-  display: inline-block;
-  text-decoration: none;
 }
 
 .login-page .returning-wrapper {

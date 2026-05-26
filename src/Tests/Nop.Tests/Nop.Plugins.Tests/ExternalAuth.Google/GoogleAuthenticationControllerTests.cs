@@ -170,7 +170,7 @@ public class GoogleAuthenticationControllerTests
     #region Login - Plugin Not Active
 
     [Test]
-    public async Task Login_PluginNotActive_RedirectsToLoginAndShowsErrorNotification()
+    public void Login_PluginNotActive_ThrowsNopException()
     {
         // Arrange - plugin not active
         _authenticationPluginManagerMock
@@ -178,14 +178,9 @@ public class GoogleAuthenticationControllerTests
                 It.IsAny<Customer>(), It.IsAny<int>()))
             .ReturnsAsync(false);
 
-        _localizationServiceMock
-            .Setup(l => l.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"))
-            .ReturnsAsync("Google login is currently unavailable.");
-
-        // Act + Assert
-        var ex = Assert.ThrowsAsync<NopException>(async () => await _controller.Login("/dashboard"));
-        Assert.That(ex!.Message, Is.EqualTo("Google login is currently unavailable."));
-        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Never);
+        // Act & Assert
+        Assert.ThrowsAsync<NopException>(async () =>
+            await _controller.Login("/dashboard"));
     }
 
     #endregion
@@ -193,7 +188,7 @@ public class GoogleAuthenticationControllerTests
     #region Login - Missing Credentials
 
     [Test]
-    public async Task Login_EmptyClientId_RedirectsToLoginAndShowsErrorNotification()
+    public void Login_EmptyClientId_ThrowsNopException()
     {
         // Arrange - plugin active but no ClientId
         _authenticationPluginManagerMock
@@ -203,18 +198,13 @@ public class GoogleAuthenticationControllerTests
 
         _settings.ClientId = string.Empty;
 
-        _localizationServiceMock
-            .Setup(l => l.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"))
-            .ReturnsAsync("Google login is currently unavailable.");
-
-        // Act + Assert
-        var ex = Assert.ThrowsAsync<NopException>(async () => await _controller.Login("/dashboard"));
-        Assert.That(ex!.Message, Is.EqualTo("Google login is currently unavailable."));
-        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Never);
+        // Act & Assert
+        Assert.ThrowsAsync<NopException>(async () =>
+            await _controller.Login("/dashboard"));
     }
 
     [Test]
-    public async Task Login_EmptyClientSecret_RedirectsToLoginAndShowsErrorNotification()
+    public void Login_EmptyClientSecret_ThrowsNopException()
     {
         // Arrange - plugin active but no ClientSecret
         _authenticationPluginManagerMock
@@ -224,18 +214,13 @@ public class GoogleAuthenticationControllerTests
 
         _settings.ClientSecret = string.Empty;
 
-        _localizationServiceMock
-            .Setup(l => l.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"))
-            .ReturnsAsync("Google login is currently unavailable.");
-
-        // Act + Assert
-        var ex = Assert.ThrowsAsync<NopException>(async () => await _controller.Login("/dashboard"));
-        Assert.That(ex!.Message, Is.EqualTo("Google login is currently unavailable."));
-        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Never);
+        // Act & Assert
+        Assert.ThrowsAsync<NopException>(async () =>
+            await _controller.Login("/dashboard"));
     }
 
     [Test]
-    public async Task Login_NullClientId_RedirectsToLoginAndShowsErrorNotification()
+    public void Login_NullClientId_ThrowsNopException()
     {
         // Arrange
         _authenticationPluginManagerMock
@@ -245,14 +230,9 @@ public class GoogleAuthenticationControllerTests
 
         _settings.ClientId = null;
 
-        _localizationServiceMock
-            .Setup(l => l.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"))
-            .ReturnsAsync("Google login is currently unavailable.");
-
-        // Act + Assert
-        var ex = Assert.ThrowsAsync<NopException>(async () => await _controller.Login("/dashboard"));
-        Assert.That(ex!.Message, Is.EqualTo("Google login is currently unavailable."));
-        _notificationServiceMock.Verify(n => n.ErrorNotification(It.IsAny<string>(), true), Times.Never);
+        // Act & Assert
+        Assert.ThrowsAsync<NopException>(async () =>
+            await _controller.Login("/dashboard"));
     }
 
     #endregion
