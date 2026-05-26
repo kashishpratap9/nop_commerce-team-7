@@ -10,6 +10,10 @@
     {
       "SystemName": "ExternalAuth.Google",
       "Version": "1.0.0"
+    },
+    {
+      "SystemName": "Widgets.BannerManagement",
+      "Version": "1.11"
     }
   ],
   "PluginNamesToUninstall": [],

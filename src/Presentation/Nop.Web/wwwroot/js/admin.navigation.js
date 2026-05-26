@@ -1,6 +1,20 @@
 ﻿var Admin = Admin || {};
 
 Admin.Navigation = (function () {
+    var isValidLink = function (link) {
+        if (typeof link !== "string") {
+            return false;
+        }
+
+        link = $.trim(link);
+        if (!link.length || link === "#") {
+            return false;
+        }
+
+        link = link.toLowerCase();
+        return link !== "null" && link !== "undefined";
+    };
+
     var buildMap = function () {
         var map = {};
 
@@ -18,7 +32,9 @@ Admin.Navigation = (function () {
                     {
                         href = $(parents).find("a").attr("href");
                         title = $(parents).find("a").find("p").html();
-                        map[href] = { title: title, link: href, parent: null, grandParent: null };
+                        if (isValidLink(href)) {
+                            map[href] = { title: title, link: href, parent: null, grandParent: null };
+                        }
 
                         break;
                     }
@@ -29,7 +45,9 @@ Admin.Navigation = (function () {
                         title = $(parents).eq(0).find("a").find("p").html();
                         parent = $(parents).eq(2).find("a").find("p").html();
                         parent = parent.substring(0, parent.indexOf("<i class"));
-                        map[href] = { title: title, link: href, parent: parent, grandParent: null };
+                        if (isValidLink(href)) {
+                            map[href] = { title: title, link: href, parent: parent, grandParent: null };
+                        }
 
                         break;
                     }
@@ -42,7 +60,9 @@ Admin.Navigation = (function () {
                         parent = parent.substring(0, parent.indexOf("<i class"));
                         grandParent = $(parents).eq(4).find("a").find("p").html();
                         grandParent = grandParent.substring(0, grandParent.indexOf("<i class"));
-                        map[href] = { title: title, link: href, parent: parent, grandParent: grandParent };
+                        if (isValidLink(href)) {
+                            map[href] = { title: title, link: href, parent: parent, grandParent: grandParent };
+                        }
                         break;
                     }
                 default: break;
@@ -68,7 +88,9 @@ Admin.Navigation = (function () {
         });
 
         for (var i = 0; i < result.length; i++) {
-            map[result[i].link] = result[i];
+            if (isValidLink(result[i].link)) {
+                map[result[i].link] = result[i];
+            }
         }
     };
     var events = {};
@@ -80,6 +102,10 @@ Admin.Navigation = (function () {
             }
         },
         open: function (url) {
+            if (!isValidLink(url)) {
+                return;
+            }
+
             if (events["open"]) {
                 var event = $.Event("open", { url: url });
                 events["open"].fire(event);
