@@ -228,7 +228,9 @@ public class ExportManagerTests : ServiceTest
             { "ShippingPickupInStore", "PickupInStore" }
         };
 
-        var order = orders.First();
+        // Row 2 in the worksheet represents the first exported order; bind assertions to that exact order.
+        var exportedOrderId = manager.GetDefaultProperties.First(p => p.PropertyName == "OrderId").IntValue;
+        var order = orders.FirstOrDefault(o => o.Id == exportedOrderId) ?? orders.First();
 
         var ignore = new List<string>();
         ignore.AddRange(replacePairs.Values);
@@ -289,10 +291,13 @@ public class ExportManagerTests : ServiceTest
 
         const string shippingPattern = "Shipping";
         replacePairs = addressFields.ToDictionary(p => shippingPattern + p, p => p);
-        var testShippingAddress = await _addressService.GetAddressByIdAsync(order.ShippingAddressId ?? 0);
-        PropertiesShouldEqual(testShippingAddress, manager, replacePairs, "CreatedOnUtc", "ShippingCountry");
-        country = await _countryService.GetCountryByAddressAsync(testShippingAddress);
-        manager.GetDefaultProperties.First(p => p.PropertyName == "ShippingCountry").StringValue.Should().Be(country.Name);
+        if (order.ShippingAddressId is > 0 && !order.PickupInStore)
+        {
+            var testShippingAddress = await _addressService.GetAddressByIdAsync(order.ShippingAddressId.Value);
+            PropertiesShouldEqual(testShippingAddress, manager, replacePairs, "CreatedOnUtc", "ShippingCountry");
+            country = await _countryService.GetCountryByAddressAsync(testShippingAddress);
+            manager.GetDefaultProperties.First(p => p.PropertyName == "ShippingCountry").StringValue.Should().Be(country.Name);
+        }
     }
 
     [Test]

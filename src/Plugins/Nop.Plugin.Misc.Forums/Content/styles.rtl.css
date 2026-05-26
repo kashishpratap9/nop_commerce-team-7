@@ -42,10 +42,10 @@
   min-width: 50px;
   border-width: 1px;
   border-style: solid;
-  border-color: transparent #ddd #ddd;
-  background-color: #fff;
+  border-color: transparent var(--border-color) var(--border-color);
+  background-color: var(--surface-bg);
   padding: 20px;
-  color: var(--dark-gray-color);
+  color: var(--text-primary);
 }
 
 .forum-table td {
@@ -896,9 +896,6 @@
   .topic-post .post-actions a {
     margin: 0;
     line-height: 20px;
-  }
-
-  .topic-post .post-actions .manage-post a {
   }
 
   .topic-post .post-actions .quote-post a {
