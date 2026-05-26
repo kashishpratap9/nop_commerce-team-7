@@ -48,9 +48,9 @@ public class RouteProvider : IRouteProvider
 
         endpointRouteBuilder.MapControllerRoute(
             name: "Plugin.Misc.WebApi.Frontend.RiderSpa",
-            pattern: "rider/{*path:nonfile}",
+            pattern: "rider/{*path}",
             defaults: new { controller = "RiderPortal", action = "Index" });
     }
 
-    public int Priority => 0;
+    public int Priority => 100;
 }

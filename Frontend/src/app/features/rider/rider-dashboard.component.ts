@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { RiderNotificationService } from './rider-notification.service';
 import { CommonModule } from '@angular/common';
 import { RiderApiService } from './rider-api.service';
 import { RiderDashboardData } from './rider.models';
@@ -25,6 +26,16 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
   private readonly lastUpdatedState = signal<string>('');
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
 
+  testNotification(): void {
+    this.notificationService.notifyRider({
+      id: 'manual-test-' + Date.now(),
+      title: 'New Order Assigned',
+      message: 'A new delivery order is waiting in your zone.',
+      soundUrl: '/assets/notification.mp3',
+      data: { type: 'test' }
+    });
+  }
+
   get dashboard(): RiderDashboardData | null {
     return this.dashboardState();
   }
@@ -49,11 +60,26 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
     return this.lastUpdatedState();
   }
 
-  constructor(private readonly riderApi: RiderApiService) {}
+  constructor(
+    private readonly riderApi: RiderApiService,
+    private readonly notificationService: RiderNotificationService
+  ) {}
 
   ngOnInit(): void {
     this.loadDashboard(true);
     this.refreshTimer = setInterval(() => this.loadDashboard(false), 15000);
+
+    // Example: Trigger notification when rider logs in (customize as needed)
+    // This should be called at the appropriate place after successful login or dashboard load
+    setTimeout(() => {
+      this.notificationService.notifyRider({
+        id: 'rider-login',
+        title: 'Welcome Rider!',
+        message: 'You are now logged in to your dashboard.',
+        soundUrl: '/assets/notification.mp3', // Place your sound file in assets
+        data: { type: 'login' }
+      });
+    }, 1000);
   }
 
   ngOnDestroy(): void {
