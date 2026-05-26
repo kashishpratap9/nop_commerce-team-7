@@ -106,9 +106,9 @@ pipeline {
                         /d:sonar.token="$SONAR_TOKEN" \
                         /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/**/coverage.opencover.xml" \
                         /d:sonar.branch.name="$BRANCH_NAME" \
-                        /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**,**/Presentation/Nop.Web/Plugins/**,**/Presentation/Nop.Web/wwwroot/**" \
+                        /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**,**/Presentation/Nop.Web/Plugins/**,**/Presentation/Nop.Web/Themes/**,**/Presentation/Nop.Web/wwwroot/**" \
                         /d:sonar.cpd.exclusions="**/Tests/**,**/test/**,**/Presentation/Nop.Web/Plugins/**" \
-                        /d:sonar.coverage.exclusions="**/Tests/**,**/test/**,**/Migrations/**,**/Presentation/Nop.Web/Plugins/**"
+                        /d:sonar.coverage.exclusions="**/Tests/**,**/test/**,**/Migrations/**,**/Presentation/Nop.Web/Plugins/**,**/Presentation/Nop.Web/Themes/**"
 
                         echo "========== BUILD =========="
                         "$DOTNET" build ${PROJECT_PATH} \
