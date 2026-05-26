@@ -23,6 +23,7 @@
             }
             <li><a href="@Url.RouteUrl(NopRouteNames.General.LOGIN, new { returnUrl })" class="ico-login">@T("Account.Login")</a></li>
         }
+        <li><a href="/rider" class="ico-account rider-cta-link">Become a Rider</a></li>
         @if (Model.AllowPrivateMessages)
         {
             <li>
@@ -92,4 +93,35 @@
             });
         </script>
     }
+    <script asp-location="Footer">
+        $(async function() {
+            const riderLinks = $('.rider-cta-link');
+            if (!riderLinks.length) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/rider/session', {
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    return;
+                }
+
+                const session = await response.json();
+                if (!session?.authenticated || !session?.isRider) {
+                    return;
+                }
+
+                riderLinks.each(function() {
+                    this.textContent = 'Rider Dashboard';
+                    this.setAttribute('href', '/rider/dashboard');
+                });
+            }
+            catch {
+                // Keep default CTA when session endpoint is unavailable.
+            }
+        });
+    </script>
 </div>

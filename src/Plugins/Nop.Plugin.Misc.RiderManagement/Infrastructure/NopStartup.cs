@@ -1,4 +1,7 @@
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Nop.Data.Migrations;
 using Nop.Core.Infrastructure;
 using Nop.Plugin.Misc.RiderManagement.Services;
 
@@ -29,5 +32,17 @@ public class NopStartup : INopStartup
     /// </summary>
     public void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder application)
     {
+        using var scope = application.ApplicationServices.CreateScope();
+        var logger = scope.ServiceProvider.GetService<ILogger<NopStartup>>();
+
+        try
+        {
+            var migrationManager = scope.ServiceProvider.GetRequiredService<IMigrationManager>();
+            migrationManager.ApplyUpMigrations(Assembly.GetExecutingAssembly(), MigrationProcessType.NoMatter);
+        }
+        catch (Exception exception)
+        {
+            logger?.LogError(exception, "RiderManagementPlugin: Failed to apply startup migrations.");
+        }
     }
 }

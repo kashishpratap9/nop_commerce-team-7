@@ -1,23 +1,18 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Moq;
+using Nop.Core;
 using Nop.Core.Domain.Customers;
+using Nop.Plugin.Misc.RiderManagement.Domains;
+using Nop.Plugin.Misc.RiderManagement.Services;
 using Nop.Plugin.Misc.WebApi.Frontend.Controllers;
-using Nop.Services.Authentication;
 using Nop.Services.Customers;
 using NUnit.Framework;
 
 namespace Nop.Tests.Nop.Plugins.Tests.WebApiFrontend;
 
 /// <summary>
-/// Unit tests for <see cref="RiderLoginApiController"/>.
-///
-/// Acceptance criteria coverage:
-///   - Rider logs in with standard nopCommerce email/password.
-///   - User must be Active.
-///   - User must have "Rider" role.
-///   - Non-rider gets access denied.
-///   - Existing auth/session service is reused (SignInAsync called).
+/// Unit tests for <see cref="RiderPortalApiController"/>.
 /// </summary>
 [TestFixture]
 public class RiderLoginApiControllerTests
@@ -25,11 +20,11 @@ public class RiderLoginApiControllerTests
     #region Fields
 
     private Mock<ICustomerService> _customerServiceMock;
-    private Mock<ICustomerRegistrationService> _customerRegistrationServiceMock;
-    private Mock<IAuthenticationService> _authenticationServiceMock;
-    private Mock<ILogger<RiderLoginApiController>> _loggerMock;
+    private Mock<IRiderService> _riderServiceMock;
+    private Mock<IWorkContext> _workContextMock;
+    private Mock<ILogger<RiderPortalApiController>> _loggerMock;
 
-    private RiderLoginApiController _controller;
+    private RiderPortalApiController _controller;
 
     #endregion
 
@@ -39,14 +34,14 @@ public class RiderLoginApiControllerTests
     public void SetUp()
     {
         _customerServiceMock = new Mock<ICustomerService>();
-        _customerRegistrationServiceMock = new Mock<ICustomerRegistrationService>();
-        _authenticationServiceMock = new Mock<IAuthenticationService>();
-        _loggerMock = new Mock<ILogger<RiderLoginApiController>>();
+        _riderServiceMock = new Mock<IRiderService>();
+        _workContextMock = new Mock<IWorkContext>();
+        _loggerMock = new Mock<ILogger<RiderPortalApiController>>();
 
-        _controller = new RiderLoginApiController(
+        _controller = new RiderPortalApiController(
             _customerServiceMock.Object,
-            _customerRegistrationServiceMock.Object,
-            _authenticationServiceMock.Object,
+            _riderServiceMock.Object,
+            _workContextMock.Object,
             _loggerMock.Object);
     }
 
@@ -66,144 +61,79 @@ public class RiderLoginApiControllerTests
     #region Tests
 
     [Test]
-    public async Task Login_WhenDtoIsMissingFields_ShouldReturnValidationError()
+    public async Task Session_WhenCustomerIsGuest_ShouldReturnUnauthorized()
     {
-        // Arrange
-        var dto = new RiderLoginApiController.RiderLoginRequestDto
-        {
-            Email = "",
-            Password = ""
-        };
-
-        // Act
-        var result = await _controller.Login(dto) as OkObjectResult;
-
-        // Assert
-        Assert.That(result, Is.Not.Null);
-        Assert.That(GetValue<bool>(result!.Value, "ok"), Is.False);
-        Assert.That(GetValue<string>(result.Value, "error"), Is.EqualTo("Email and password are required."));
-    }
-
-    [Test]
-    public async Task Login_WhenCredentialsAreInvalid_ShouldReturnInvalidCredentialsError()
-    {
-        // Arrange
-        _customerRegistrationServiceMock
-            .Setup(x => x.ValidateCustomerAsync("rider@example.com", "wrongpass"))
-            .ReturnsAsync(CustomerLoginResults.WrongPassword);
-
-        var dto = new RiderLoginApiController.RiderLoginRequestDto
-        {
-            Email = "rider@example.com",
-            Password = "wrongpass"
-        };
-
-        // Act
-        var result = await _controller.Login(dto) as OkObjectResult;
-
-        // Assert
-        Assert.That(result, Is.Not.Null);
-        Assert.That(GetValue<bool>(result!.Value, "ok"), Is.False);
-        Assert.That(GetValue<string>(result.Value, "error"), Is.EqualTo("Invalid email or password."));
-    }
-
-    [Test]
-    public async Task Login_WhenUserIsNotActive_ShouldReturnInactiveError()
-    {
-        // Arrange
-        _customerRegistrationServiceMock
-            .Setup(x => x.ValidateCustomerAsync("rider@example.com", "pass123"))
-            .ReturnsAsync(CustomerLoginResults.Successful);
-
-        _customerServiceMock
-            .Setup(x => x.GetCustomerByEmailAsync("rider@example.com"))
-            .ReturnsAsync(new Customer { Id = 1, Active = false });
-
-        var dto = new RiderLoginApiController.RiderLoginRequestDto
-        {
-            Email = "rider@example.com",
-            Password = "pass123"
-        };
-
-        // Act
-        var result = await _controller.Login(dto) as OkObjectResult;
-
-        // Assert
-        Assert.That(result, Is.Not.Null);
-        Assert.That(GetValue<bool>(result!.Value, "ok"), Is.False);
-        Assert.That(GetValue<string>(result.Value, "error"), Is.EqualTo("Account is not active. Please contact support."));
-    }
-
-    [Test]
-    public async Task Login_WhenUserIsNotInRiderRole_ShouldReturnAccessDenied()
-    {
-        // Arrange
         var customer = new Customer { Id = 2, Active = true };
+        _workContextMock.Setup(x => x.GetCurrentCustomerAsync()).ReturnsAsync(customer);
+        _customerServiceMock.Setup(x => x.IsGuestAsync(customer)).ReturnsAsync(true);
 
-        _customerRegistrationServiceMock
-            .Setup(x => x.ValidateCustomerAsync("staff@example.com", "pass123"))
-            .ReturnsAsync(CustomerLoginResults.Successful);
+        var result = await _controller.Session() as UnauthorizedObjectResult;
 
-        _customerServiceMock
-            .Setup(x => x.GetCustomerByEmailAsync("staff@example.com"))
-            .ReturnsAsync(customer);
-
-        _customerServiceMock
-            .Setup(x => x.IsInCustomerRoleAsync(customer, "Rider", true))
-            .ReturnsAsync(false);
-
-        var dto = new RiderLoginApiController.RiderLoginRequestDto
-        {
-            Email = "staff@example.com",
-            Password = "pass123"
-        };
-
-        // Act
-        var result = await _controller.Login(dto) as OkObjectResult;
-
-        // Assert
         Assert.That(result, Is.Not.Null);
-        Assert.That(GetValue<bool>(result!.Value, "ok"), Is.False);
-        Assert.That(GetValue<string>(result.Value, "error"), Is.EqualTo("Access denied. This login is for riders only."));
-
-        // Ensure no sign-in happens for non-rider users.
-        _authenticationServiceMock.Verify(x => x.SignInAsync(It.IsAny<Customer>(), It.IsAny<bool>()), Times.Never);
+        Assert.That(GetValue<bool>(result!.Value, "authenticated"), Is.False);
     }
 
     [Test]
-    public async Task Login_WhenUserIsActiveRider_ShouldSignInAndReturnRedirect()
+    public async Task Exists_WhenRiderProfileExists_ShouldReturnTrue()
     {
-        // Arrange
         var customer = new Customer { Id = 3, Active = true };
+        _workContextMock.Setup(x => x.GetCurrentCustomerAsync()).ReturnsAsync(customer);
+        _customerServiceMock.Setup(x => x.IsGuestAsync(customer)).ReturnsAsync(false);
+        _riderServiceMock.Setup(x => x.RiderExistsForCustomerAsync(customer.Id)).ReturnsAsync(true);
 
-        _customerRegistrationServiceMock
-            .Setup(x => x.ValidateCustomerAsync("rider@example.com", "pass123"))
-            .ReturnsAsync(CustomerLoginResults.Successful);
+        var result = await _controller.Exists() as OkObjectResult;
 
-        _customerServiceMock
-            .Setup(x => x.GetCustomerByEmailAsync("rider@example.com"))
-            .ReturnsAsync(customer);
+        Assert.That(result, Is.Not.Null);
+        Assert.That(GetValue<bool>(result!.Value, "exists"), Is.True);
+    }
 
-        _customerServiceMock
-            .Setup(x => x.IsInCustomerRoleAsync(customer, "Rider", true))
-            .ReturnsAsync(true);
-
-        var dto = new RiderLoginApiController.RiderLoginRequestDto
+    [Test]
+    public async Task Onboard_WhenRiderAlreadyExists_ShouldReturnAlreadyExistsResponse()
+    {
+        var customer = new Customer { Id = 4, Active = true, Email = "rider@example.com", FirstName = "Test", LastName = "Rider" };
+        var existingRider = new Rider
         {
-            Email = "rider@example.com",
-            Password = "pass123"
+            Id = 10,
+            CustomerId = customer.Id,
+            Name = "Test Rider",
+            RiderStatus = "Offline",
+            Availability = true,
+            IsApproved = true
         };
 
-        // Act
-        var result = await _controller.Login(dto) as OkObjectResult;
+        _workContextMock.Setup(x => x.GetCurrentCustomerAsync()).ReturnsAsync(customer);
+        _customerServiceMock.Setup(x => x.IsGuestAsync(customer)).ReturnsAsync(false);
+        _riderServiceMock.Setup(x => x.GetRiderByCustomerIdAsync(customer.Id)).ReturnsAsync(existingRider);
 
-        // Assert
+        var dto = new RiderPortalApiController.CreateRiderRequestDto
+        {
+            VehicleType = "Bike",
+            LicenseNumber = "LIC12345",
+            CurrentLocation = "Hyderabad",
+            Availability = true
+        };
+
+        var result = await _controller.Onboard(dto) as OkObjectResult;
+
         Assert.That(result, Is.Not.Null);
         Assert.That(GetValue<bool>(result!.Value, "ok"), Is.True);
+        Assert.That(GetValue<bool>(result.Value, "alreadyExists"), Is.True);
         Assert.That(GetValue<string>(result.Value, "redirectUrl"), Is.EqualTo("/rider/dashboard"));
+    }
 
-        // AC: Session/auth reuse — uses existing nopCommerce SignInAsync.
-        _authenticationServiceMock.Verify(x => x.SignInAsync(customer, false), Times.Once);
+    [Test]
+    public async Task UpdateStatus_WhenUnauthenticated_ShouldReturnUnauthorized()
+    {
+        _workContextMock.Setup(x => x.GetCurrentCustomerAsync()).ReturnsAsync((Customer)null);
+
+        var result = await _controller.UpdateStatus(new RiderPortalApiController.UpdateRiderStatusRequestDto
+        {
+            IsOnline = true,
+            Availability = true
+        }) as UnauthorizedObjectResult;
+
+        Assert.That(result, Is.Not.Null);
+        Assert.That(GetValue<bool>(result!.Value, "ok"), Is.False);
     }
 
     #endregion
