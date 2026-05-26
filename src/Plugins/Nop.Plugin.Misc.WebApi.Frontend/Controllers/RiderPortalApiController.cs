@@ -1,0 +1,305 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Nop.Core;
+using Nop.Core.Domain.Customers;
+using Nop.Plugin.Misc.RiderManagement.Domains;
+using Nop.Plugin.Misc.RiderManagement.Services;
+using Nop.Services.Customers;
+
+namespace Nop.Plugin.Misc.WebApi.Frontend.Controllers;
+
+/// <summary>
+/// Rider portal API.
+///
+/// This controller intentionally does not implement separate rider authentication.
+/// It reuses the existing nopCommerce customer session and only adds rider conversion + rider operations.
+/// </summary>
+public class RiderPortalApiController : ControllerBase
+{
+    private const string RiderRoleSystemName = "Rider";
+
+    private readonly ICustomerService _customerService;
+    private readonly IRiderService _riderService;
+    private readonly IWorkContext _workContext;
+    private readonly ILogger<RiderPortalApiController> _logger;
+
+    public RiderPortalApiController(
+        ICustomerService customerService,
+        IRiderService riderService,
+        IWorkContext workContext,
+        ILogger<RiderPortalApiController> logger)
+    {
+        _customerService = customerService;
+        _riderService = riderService;
+        _workContext = workContext;
+        _logger = logger;
+    }
+
+    /// <summary>
+    /// Session snapshot used by the Angular app to decide whether to show "Become a Rider"
+    /// or redirect directly to dashboard.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Session()
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { authenticated = false, error = "Customer login is required." });
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        var fullName = $"{customer.FirstName} {customer.LastName}".Trim();
+
+        return Ok(new
+        {
+            authenticated = true,
+            customerId = customer.Id,
+            name = string.IsNullOrWhiteSpace(fullName) ? customer.Username ?? customer.Email : fullName,
+            email = customer.Email,
+            isRider = rider != null,
+            riderId = rider?.Id
+        });
+    }
+
+    /// <summary>
+    /// Checks whether rider profile already exists for current customer.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Exists()
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { exists = false, error = "Customer login is required." });
+
+        var exists = await _riderService.RiderExistsForCustomerAsync(customer.Id);
+        return Ok(new { exists });
+    }
+
+    /// <summary>
+    /// Creates rider profile from existing customer account.
+    /// This endpoint powers the "Become a Rider" onboarding flow.
+    /// </summary>
+    [HttpPost]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> Onboard([FromBody] CreateRiderRequestDto dto)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { ok = false, error = "Customer login is required before onboarding." });
+
+        if (!ModelState.IsValid)
+            return BadRequest(new { ok = false, error = "Please provide valid rider details.", details = ModelState });
+
+        var existingRider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        if (existingRider != null)
+        {
+            return Ok(new
+            {
+                ok = true,
+                alreadyExists = true,
+                rider = MapRider(existingRider),
+                redirectUrl = "/rider/dashboard"
+            });
+        }
+
+        var rider = await _riderService.CreateRiderFromCustomerAsync(
+            customer,
+            dto.VehicleType,
+            dto.LicenseNumber,
+            dto.CurrentLocation);
+
+        await EnsureCustomerHasRiderRoleAsync(customer);
+
+        // Allow onboarding payload to override availability preference after profile creation.
+        if (dto.Availability.HasValue)
+            rider = await _riderService.UpdateRiderStatusByCustomerIdAsync(customer.Id, rider.IsOnline, dto.Availability.Value);
+
+        _logger.LogInformation("Customer {CustomerId} converted to rider {RiderId}.", customer.Id, rider.Id);
+
+        return Ok(new
+        {
+            ok = true,
+            alreadyExists = false,
+            rider = MapRider(rider),
+            redirectUrl = "/rider/dashboard"
+        });
+    }
+
+    /// <summary>
+    /// Gets rider profile for current customer.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Profile()
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { error = "Customer login is required." });
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        if (rider == null)
+            return NotFound(new { error = "Rider profile not found for current customer." });
+
+        return Ok(MapRider(rider));
+    }
+
+    /// <summary>
+    /// Gets rider by customer id. Restricted to self lookup or administrator accounts.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> GetByCustomerId(int customerId)
+    {
+        var currentCustomer = await GetAuthenticatedCustomerAsync();
+        if (currentCustomer == null)
+            return Unauthorized(new { error = "Customer login is required." });
+
+        var isAdmin = await _customerService.IsInCustomerRoleAsync(currentCustomer, NopCustomerDefaults.AdministratorsRoleName, true);
+        if (!isAdmin && currentCustomer.Id != customerId)
+            return Forbid();
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customerId);
+        if (rider == null)
+            return NotFound(new { error = $"No rider profile exists for customer {customerId}." });
+
+        return Ok(MapRider(rider));
+    }
+
+    /// <summary>
+    /// Updates rider online/offline status and availability.
+    /// </summary>
+    [HttpPatch]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> UpdateStatus([FromBody] UpdateRiderStatusRequestDto dto)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { ok = false, error = "Customer login is required." });
+
+        if (!ModelState.IsValid)
+            return BadRequest(new { ok = false, error = "Invalid status payload.", details = ModelState });
+
+        var rider = await _riderService.UpdateRiderStatusByCustomerIdAsync(customer.Id, dto.IsOnline, dto.Availability);
+
+        return Ok(new
+        {
+            ok = true,
+            rider = MapRider(rider)
+        });
+    }
+
+    /// <summary>
+    /// Returns dashboard-ready aggregate metrics and profile data.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> Dashboard()
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { error = "Customer login is required." });
+
+        try
+        {
+            var dashboard = await _riderService.GetDashboardDataByCustomerIdAsync(customer.Id);
+            return Ok(dashboard);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return NotFound(new { error = exception.Message });
+        }
+    }
+
+    private async Task<Customer> GetAuthenticatedCustomerAsync()
+    {
+        var customer = await _workContext.GetCurrentCustomerAsync();
+        if (customer == null)
+            return null;
+
+        if (customer.Deleted || !customer.Active || await _customerService.IsGuestAsync(customer))
+            return null;
+
+        return customer;
+    }
+
+    private async Task EnsureCustomerHasRiderRoleAsync(Customer customer)
+    {
+        var riderRole = await _customerService.GetCustomerRoleBySystemNameAsync(RiderRoleSystemName);
+        // Handle environments where role was manually created without system name.
+        if (riderRole == null)
+        {
+            var currentRoles = await _customerService.GetAllCustomerRolesAsync(showHidden: true);
+            riderRole = currentRoles.FirstOrDefault(role =>
+                RiderRoleSystemName.Equals(role.Name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (riderRole == null)
+        {
+            riderRole = new CustomerRole
+            {
+                Name = RiderRoleSystemName,
+                SystemName = RiderRoleSystemName,
+                Active = true,
+                IsSystemRole = false
+            };
+
+            await _customerService.InsertCustomerRoleAsync(riderRole);
+        }
+
+        var isMapped = await _customerService.IsInCustomerRoleAsync(customer, RiderRoleSystemName, true);
+        if (isMapped)
+            return;
+
+        await _customerService.AddCustomerRoleMappingAsync(new CustomerCustomerRoleMapping
+        {
+            CustomerId = customer.Id,
+            CustomerRoleId = riderRole.Id
+        });
+    }
+
+    private static object MapRider(Rider rider)
+    {
+        return new
+        {
+            rider.Id,
+            rider.CustomerId,
+            rider.Name,
+            rider.Email,
+            rider.Phone,
+            rider.RiderStatus,
+            availability = rider.Availability,
+            rider.VehicleType,
+            rider.LicenseNumber,
+            rider.CurrentLocation,
+            rider.IsApproved,
+            createdAtUtc = rider.CreatedAtUtc,
+            updatedAtUtc = rider.UpdatedAtUtc
+        };
+    }
+
+    /// <summary>
+    /// DTO used by rider onboarding endpoint.
+    /// </summary>
+    public class CreateRiderRequestDto
+    {
+        [Required]
+        [StringLength(100)]
+        public string VehicleType { get; set; }
+
+        [Required]
+        [StringLength(100)]
+        public string LicenseNumber { get; set; }
+
+        [StringLength(400)]
+        public string CurrentLocation { get; set; }
+
+        public bool? Availability { get; set; }
+    }
+
+    /// <summary>
+    /// DTO used to update rider online and availability flags.
+    /// </summary>
+    public class UpdateRiderStatusRequestDto
+    {
+        public bool IsOnline { get; set; }
+
+        public bool Availability { get; set; }
+    }
+}

@@ -8,6 +8,10 @@
       "Version": "1.0.0"
     },
     {
+      "SystemName": "Misc.WebApi.Frontend",
+      "Version": "5.00.3"
+    },
+    {
       "SystemName": "ExternalAuth.Google",
       "Version": "1.0.0"
     },

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Nop.Core.Domain.Customers;
 using Nop.Plugin.Misc.RiderManagement.Domains;
 using Nop.Plugin.Misc.RiderManagement.Models;
 using Nop.Plugin.Misc.RiderManagement.Models.Admin;
@@ -21,6 +22,8 @@ namespace Nop.Plugin.Misc.RiderManagement.Controllers;
 [AutoValidateAntiforgeryToken]
 public class RiderManagementController : BasePluginController
 {
+    private const string RiderRoleSystemName = "Rider";
+
     #region Fields
 
     private readonly ICustomerService _customerService;
@@ -68,6 +71,39 @@ public class RiderManagementController : BasePluginController
             new() { Value = ((int)RiderStatus.Active).ToString(),   Text = "Active" },
             new() { Value = ((int)RiderStatus.Inactive).ToString(), Text = "Inactive" }
         };
+    }
+
+    private async Task<CustomerRole> GetOrCreateRiderRoleAsync()
+    {
+        var riderRole = await _customerService.GetCustomerRoleBySystemNameAsync(RiderRoleSystemName);
+        if (riderRole != null)
+            return riderRole;
+
+        riderRole = new CustomerRole
+        {
+            Name = RiderRoleSystemName,
+            SystemName = RiderRoleSystemName,
+            Active = true,
+            IsSystemRole = false
+        };
+
+        await _customerService.InsertCustomerRoleAsync(riderRole);
+        return riderRole;
+    }
+
+    private async Task EnsureCustomerHasRiderRoleAsync(Customer customer)
+    {
+        var riderRole = await GetOrCreateRiderRoleAsync();
+        var isInRole = await _customerService.IsInCustomerRoleAsync(customer, riderRole.SystemName, true);
+
+        if (isInRole)
+            return;
+
+        await _customerService.AddCustomerRoleMappingAsync(new CustomerCustomerRoleMapping
+        {
+            CustomerId = customer.Id,
+            CustomerRoleId = riderRole.Id
+        });
     }
 
     #endregion
@@ -178,6 +214,7 @@ public class RiderManagementController : BasePluginController
             };
 
             await _riderService.InsertRiderAsync(rider);
+            await EnsureCustomerHasRiderRoleAsync(customer);
 
             _notificationService.SuccessNotification(
                 await _localizationService.GetResourceAsync("Plugins.Misc.RiderManagement.Rider.Added"));
@@ -246,6 +283,7 @@ public class RiderManagementController : BasePluginController
             rider.CustomerId = model.CustomerId;
 
             await _riderService.UpdateRiderAsync(rider);
+            await EnsureCustomerHasRiderRoleAsync(customer);
 
             _notificationService.SuccessNotification(
                 await _localizationService.GetResourceAsync("Plugins.Misc.RiderManagement.Rider.Updated"));
