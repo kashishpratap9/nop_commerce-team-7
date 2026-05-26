@@ -1,3 +1,4 @@
+using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.ViewComponents;
 using Moq;
 using Nop.Plugin.Widgets.BannerManagement.Components;
@@ -13,11 +14,9 @@ namespace Nop.Tests.Nop.Plugins.Tests.BannerManagement;
 public class BannerViewComponentTests
 {
     [Test]
-    public async Task InvokeAsync_ShouldReturnContentWhenNoBannersAreAvailableForZone()
+    public async Task InvokeAsync_ShouldReturnContentWhenZoneIsNotMapped()
     {
         var service = new Mock<IBannerService>();
-        service.Setup(x => x.GetActiveBannersByPageAsync(BannerPageName.Cart)).ReturnsAsync(new List<Banner>());
-
         var component = new BannerViewComponent(service.Object, Mock.Of<IPictureService>());
 
         var result = await component.InvokeAsync(PublicWidgetZones.OrderSummaryContentBefore, null);
@@ -26,17 +25,17 @@ public class BannerViewComponentTests
     }
 
     [Test]
-    public async Task InvokeAsync_ShouldReturnViewForMappedPageZone()
+    public async Task InvokeAsync_ShouldReturnViewForHomepageTopZone()
     {
         var service = new Mock<IBannerService>();
-        service.Setup(x => x.GetActiveBannersByPageAsync(BannerPageName.Home)).ReturnsAsync(new List<Banner>
+        service.Setup(x => x.GetActiveBannersForHomePageAsync()).ReturnsAsync(new List<Banner>
         {
             new() { Id = 1, Title = "Home", PictureId = 10, ButtonText = "Shop", RedirectUrl = "perfumes", DisplayOrder = 1 }
         });
         service.Setup(x => x.ResolveRedirectUrl(It.IsAny<Banner>())).Returns("/perfumes");
 
         var pictures = new Mock<IPictureService>();
-        pictures.Setup(x => x.GetPictureUrlAsync(10, 1600, false, null, null)).ReturnsAsync("/img.webp");
+        pictures.Setup(x => x.GetPictureUrlAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<global::Nop.Core.Domain.Media.PictureType>())).ReturnsAsync("/img.webp");
 
         var component = new BannerViewComponent(service.Object, pictures.Object);
 

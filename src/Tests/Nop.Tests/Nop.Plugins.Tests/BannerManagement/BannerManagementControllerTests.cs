@@ -1,9 +1,11 @@
+using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Nop.Plugin.Widgets.BannerManagement.Controllers;
 using Nop.Plugin.Widgets.BannerManagement.Domain;
 using Nop.Plugin.Widgets.BannerManagement.Models;
 using Nop.Plugin.Widgets.BannerManagement.Services;
+using Nop.Services.Catalog;
 using Nop.Services.Localization;
 using Nop.Services.Media;
 using Nop.Services.Messages;
@@ -18,13 +20,10 @@ public class BannerManagementControllerTests
     public async Task Create_ShouldInsertBannerAndRedirectToList()
     {
         var service = new Mock<IBannerService>();
-        var localization = new Mock<ILocalizationService>();
-        localization.Setup(x => x.GetResourceAsync(It.IsAny<string>(), null, false, string.Empty, null))
-            .ReturnsAsync(string.Empty);
-
         var controller = new BannerManagementController(
             service.Object,
-            localization.Object,
+            Mock.Of<ICategoryService>(),
+            Mock.Of<ILocalizationService>(),
             Mock.Of<INotificationService>(),
             Mock.Of<IPictureService>());
 
@@ -35,12 +34,8 @@ public class BannerManagementControllerTests
             PictureId = 5,
             ButtonText = "Shop now",
             RedirectUrl = "perfumes",
-            LinkType = BannerLinkType.Category,
-            PageName = BannerPageName.Home,
             DisplayOrder = 1,
-            IsActive = true,
-            StartDateUtc = DateTime.UtcNow,
-            EndDateUtc = DateTime.UtcNow.AddDays(7)
+            IsActive = true
         };
 
         var result = await controller.Create(model);
@@ -50,11 +45,7 @@ public class BannerManagementControllerTests
             && banner.Description == model.Description
             && banner.PictureId == model.PictureId
             && banner.ButtonText == model.ButtonText
-            && banner.RedirectUrl == model.RedirectUrl
-            && banner.LinkType == model.LinkType
-            && banner.PageName == model.PageName
-            && banner.StartDateUtc == model.StartDateUtc
-            && banner.EndDateUtc == model.EndDateUtc)), Times.Once);
+            && banner.RedirectUrl == model.RedirectUrl)), Times.Once);
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(BannerManagementController.List));
     }
@@ -66,13 +57,10 @@ public class BannerManagementControllerTests
         var service = new Mock<IBannerService>();
         service.Setup(x => x.GetBannerByIdAsync(3)).ReturnsAsync(banner);
 
-        var localization = new Mock<ILocalizationService>();
-        localization.Setup(x => x.GetResourceAsync(It.IsAny<string>(), null, false, string.Empty, null))
-            .ReturnsAsync(string.Empty);
-
         var controller = new BannerManagementController(
             service.Object,
-            localization.Object,
+            Mock.Of<ICategoryService>(),
+            Mock.Of<ILocalizationService>(),
             Mock.Of<INotificationService>(),
             Mock.Of<IPictureService>());
 
@@ -84,12 +72,8 @@ public class BannerManagementControllerTests
             PictureId = 7,
             ButtonText = "Explore",
             RedirectUrl = "updated-url",
-            LinkType = BannerLinkType.CustomUrl,
-            PageName = BannerPageName.Cart,
             DisplayOrder = 4,
-            IsActive = true,
-            StartDateUtc = DateTime.UtcNow,
-            EndDateUtc = DateTime.UtcNow.AddDays(1)
+            IsActive = true
         };
 
         var result = await controller.Edit(model);
@@ -97,7 +81,6 @@ public class BannerManagementControllerTests
         service.Verify(x => x.UpdateBannerAsync(It.Is<Banner>(updated =>
             updated.Id == model.Id
             && updated.Title == model.Title
-            && updated.PageName == model.PageName
             && updated.DisplayOrder == model.DisplayOrder)), Times.Once);
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(BannerManagementController.List));

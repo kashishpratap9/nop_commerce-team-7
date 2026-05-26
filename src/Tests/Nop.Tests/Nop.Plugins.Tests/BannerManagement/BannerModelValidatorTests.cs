@@ -31,7 +31,7 @@ public class BannerModelValidatorTests : BaseNopTest
     }
 
     [Test]
-    public void ShouldRejectInvalidDateRange()
+    public void ShouldPassValidationForValidModel()
     {
         var model = new BannerModel
         {
@@ -39,10 +39,9 @@ public class BannerModelValidatorTests : BaseNopTest
             PictureId = 1,
             ButtonText = "Shop",
             RedirectUrl = "perfumes",
-            StartDateUtc = DateTime.UtcNow.AddDays(2),
-            EndDateUtc = DateTime.UtcNow.AddDays(1)
+            DisplayOrder = 0
         };
 
-        _validator.TestValidate(model).ShouldHaveValidationErrorFor(x => x.EndDateUtc);
+        _validator.TestValidate(model).ShouldNotHaveAnyValidationErrors();
     }
 }

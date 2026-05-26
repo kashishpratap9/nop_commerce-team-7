@@ -1,3 +1,4 @@
+using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Nop.Data;
@@ -15,7 +16,7 @@ public class BannerServiceTests
     {
         var repository = new Mock<IRepository<Banner>>();
         repository.Setup(x => x.GetAllAsync(It.IsAny<Func<IQueryable<Banner>, IQueryable<Banner>>>(), null, true))
-            .ReturnsAsync((Func<IQueryable<Banner>, IQueryable<Banner>> func, Func<Nop.Core.Caching.ICacheKeyService, Nop.Core.Caching.CacheKey> _, bool __) =>
+            .ReturnsAsync((Func<IQueryable<Banner>, IQueryable<Banner>> func, Func<global::Nop.Core.Caching.ICacheKeyService, global::Nop.Core.Caching.CacheKey> _, bool __) =>
             {
                 var query = banners.AsQueryable();
                 return (func == null ? query : func(query)).ToList();
@@ -25,36 +26,30 @@ public class BannerServiceTests
     }
 
     [Test]
-    public async Task GetActiveBannersByPageAsync_ShouldFilterByPageStatusAndDateWindow()
+    public async Task GetActiveBannersForHomePageAsync_ShouldReturnOnlyActiveHomePageBanners()
     {
         var now = DateTime.UtcNow;
         var service = CreateService(new List<Banner>
         {
-            new() { Id = 1, Title = "Shown", PageName = BannerPageName.Home, IsActive = true, DisplayOrder = 2, UpdatedOnUtc = now },
-            new() { Id = 2, Title = "Wrong page", PageName = BannerPageName.Product, IsActive = true, DisplayOrder = 1, UpdatedOnUtc = now },
-            new() { Id = 3, Title = "Inactive", PageName = BannerPageName.Home, IsActive = false, DisplayOrder = 1, UpdatedOnUtc = now },
-            new() { Id = 4, Title = "Future", PageName = BannerPageName.Home, IsActive = true, StartDateUtc = now.AddHours(1), DisplayOrder = 1, UpdatedOnUtc = now },
-            new() { Id = 5, Title = "Expired", PageName = BannerPageName.Home, IsActive = true, EndDateUtc = now.AddHours(-1), DisplayOrder = 1, UpdatedOnUtc = now },
-            new() { Id = 6, Title = "First", PageName = BannerPageName.Home, IsActive = true, DisplayOrder = 1, UpdatedOnUtc = now.AddMinutes(1) }
+            new() { Id = 1, Title = "Home Active", ShowOnHomePage = true, IsActive = true, DisplayOrder = 2, UpdatedOnUtc = now },
+            new() { Id = 2, Title = "Home Inactive", ShowOnHomePage = true, IsActive = false, DisplayOrder = 1, UpdatedOnUtc = now },
+            new() { Id = 3, Title = "Not Home", ShowOnHomePage = false, IsActive = true, DisplayOrder = 1, UpdatedOnUtc = now },
+            new() { Id = 4, Title = "Home First", ShowOnHomePage = true, IsActive = true, DisplayOrder = 1, UpdatedOnUtc = now.AddMinutes(1) }
         });
 
-        var result = await service.GetActiveBannersByPageAsync(BannerPageName.Home);
+        var result = await service.GetActiveBannersForHomePageAsync();
 
-        result.Select(x => x.Id).Should().BeEquivalentTo(new[] { 6, 1 }, options => options.WithStrictOrdering());
+        result.Select(x => x.Id).Should().BeEquivalentTo(new[] { 4, 1 }, options => options.WithStrictOrdering());
     }
 
     [Test]
-    public void IsBannerCurrentlyPublished_ShouldRespectDateBoundaries()
+    public void IsBannerCurrentlyPublished_ShouldReturnTrueForActiveBanner()
     {
         var service = CreateService(new List<Banner>());
-        var now = DateTime.UtcNow;
 
-        service.IsBannerCurrentlyPublished(new Banner { IsActive = true, StartDateUtc = now.AddMinutes(-1), EndDateUtc = now.AddMinutes(1) }, now)
-            .Should().BeTrue();
-        service.IsBannerCurrentlyPublished(new Banner { IsActive = true, StartDateUtc = now.AddMinutes(1) }, now)
-            .Should().BeFalse();
-        service.IsBannerCurrentlyPublished(new Banner { IsActive = true, EndDateUtc = now.AddMinutes(-1) }, now)
-            .Should().BeFalse();
+        service.IsBannerCurrentlyPublished(new Banner { IsActive = true }).Should().BeTrue();
+        service.IsBannerCurrentlyPublished(new Banner { IsActive = false }).Should().BeFalse();
+        service.IsBannerCurrentlyPublished(null).Should().BeFalse();
     }
 
     [TestCase("https://example.com/promo", "https://example.com/promo")]
