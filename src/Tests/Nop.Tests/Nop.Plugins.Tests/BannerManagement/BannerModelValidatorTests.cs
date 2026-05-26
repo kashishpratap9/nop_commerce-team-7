@@ -3,6 +3,7 @@ using Nop.Plugin.Widgets.BannerManagement.Models;
 using Nop.Plugin.Widgets.BannerManagement.Validators;
 using Nop.Services.Localization;
 using Nop.Tests;
+using NUnit.Framework;
 
 namespace Nop.Tests.Nop.Plugins.Tests.BannerManagement;
 

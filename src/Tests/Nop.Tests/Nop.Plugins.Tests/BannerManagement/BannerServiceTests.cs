@@ -4,6 +4,7 @@ using Nop.Data;
 using Nop.Plugin.Widgets.BannerManagement.Domain;
 using Nop.Plugin.Widgets.BannerManagement.Services;
 using Nop.Services.Media;
+using NUnit.Framework;
 
 namespace Nop.Tests.Nop.Plugins.Tests.BannerManagement;
 

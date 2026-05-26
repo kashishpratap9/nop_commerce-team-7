@@ -7,6 +7,7 @@ using Nop.Plugin.Widgets.BannerManagement.Services;
 using Nop.Services.Localization;
 using Nop.Services.Media;
 using Nop.Services.Messages;
+using NUnit.Framework;
 
 namespace Nop.Tests.Nop.Plugins.Tests.BannerManagement;
 
