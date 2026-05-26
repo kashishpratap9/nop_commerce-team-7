@@ -40,7 +40,7 @@ public class BannerService : IBannerService
         var banners = await _bannerRepository.GetAllAsync(query => query.Where(banner => banner.IsActive));
 
         return banners
-            .Where(banner => banner.ShowOnHomePage)
+            .Where(banner => banner.PageName == BannerPageName.Home || banner.ShowOnHomePage)
             .Where(banner => IsBannerCurrentlyPublished(banner))
             .OrderBy(banner => banner.DisplayOrder)
             .ThenByDescending(banner => banner.UpdatedOnUtc)
@@ -53,7 +53,35 @@ public class BannerService : IBannerService
         var banners = await _bannerRepository.GetAllAsync(query => query.Where(banner => banner.IsActive));
 
         return banners
+            .Where(banner => banner.PageName == BannerPageName.Category)
             .Where(banner => banner.CategoryId.HasValue && banner.CategoryId.Value == categoryId)
+            .Where(banner => IsBannerCurrentlyPublished(banner))
+            .OrderBy(banner => banner.DisplayOrder)
+            .ThenByDescending(banner => banner.UpdatedOnUtc)
+            .ThenBy(banner => banner.Id)
+            .ToList();
+    }
+
+    public async Task<IList<Banner>> GetActiveBannersForProductAsync(int productId)
+    {
+        var banners = await _bannerRepository.GetAllAsync(query => query.Where(banner => banner.IsActive));
+
+        return banners
+            .Where(banner => banner.PageName == BannerPageName.Product)
+            .Where(banner => banner.ProductId.HasValue && banner.ProductId.Value == productId)
+            .Where(banner => IsBannerCurrentlyPublished(banner))
+            .OrderBy(banner => banner.DisplayOrder)
+            .ThenByDescending(banner => banner.UpdatedOnUtc)
+            .ThenBy(banner => banner.Id)
+            .ToList();
+    }
+
+    public async Task<IList<Banner>> GetActiveBannersForCartPageAsync()
+    {
+        var banners = await _bannerRepository.GetAllAsync(query => query.Where(banner => banner.IsActive));
+
+        return banners
+            .Where(banner => banner.PageName == BannerPageName.Cart)
             .Where(banner => IsBannerCurrentlyPublished(banner))
             .OrderBy(banner => banner.DisplayOrder)
             .ThenByDescending(banner => banner.UpdatedOnUtc)

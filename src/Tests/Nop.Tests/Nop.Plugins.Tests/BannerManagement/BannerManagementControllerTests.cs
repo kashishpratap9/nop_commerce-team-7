@@ -9,6 +9,7 @@ using Nop.Services.Catalog;
 using Nop.Services.Localization;
 using Nop.Services.Media;
 using Nop.Services.Messages;
+using Nop.Services.Seo;
 using NUnit.Framework;
 
 namespace Nop.Tests.Nop.Plugins.Tests.BannerManagement;
@@ -20,12 +21,15 @@ public class BannerManagementControllerTests
     public async Task Create_ShouldInsertBannerAndRedirectToList()
     {
         var service = new Mock<IBannerService>();
+        service.Setup(x => x.ResolveRedirectUrl(It.IsAny<Banner>())).Returns("/perfumes");
         var controller = new BannerManagementController(
             service.Object,
             Mock.Of<ICategoryService>(),
             Mock.Of<ILocalizationService>(),
             Mock.Of<INotificationService>(),
-            Mock.Of<IPictureService>());
+            Mock.Of<IPictureService>(),
+            Mock.Of<IProductService>(),
+            Mock.Of<IUrlRecordService>());
 
         var model = new BannerModel
         {
@@ -45,7 +49,7 @@ public class BannerManagementControllerTests
             && banner.Description == model.Description
             && banner.PictureId == model.PictureId
             && banner.ButtonText == model.ButtonText
-            && banner.RedirectUrl == model.RedirectUrl)), Times.Once);
+            && banner.RedirectUrl == "/perfumes")), Times.Once);
         result.Should().BeOfType<RedirectToActionResult>()
             .Which.ActionName.Should().Be(nameof(BannerManagementController.List));
     }
@@ -62,7 +66,9 @@ public class BannerManagementControllerTests
             Mock.Of<ICategoryService>(),
             Mock.Of<ILocalizationService>(),
             Mock.Of<INotificationService>(),
-            Mock.Of<IPictureService>());
+            Mock.Of<IPictureService>(),
+            Mock.Of<IProductService>(),
+            Mock.Of<IUrlRecordService>());
 
         var model = new BannerModel
         {

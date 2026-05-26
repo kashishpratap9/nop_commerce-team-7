@@ -1,4 +1,5 @@
 using FluentValidation;
+using Nop.Plugin.Widgets.BannerManagement.Domain;
 using Nop.Plugin.Widgets.BannerManagement.Models;
 using Nop.Services.Localization;
 using Nop.Web.Framework.Validators;
@@ -23,7 +24,20 @@ public class BannerModelValidator : BaseNopValidator<BannerModel>
 
         RuleFor(model => model.RedirectUrl)
             .NotEmpty()
-            .WithMessageAwait(localizationService.GetResourceAsync("Plugins.Widgets.BannerManagement.Fields.RedirectUrl.Required"));
+            .WithMessageAwait(localizationService.GetResourceAsync("Plugins.Widgets.BannerManagement.Fields.RedirectUrl.Required"))
+            .When(model => model.LinkType == BannerLinkType.CustomUrl);
+
+        RuleFor(model => model.LinkEntityId)
+            .GreaterThan(0)
+            .When(model => model.LinkType == BannerLinkType.Product || model.LinkType == BannerLinkType.Category);
+
+        RuleFor(model => model.CategoryId)
+            .GreaterThan(0)
+            .When(model => model.PageName == BannerPageName.Category);
+
+        RuleFor(model => model.ProductId)
+            .GreaterThan(0)
+            .When(model => model.PageName == BannerPageName.Product);
 
         RuleFor(model => model.DisplayOrder)
             .GreaterThanOrEqualTo(0)

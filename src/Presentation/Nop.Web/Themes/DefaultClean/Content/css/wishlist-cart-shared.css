@@ -26,7 +26,7 @@
   height: 100%;
   flex-shrink: 0;
   background-color: var(--accent-blue-color);
-  color: #fff;
+  color: var(--surface-bg);
   font-size: 18px;
   line-height: 1;
   border: none;
@@ -46,7 +46,7 @@
   text-align: center;
   font-size: 15px;
   font-weight: bold;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .item-box .add-to-wishlist-button:disabled,
@@ -65,8 +65,8 @@
 .variant-overview .product-quantity .quantity {
   width: 24px;
   height: 43px;
-  border: 1px solid #ddd;
-  background-color: #f9f9f9;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-alt-bg);
   cursor: pointer;
   position: relative;
 }
@@ -122,7 +122,7 @@
   height: 100%;
   border: none;
   background-color: var(--accent-blue-color);
-  color: #fff;
+  color: var(--surface-bg);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;

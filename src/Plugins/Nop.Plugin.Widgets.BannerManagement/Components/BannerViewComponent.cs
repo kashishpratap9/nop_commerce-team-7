@@ -34,6 +34,15 @@ public class BannerViewComponent : NopViewComponent
         {
             banners = await _bannerService.GetActiveBannersForCategoryAsync(categoryModel.Id);
         }
+        else if (widgetZone.Equals(PublicWidgetZones.ProductDetailsTop, StringComparison.OrdinalIgnoreCase)
+                 && additionalData is ProductDetailsModel productModel)
+        {
+            banners = await _bannerService.GetActiveBannersForProductAsync(productModel.Id);
+        }
+        else if (widgetZone.Equals(PublicWidgetZones.OrderSummaryContentBefore, StringComparison.OrdinalIgnoreCase))
+        {
+            banners = await _bannerService.GetActiveBannersForCartPageAsync();
+        }
         else
         {
             return Content(string.Empty);

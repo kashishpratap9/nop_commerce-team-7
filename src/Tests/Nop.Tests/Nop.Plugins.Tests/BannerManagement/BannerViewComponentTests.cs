@@ -17,6 +17,7 @@ public class BannerViewComponentTests
     public async Task InvokeAsync_ShouldReturnContentWhenZoneIsNotMapped()
     {
         var service = new Mock<IBannerService>();
+        service.Setup(x => x.GetActiveBannersForCartPageAsync()).ReturnsAsync(new List<Banner>());
         var component = new BannerViewComponent(service.Object, Mock.Of<IPictureService>());
 
         var result = await component.InvokeAsync(PublicWidgetZones.OrderSummaryContentBefore, null);

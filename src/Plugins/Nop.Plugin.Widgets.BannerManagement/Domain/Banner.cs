@@ -14,13 +14,21 @@ public class Banner : BaseEntity
 
     public string RedirectUrl { get; set; }
 
+    public BannerLinkType LinkType { get; set; }
+
+    public int? LinkEntityId { get; set; }
+
     public int DisplayOrder { get; set; }
 
     public bool IsActive { get; set; }
 
+    public BannerPageName PageName { get; set; }
+
     public bool ShowOnHomePage { get; set; }
 
     public int? CategoryId { get; set; }
+
+    public int? ProductId { get; set; }
 
     public DateTime CreatedOnUtc { get; set; }
 

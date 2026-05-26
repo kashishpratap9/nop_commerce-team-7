@@ -31,10 +31,10 @@ public class BannerServiceTests
         var now = DateTime.UtcNow;
         var service = CreateService(new List<Banner>
         {
-            new() { Id = 1, Title = "Home Active", ShowOnHomePage = true, IsActive = true, DisplayOrder = 2, UpdatedOnUtc = now },
-            new() { Id = 2, Title = "Home Inactive", ShowOnHomePage = true, IsActive = false, DisplayOrder = 1, UpdatedOnUtc = now },
-            new() { Id = 3, Title = "Not Home", ShowOnHomePage = false, IsActive = true, DisplayOrder = 1, UpdatedOnUtc = now },
-            new() { Id = 4, Title = "Home First", ShowOnHomePage = true, IsActive = true, DisplayOrder = 1, UpdatedOnUtc = now.AddMinutes(1) }
+            new() { Id = 1, Title = "Home Active", PageName = BannerPageName.Home, ShowOnHomePage = true, IsActive = true, DisplayOrder = 2, UpdatedOnUtc = now },
+            new() { Id = 2, Title = "Home Inactive", PageName = BannerPageName.Home, ShowOnHomePage = true, IsActive = false, DisplayOrder = 1, UpdatedOnUtc = now },
+            new() { Id = 3, Title = "Not Home", PageName = BannerPageName.Category, ShowOnHomePage = false, IsActive = true, DisplayOrder = 1, UpdatedOnUtc = now },
+            new() { Id = 4, Title = "Home First", PageName = BannerPageName.Home, ShowOnHomePage = true, IsActive = true, DisplayOrder = 1, UpdatedOnUtc = now.AddMinutes(1) }
         });
 
         var result = await service.GetActiveBannersForHomePageAsync();
@@ -50,6 +50,24 @@ public class BannerServiceTests
         service.IsBannerCurrentlyPublished(new Banner { IsActive = true }).Should().BeTrue();
         service.IsBannerCurrentlyPublished(new Banner { IsActive = false }).Should().BeFalse();
         service.IsBannerCurrentlyPublished(null).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task ShouldReturnBannersForProductAndCartPages()
+    {
+        var now = DateTime.UtcNow;
+        var service = CreateService(new List<Banner>
+        {
+            new() { Id = 11, IsActive = true, PageName = BannerPageName.Product, ProductId = 7, DisplayOrder = 1, UpdatedOnUtc = now },
+            new() { Id = 12, IsActive = true, PageName = BannerPageName.Product, ProductId = 8, DisplayOrder = 1, UpdatedOnUtc = now },
+            new() { Id = 13, IsActive = true, PageName = BannerPageName.Cart, DisplayOrder = 1, UpdatedOnUtc = now }
+        });
+
+        var productResult = await service.GetActiveBannersForProductAsync(7);
+        var cartResult = await service.GetActiveBannersForCartPageAsync();
+
+        productResult.Select(x => x.Id).Should().BeEquivalentTo(new[] { 11 }, options => options.WithStrictOrdering());
+        cartResult.Select(x => x.Id).Should().BeEquivalentTo(new[] { 13 }, options => options.WithStrictOrdering());
     }
 
     [TestCase("https://example.com/promo", "https://example.com/promo")]

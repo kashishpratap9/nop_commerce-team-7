@@ -13,6 +13,10 @@ public interface IBannerService
 
     Task<IList<Banner>> GetActiveBannersForCategoryAsync(int categoryId);
 
+    Task<IList<Banner>> GetActiveBannersForProductAsync(int productId);
+
+    Task<IList<Banner>> GetActiveBannersForCartPageAsync();
+
     Task<IList<Banner>> GetAllBannersForCleanupAsync();
 
     Task InsertBannerAsync(Banner banner);
