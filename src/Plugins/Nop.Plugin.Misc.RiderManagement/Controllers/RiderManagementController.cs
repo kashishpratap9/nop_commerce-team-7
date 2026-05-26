@@ -23,6 +23,9 @@ namespace Nop.Plugin.Misc.RiderManagement.Controllers;
 public class RiderManagementController : BasePluginController
 {
     private const string RiderRoleSystemName = "Rider";
+    private const string ConfigureViewPath = "~/Plugins/Misc.RiderManagement/Views/Configure.cshtml";
+    private const string RiderListViewPath = "~/Plugins/Misc.RiderManagement/Views/Admin/RiderList.cshtml";
+    private const string CreateOrEditRiderViewPath = "~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml";
 
     #region Fields
 
@@ -54,7 +57,7 @@ public class RiderManagementController : BasePluginController
 
     #region Utilities
 
-    private List<SelectListItem> GetStatusSelectList()
+    private static List<SelectListItem> GetStatusSelectList()
     {
         return new List<SelectListItem>
         {
@@ -64,7 +67,7 @@ public class RiderManagementController : BasePluginController
         };
     }
 
-    private List<SelectListItem> GetStatusSelectListForEdit()
+    private static List<SelectListItem> GetStatusSelectListForEdit()
     {
         return new List<SelectListItem>
         {
@@ -123,7 +126,7 @@ public class RiderManagementController : BasePluginController
             ModuleStatus = status
         };
 
-        return View("~/Plugins/Misc.RiderManagement/Views/Configure.cshtml", model);
+        return View(ConfigureViewPath, model);
     }
 
     // GET: Admin/RiderManagement/List
@@ -138,7 +141,7 @@ public class RiderManagementController : BasePluginController
         };
         searchModel.SetGridPageSize();
 
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/RiderList.cshtml", searchModel);
+        return View(RiderListViewPath, searchModel);
     }
 
     // POST: Admin/RiderManagement/RiderList (Ajax grid data)
@@ -182,7 +185,7 @@ public class RiderManagementController : BasePluginController
             AvailableStatuses = GetStatusSelectListForEdit()
         };
 
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+        return View(CreateOrEditRiderViewPath, model);
     }
 
     // POST: Admin/RiderManagement/Create
@@ -200,7 +203,7 @@ public class RiderManagementController : BasePluginController
             {
                 ModelState.AddModelError(nameof(model.CustomerId), "Customer with this ID does not exist.");
                 model.AvailableStatuses = GetStatusSelectListForEdit();
-                return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+                return View(CreateOrEditRiderViewPath, model);
             }
 
             var rider = new Rider
@@ -225,7 +228,7 @@ public class RiderManagementController : BasePluginController
         }
 
         model.AvailableStatuses = GetStatusSelectListForEdit();
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+        return View(CreateOrEditRiderViewPath, model);
     }
 
     // GET: Admin/RiderManagement/Edit/{id}
@@ -250,7 +253,7 @@ public class RiderManagementController : BasePluginController
             AvailableStatuses = GetStatusSelectListForEdit()
         };
 
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+        return View(CreateOrEditRiderViewPath, model);
     }
 
     // POST: Admin/RiderManagement/Edit/{id}
@@ -272,7 +275,7 @@ public class RiderManagementController : BasePluginController
             {
                 ModelState.AddModelError(nameof(model.CustomerId), "Customer with this ID does not exist.");
                 model.AvailableStatuses = GetStatusSelectListForEdit();
-                return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+                return View(CreateOrEditRiderViewPath, model);
             }
 
             rider.Name = model.Name;
@@ -294,7 +297,7 @@ public class RiderManagementController : BasePluginController
         }
 
         model.AvailableStatuses = GetStatusSelectListForEdit();
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+        return View(CreateOrEditRiderViewPath, model);
     }
 
     // POST: Admin/RiderManagement/Delete/{id}

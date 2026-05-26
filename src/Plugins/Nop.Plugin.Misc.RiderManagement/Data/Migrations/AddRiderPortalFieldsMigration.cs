@@ -10,81 +10,91 @@ namespace Nop.Plugin.Misc.RiderManagement.Data.Migrations;
 [NopMigration("2026/05/25 00:00:00:0000003", "Nop.Plugin.Misc.RiderManagement - add rider portal fields", MigrationProcessType.NoMatter)]
 public class AddRiderPortalFieldsMigration : Migration
 {
+    private const string RiderTable = "RiderManagement_Rider";
+    private const string RiderStatusColumn = "RiderStatus";
+    private const string AvailabilityColumn = "Availability";
+    private const string VehicleTypeColumn = "VehicleType";
+    private const string LicenseNumberColumn = "LicenseNumber";
+    private const string CurrentLocationColumn = "CurrentLocation";
+    private const string IsApprovedColumn = "IsApproved";
+    private const string CreatedAtUtcColumn = "CreatedAtUtc";
+    private const string UpdatedAtUtcColumn = "UpdatedAtUtc";
+
     public override void Up()
     {
-        if (!Schema.Table("RiderManagement_Rider").Column("RiderStatus").Exists())
+        if (!Schema.Table(RiderTable).Column(RiderStatusColumn).Exists())
         {
-            Alter.Table("RiderManagement_Rider")
-                .AddColumn("RiderStatus").AsString(50).NotNullable().WithDefaultValue("Offline");
+            Alter.Table(RiderTable)
+                .AddColumn(RiderStatusColumn).AsString(50).NotNullable().WithDefaultValue("Offline");
         }
 
-        if (!Schema.Table("RiderManagement_Rider").Column("Availability").Exists())
+        if (!Schema.Table(RiderTable).Column(AvailabilityColumn).Exists())
         {
-            Alter.Table("RiderManagement_Rider")
-                .AddColumn("Availability").AsBoolean().NotNullable().WithDefaultValue(true);
+            Alter.Table(RiderTable)
+                .AddColumn(AvailabilityColumn).AsBoolean().NotNullable().WithDefaultValue(true);
         }
 
-        if (!Schema.Table("RiderManagement_Rider").Column("VehicleType").Exists())
+        if (!Schema.Table(RiderTable).Column(VehicleTypeColumn).Exists())
         {
-            Alter.Table("RiderManagement_Rider")
-                .AddColumn("VehicleType").AsString(100).Nullable();
+            Alter.Table(RiderTable)
+                .AddColumn(VehicleTypeColumn).AsString(100).Nullable();
         }
 
-        if (!Schema.Table("RiderManagement_Rider").Column("LicenseNumber").Exists())
+        if (!Schema.Table(RiderTable).Column(LicenseNumberColumn).Exists())
         {
-            Alter.Table("RiderManagement_Rider")
-                .AddColumn("LicenseNumber").AsString(100).Nullable();
+            Alter.Table(RiderTable)
+                .AddColumn(LicenseNumberColumn).AsString(100).Nullable();
         }
 
-        if (!Schema.Table("RiderManagement_Rider").Column("CurrentLocation").Exists())
+        if (!Schema.Table(RiderTable).Column(CurrentLocationColumn).Exists())
         {
-            Alter.Table("RiderManagement_Rider")
-                .AddColumn("CurrentLocation").AsString(400).Nullable();
+            Alter.Table(RiderTable)
+                .AddColumn(CurrentLocationColumn).AsString(400).Nullable();
         }
 
-        if (!Schema.Table("RiderManagement_Rider").Column("IsApproved").Exists())
+        if (!Schema.Table(RiderTable).Column(IsApprovedColumn).Exists())
         {
-            Alter.Table("RiderManagement_Rider")
-                .AddColumn("IsApproved").AsBoolean().NotNullable().WithDefaultValue(false);
+            Alter.Table(RiderTable)
+                .AddColumn(IsApprovedColumn).AsBoolean().NotNullable().WithDefaultValue(false);
         }
 
-        if (!Schema.Table("RiderManagement_Rider").Column("CreatedAtUtc").Exists())
+        if (!Schema.Table(RiderTable).Column(CreatedAtUtcColumn).Exists())
         {
-            Alter.Table("RiderManagement_Rider")
-                .AddColumn("CreatedAtUtc").AsDateTime2().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime);
+            Alter.Table(RiderTable)
+                .AddColumn(CreatedAtUtcColumn).AsDateTime2().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime);
         }
 
-        if (!Schema.Table("RiderManagement_Rider").Column("UpdatedAtUtc").Exists())
+        if (!Schema.Table(RiderTable).Column(UpdatedAtUtcColumn).Exists())
         {
-            Alter.Table("RiderManagement_Rider")
-                .AddColumn("UpdatedAtUtc").AsDateTime2().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime);
+            Alter.Table(RiderTable)
+                .AddColumn(UpdatedAtUtcColumn).AsDateTime2().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime);
         }
     }
 
     public override void Down()
     {
-        if (Schema.Table("RiderManagement_Rider").Column("UpdatedAtUtc").Exists())
-            Delete.Column("UpdatedAtUtc").FromTable("RiderManagement_Rider");
+        if (Schema.Table(RiderTable).Column(UpdatedAtUtcColumn).Exists())
+            Delete.Column(UpdatedAtUtcColumn).FromTable(RiderTable);
 
-        if (Schema.Table("RiderManagement_Rider").Column("CreatedAtUtc").Exists())
-            Delete.Column("CreatedAtUtc").FromTable("RiderManagement_Rider");
+        if (Schema.Table(RiderTable).Column(CreatedAtUtcColumn).Exists())
+            Delete.Column(CreatedAtUtcColumn).FromTable(RiderTable);
 
-        if (Schema.Table("RiderManagement_Rider").Column("IsApproved").Exists())
-            Delete.Column("IsApproved").FromTable("RiderManagement_Rider");
+        if (Schema.Table(RiderTable).Column(IsApprovedColumn).Exists())
+            Delete.Column(IsApprovedColumn).FromTable(RiderTable);
 
-        if (Schema.Table("RiderManagement_Rider").Column("CurrentLocation").Exists())
-            Delete.Column("CurrentLocation").FromTable("RiderManagement_Rider");
+        if (Schema.Table(RiderTable).Column(CurrentLocationColumn).Exists())
+            Delete.Column(CurrentLocationColumn).FromTable(RiderTable);
 
-        if (Schema.Table("RiderManagement_Rider").Column("LicenseNumber").Exists())
-            Delete.Column("LicenseNumber").FromTable("RiderManagement_Rider");
+        if (Schema.Table(RiderTable).Column(LicenseNumberColumn).Exists())
+            Delete.Column(LicenseNumberColumn).FromTable(RiderTable);
 
-        if (Schema.Table("RiderManagement_Rider").Column("VehicleType").Exists())
-            Delete.Column("VehicleType").FromTable("RiderManagement_Rider");
+        if (Schema.Table(RiderTable).Column(VehicleTypeColumn).Exists())
+            Delete.Column(VehicleTypeColumn).FromTable(RiderTable);
 
-        if (Schema.Table("RiderManagement_Rider").Column("Availability").Exists())
-            Delete.Column("Availability").FromTable("RiderManagement_Rider");
+        if (Schema.Table(RiderTable).Column(AvailabilityColumn).Exists())
+            Delete.Column(AvailabilityColumn).FromTable(RiderTable);
 
-        if (Schema.Table("RiderManagement_Rider").Column("RiderStatus").Exists())
-            Delete.Column("RiderStatus").FromTable("RiderManagement_Rider");
+        if (Schema.Table(RiderTable).Column(RiderStatusColumn).Exists())
+            Delete.Column(RiderStatusColumn).FromTable(RiderTable);
     }
 }

@@ -114,7 +114,8 @@ public class RiderPortalApiController : ControllerBase
         if (dto.Availability.HasValue)
             rider = await _riderService.UpdateRiderStatusByCustomerIdAsync(customer.Id, rider.IsOnline, dto.Availability.Value);
 
-        _logger.LogInformation("Customer {CustomerId} converted to rider {RiderId}.", customer.Id, rider.Id);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Customer {CustomerId} converted to rider {RiderId}.", customer.Id, rider.Id);
 
         return Ok(new
         {

@@ -107,7 +107,7 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       })
       .subscribe({
         next: (result) => {
-          const riderStatus = this.getProp<string>(result.rider as unknown as Record<string, unknown>, 'riderStatus', 'RiderStatus', dashboard.riderStatus);
+          const riderStatus = this.getStringProp(result.rider as unknown as Record<string, unknown>, 'riderStatus', 'RiderStatus', dashboard.riderStatus);
           this.statusSavingState.set(false);
           this.dashboardState.set({
             ...dashboard,
@@ -159,9 +159,29 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
     window.location.href = '/';
   }
 
-  private getProp<T>(raw: Record<string, unknown>, camel: string, pascal: string, fallback: T): T {
-    const candidate = (raw[camel] ?? raw[pascal]) as T | undefined;
-    return (candidate ?? fallback) as T;
+  private getStringProp(raw: Record<string, unknown>, camel: string, pascal: string, fallback: string): string {
+    const value = raw[camel] ?? raw[pascal];
+    if (typeof value === 'string') {
+      return value;
+    }
+
+    return fallback;
+  }
+
+  private getNumberProp(raw: Record<string, unknown>, camel: string, pascal: string, fallback: number): number {
+    const value = raw[camel] ?? raw[pascal];
+    if (typeof value === 'number') {
+      return value;
+    }
+
+    if (typeof value === 'string') {
+      const parsed = Number(value);
+      if (Number.isFinite(parsed)) {
+        return parsed;
+      }
+    }
+
+    return fallback;
   }
 
   private getBooleanProp(raw: Record<string, unknown>, camel: string, pascal: string, fallback: boolean): boolean {
@@ -179,17 +199,17 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
 
   private normalizeDashboard(raw: Record<string, unknown>): RiderDashboardData {
     return {
-      riderId: this.getProp<number>(raw, 'riderId', 'RiderId', 0),
-      riderName: this.getProp<string>(raw, 'riderName', 'RiderName', ''),
-      riderStatus: this.getProp<string>(raw, 'riderStatus', 'RiderStatus', 'Offline'),
+      riderId: this.getNumberProp(raw, 'riderId', 'RiderId', 0),
+      riderName: this.getStringProp(raw, 'riderName', 'RiderName', ''),
+      riderStatus: this.getStringProp(raw, 'riderStatus', 'RiderStatus', 'Offline'),
       availability: this.getBooleanProp(raw, 'availability', 'Availability', false),
       isApproved: this.getBooleanProp(raw, 'isApproved', 'IsApproved', false),
-      vehicleType: this.getProp<string>(raw, 'vehicleType', 'VehicleType', ''),
-      currentLocation: this.getProp<string>(raw, 'currentLocation', 'CurrentLocation', ''),
-      activeDeliveries: this.getProp<number>(raw, 'activeDeliveries', 'ActiveDeliveries', 0),
-      availableOrders: this.getProp<number>(raw, 'availableOrders', 'AvailableOrders', 0),
-      deliveredCount: this.getProp<number>(raw, 'deliveredCount', 'DeliveredCount', 0),
-      earnings: this.getProp<number>(raw, 'earnings', 'Earnings', 0)
+      vehicleType: this.getStringProp(raw, 'vehicleType', 'VehicleType', ''),
+      currentLocation: this.getStringProp(raw, 'currentLocation', 'CurrentLocation', ''),
+      activeDeliveries: this.getNumberProp(raw, 'activeDeliveries', 'ActiveDeliveries', 0),
+      availableOrders: this.getNumberProp(raw, 'availableOrders', 'AvailableOrders', 0),
+      deliveredCount: this.getNumberProp(raw, 'deliveredCount', 'DeliveredCount', 0),
+      earnings: this.getNumberProp(raw, 'earnings', 'Earnings', 0)
     };
   }
 }

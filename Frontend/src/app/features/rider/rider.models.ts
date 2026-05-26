@@ -13,7 +13,7 @@ export interface RiderProfile {
   name: string;
   email: string;
   phone: string;
-  riderStatus: 'Online' | 'Offline' | string;
+  riderStatus: string;
   availability: boolean;
   vehicleType: string;
   licenseNumber: string;
