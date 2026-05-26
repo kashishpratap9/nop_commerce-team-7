@@ -867,3 +867,77 @@ Returns all orders assigned to a specific rider.
 - ✅ No breaking changes to existing Rider Management CRUD functionality
 
 **Total files added/modified in this sprint:** 12 files across Services, Controllers, Models, Data, and Infrastructure layers.
+
+---
+
+## 9. Live Testing & Bug Fixes (Post-Sprint Verification — 2026-05-26)
+
+### 🐛 Bug Fix 1: Route Priority Conflict
+
+**Problem:** `GET /Admin/DeliveryOrder/ByOrder/1` was returning `{"error":"No delivery record found for Order ID 0."}` even when data existed in the DB.
+
+**Root Cause:** `RouteProvider.Priority` was set to `0`, so NopCommerce's default route (`{area}/{controller}/{action}/{id?}`) matched first and passed the value as `id`, not `orderId`. The controller parameter `orderId` received `0`.
+
+**Fix — `Infrastructure/RouteProvider.cs`:**
+```csharp
+// Before
+public int Priority => 0;
+
+// After
+public int Priority => 100;  // Higher = registered first = matched before default routes
+```
+
+---
+
+### 🐛 Bug Fix 2: Controller Parameter Fallback
+
+**Problem:** Even with route priority fixed, edge cases where `id` was passed instead of `orderId` still returned 0.
+
+**Fix — `Controllers/DeliveryOrderController.cs`:**
+```csharp
+// Before
+public async Task<IActionResult> ByOrder(int orderId)
+
+// After — added fallback: if orderId not matched, use id
+public async Task<IActionResult> ByOrder(int orderId, int id = 0)
+{
+    if (orderId == 0) orderId = id;
+    // ...
+}
+
+// Same fix applied to ByRider:
+public async Task<IActionResult> ByRider(int riderId, int id = 0)
+{
+    if (riderId == 0) riderId = id;
+    // ...
+}
+```
+
+---
+
+### ✅ Live End-to-End Test Results (Order #6)
+
+| Step | Action | Result |
+|------|--------|--------|
+| 1 | Customer placed order on storefront | ✅ Order #6 created (`OrderStatusId=10` Pending) |
+| 2 | Admin changed Order #6 → Processing | ✅ `OrderStatusChangedEvent` fired |
+| 3 | `OrderEventConsumer` triggered | ✅ DB record auto-created: `{OrderId=6, RiderId=NULL, StatusId=0}` |
+| 4 | `GET /Admin/DeliveryOrder/ByOrder/1` | ✅ Returns `{OrderId:1, RiderId:2, Status:"Assigned"}` |
+| 5 | `GET /Admin/DeliveryOrder/ByRider/2` | ✅ Returns array of all orders for Rider 2 |
+
+**DB State after live test:**
+```
+Id=13 | OrderId=1 | RiderId=2  | StatusId=20 | CreatedOnUtc=2026-05-26 09:05  ← Manual assign
+Id=14 | OrderId=6 | RiderId=NULL | StatusId=0 | CreatedOnUtc=2026-05-26 11:32  ← Auto-created ✅
+```
+
+---
+
+### 📝 Known Gaps (Next Sprint)
+
+| Gap | Impact | Epic |
+|-----|--------|------|
+| No `DeliveredAtUtc` column | Cannot track when delivery completed | EPMICMPNOP-1013 |
+| No rider accept/reject tracking | Rider acceptance is implicit (status=Assigned = accepted) | EPMICMPNOP-1022 |
+| Manual rider assignment only | Admin must assign; no auto-selection by availability/proximity | EPMICMPNOP-1022 |
+| No status update endpoint | Cannot move from Assigned → PickedUp → Delivered via API | EPMICMPNOP-1013 |
