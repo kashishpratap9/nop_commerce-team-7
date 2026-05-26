@@ -15,7 +15,6 @@ pipeline {
     {
         DOTNET_DIR = "${WORKSPACE}/.dotnet"
         DOTNET_ROOT = "${WORKSPACE}/.dotnet"
-        DOTNET = "${WORKSPACE}/.dotnet/dotnet"
         PATH = "${WORKSPACE}/.dotnet:${HOME}/.dotnet/tools:${env.PATH}"
         SONAR_PROJECT_KEY = "EPM-ICMP-JAN-2026-DOTNET-TEAM7"
         PROJECT_PATH = "src/NopCommerce.sln"
@@ -45,24 +44,15 @@ pipeline {
             steps
             {
                 sh '''
-                set -e
-
-                if [ ! -x "$DOTNET" ]; then
+                if [ ! -d "$DOTNET_DIR" ]; then
                     echo "Installing .NET SDK 10..."
-                    rm -rf "$DOTNET_DIR"
                     curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
                     chmod +x dotnet-install.sh
                     ./dotnet-install.sh --channel 10.0 --quality ga --install-dir $DOTNET_DIR
                 fi
  
-                if [ ! -x "$DOTNET" ]; then
-                    echo "ERROR: dotnet SDK not found at $DOTNET"
-                    exit 1
-                fi
-
-                echo "Using dotnet from: $DOTNET"
-                "$DOTNET" --version
-                "$DOTNET" --info
+                echo "Installed .NET version:"
+                dotnet --version
                 '''
             }
         }
@@ -73,8 +63,8 @@ pipeline {
             steps
             {
                 sh '''
-                "$DOTNET" tool update --global dotnet-sonarscanner || "$DOTNET" tool install --global dotnet-sonarscanner
-                "$DOTNET" tool update --global dotnet-reportgenerator-globaltool || "$DOTNET" tool install --global dotnet-reportgenerator-globaltool
+                dotnet tool update --global dotnet-sonarscanner || dotnet tool install --global dotnet-sonarscanner
+                dotnet tool update --global dotnet-reportgenerator-globaltool || dotnet tool install --global dotnet-reportgenerator-globaltool
                 '''
             }
         }
@@ -84,7 +74,7 @@ pipeline {
             when { expression { params.ROLLBACK_BUILD == '' } }
             steps
             {
-                sh '"${DOTNET}" restore ${PROJECT_PATH} --packages ${NUGET_PACKAGES} --runtime linux-x64'
+                sh 'dotnet restore ${PROJECT_PATH} --packages ${NUGET_PACKAGES}'
             }
         }
  
@@ -100,7 +90,7 @@ pipeline {
                         sh '''
                         mkdir -p coverage
 
-                        "$DOTNET" sonarscanner begin \
+                        dotnet sonarscanner begin \
                         /k:"$SONAR_PROJECT_KEY" \
                         /v:"$BUILD_NUMBER" \
                         /d:sonar.token="$SONAR_TOKEN" \
@@ -111,13 +101,13 @@ pipeline {
                         /d:sonar.coverage.exclusions="**/Tests/**,**/test/**,**/Migrations/**,**/Presentation/Nop.Web/Plugins/**"
 
                         echo "========== BUILD =========="
-                        "$DOTNET" build ${PROJECT_PATH} \
+                        dotnet build ${PROJECT_PATH} \
                         --configuration Release \
                         --no-restore
 
                         echo "========== RUN TESTS =========="
                         set +e
-                        "$DOTNET" test src/Tests/Nop.Tests/Nop.Tests.csproj \
+                        dotnet test src/Tests/Nop.Tests/Nop.Tests.csproj \
                         --configuration Release \
                         --no-build \
                         --verbosity normal \
@@ -143,7 +133,7 @@ pipeline {
                         -reporttypes:"Html;Cobertura" || true
 
                         echo "========== SONAR END =========="
-                        "$DOTNET" sonarscanner end \
+                        dotnet sonarscanner end \
                         /d:sonar.token="$SONAR_TOKEN"
 
                         echo $TEST_EXIT_CODE > coverage/test-exit-code.txt
@@ -189,13 +179,10 @@ pipeline {
                 set -e
 
                 echo "Publishing Nop.Web application..."
-                rm -rf publish
-
-                "$DOTNET" publish src/Presentation/Nop.Web/Nop.Web.csproj \
+                dotnet publish src/Presentation/Nop.Web/Nop.Web.csproj \
                 --configuration Release \
                 --runtime linux-x64 \
                 --self-contained false \
-                --no-restore \
                 --output publish
 
                 echo "Copying plugin folders with all dependencies..."
@@ -410,3 +397,4 @@ pipeline {
         }
     }
 }
+
