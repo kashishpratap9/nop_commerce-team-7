@@ -196,7 +196,6 @@ pipeline {
 
                 "$DOTNET" publish src/Presentation/Nop.Web/Nop.Web.csproj \
                 --configuration Release \
-                --runtime linux-x64 \
                 --self-contained false \
                 --no-build \
                 --no-restore \
