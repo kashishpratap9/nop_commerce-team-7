@@ -1,0 +1,69 @@
+@{
+	Layout = null;
+	var customerId = (int)ViewBag.CustomerId;
+	var riderName = (string)ViewBag.RiderName;
+	var hubPath = (string)ViewBag.HubPath;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Rider Dashboard – @riderName</title>
+	<link rel="manifest" href="/plugins/ridermanagement/manifest.json" />
+	<style>
+		* { box-sizing: border-box; margin: 0; padding: 0; }
+		body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f6f9; color: #333; }
+		header { background: #1a73e8; color: #fff; padding: 16px 24px; display: flex; align-items: center; gap: 12px; }
+		header h1 { font-size: 1.2rem; }
+		#status-badge { margin-left: auto; font-size: 0.8rem; padding: 4px 10px; border-radius: 12px; background: rgba(255,255,255,0.25); }
+		#notification-list { max-width: 600px; margin: 24px auto; padding: 0 16px; }
+		.notif-card { background: #fff; border-left: 4px solid #1a73e8; border-radius: 8px; padding: 16px; margin-bottom: 12px;
+			box-shadow: 0 2px 6px rgba(0,0,0,0.08); animation: slideIn 0.3s ease; }
+		.notif-card.new { border-left-color: #34a853; }
+		.notif-card h3 { font-size: 1rem; margin-bottom: 6px; color: #1a73e8; }
+		.notif-card p { font-size: 0.875rem; color: #555; margin-bottom: 4px; }
+		.notif-card time { font-size: 0.75rem; color: #999; }
+		#empty-state { text-align: center; color: #888; margin-top: 60px; }
+		#empty-state svg { width: 64px; height: 64px; fill: #ccc; margin-bottom: 12px; }
+		@@keyframes slideIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: translateY(0); } }
+		.pulse { animation: pulse 1.5s 3; }
+		@@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(52,168,83,0.4); } 50% { box-shadow: 0 0 0 10px rgba(52,168,83,0); } }
+	</style>
+</head>
+<body>
+	<header>
+		<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="white" viewBox="0 0 24 24">
+			<path d="M12 2a5 5 0 1 1 0 10A5 5 0 0 1 12 2zm0 12c5.33 0 8 2.67 8 4v2H4v-2c0-1.33 2.67-4 8-4z"/>
+		</svg>
+		<h1>Hello, @riderName 👋</h1>
+		<span id="status-badge">Connecting…</span>
+	</header>
+
+	<div id="notification-list">
+		<div id="empty-state">
+			<svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6V11c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+			<p>No new orders yet. You'll be notified instantly.</p>
+		</div>
+	</div>
+
+	<!-- Audio alert (base64-encoded short beep via Web Audio API – no file needed) -->
+	<script>
+		const CUSTOMER_ID = @customerId;
+		const HUB_PATH = '@hubPath';
+		const STORAGE_KEY = 'rider_seen_notifications';
+	</script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"
+			integrity="sha512-O9LMXQ5rRNFsXi1fNjLaCNX9tGDQwLkXLvkEeVLaBk4HWOR3GjGcMoRaEuIrRr3EBtqKzZ8j7b8/rLKpCUyw=="
+			crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+	<script src="/plugins/ridermanagement/js/rider-notifications.js"></script>
+
+	<!-- PWA service worker registration -->
+	<script>
+		if ('serviceWorker' in navigator) {
+			navigator.serviceWorker.register('/plugins/ridermanagement/sw.js')
+				.catch(err => console.warn('SW registration failed:', err));
+		}
+	</script>
+</body>
+</html>

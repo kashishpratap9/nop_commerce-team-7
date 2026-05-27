@@ -42,10 +42,51 @@ public class Rider : BaseEntity
     public bool IsOnline { get; set; }
 
     /// <summary>
+    /// Gets or sets the rider status text used by the portal UI (Online/Offline).
+    /// This duplicates IsOnline intentionally so the API can return explicit status labels.
+    /// </summary>
+    public string RiderStatus { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the rider is available for new assignments.
     /// Must be true for a rider to be assigned to an order.
     /// </summary>
     public bool IsAvailable { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the rider is available to receive new orders.
+    /// </summary>
+    public bool Availability { get; set; }
+
+    /// <summary>
+    /// Gets or sets the rider's vehicle type (Bike, Scooter, Car, etc).
+    /// </summary>
+    public string VehicleType { get; set; }
+
+    /// <summary>
+    /// Gets or sets the rider's driving license number.
+    /// </summary>
+    public string LicenseNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets the rider's current location text used for dashboard preview.
+    /// </summary>
+    public string CurrentLocation { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the rider profile is approved.
+    /// </summary>
+    public bool IsApproved { get; set; }
+
+    /// <summary>
+    /// Gets or sets the UTC timestamp when the rider profile was created.
+    /// </summary>
+    public DateTime CreatedAtUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the UTC timestamp when the rider profile was last updated.
+    /// </summary>
+    public DateTime UpdatedAtUtc { get; set; }
 
     /// <summary>
     /// Gets or sets the associated nopCommerce customer identifier

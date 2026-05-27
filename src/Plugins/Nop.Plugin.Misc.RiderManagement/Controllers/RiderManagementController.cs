@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Nop.Core.Domain.Customers;
 using Nop.Plugin.Misc.RiderManagement.Domains;
 using Nop.Plugin.Misc.RiderManagement.Models;
 using Nop.Plugin.Misc.RiderManagement.Models.Admin;
@@ -21,6 +22,11 @@ namespace Nop.Plugin.Misc.RiderManagement.Controllers;
 [AutoValidateAntiforgeryToken]
 public class RiderManagementController : BasePluginController
 {
+    private const string RiderRoleSystemName = "Rider";
+    private const string ConfigureViewPath = "~/Plugins/Misc.RiderManagement/Views/Configure.cshtml";
+    private const string RiderListViewPath = "~/Plugins/Misc.RiderManagement/Views/Admin/RiderList.cshtml";
+    private const string CreateOrEditRiderViewPath = "~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml";
+
     #region Fields
 
     private readonly ICustomerService _customerService;
@@ -51,7 +57,7 @@ public class RiderManagementController : BasePluginController
 
     #region Utilities
 
-    private List<SelectListItem> GetStatusSelectList()
+    private static List<SelectListItem> GetStatusSelectList()
     {
         return new List<SelectListItem>
         {
@@ -61,13 +67,46 @@ public class RiderManagementController : BasePluginController
         };
     }
 
-    private List<SelectListItem> GetStatusSelectListForEdit()
+    private static List<SelectListItem> GetStatusSelectListForEdit()
     {
         return new List<SelectListItem>
         {
             new() { Value = ((int)RiderStatus.Active).ToString(),   Text = "Active" },
             new() { Value = ((int)RiderStatus.Inactive).ToString(), Text = "Inactive" }
         };
+    }
+
+    private async Task<CustomerRole> GetOrCreateRiderRoleAsync()
+    {
+        var riderRole = await _customerService.GetCustomerRoleBySystemNameAsync(RiderRoleSystemName);
+        if (riderRole != null)
+            return riderRole;
+
+        riderRole = new CustomerRole
+        {
+            Name = RiderRoleSystemName,
+            SystemName = RiderRoleSystemName,
+            Active = true,
+            IsSystemRole = false
+        };
+
+        await _customerService.InsertCustomerRoleAsync(riderRole);
+        return riderRole;
+    }
+
+    private async Task EnsureCustomerHasRiderRoleAsync(Customer customer)
+    {
+        var riderRole = await GetOrCreateRiderRoleAsync();
+        var isInRole = await _customerService.IsInCustomerRoleAsync(customer, riderRole.SystemName, true);
+
+        if (isInRole)
+            return;
+
+        await _customerService.AddCustomerRoleMappingAsync(new CustomerCustomerRoleMapping
+        {
+            CustomerId = customer.Id,
+            CustomerRoleId = riderRole.Id
+        });
     }
 
     #endregion
@@ -87,7 +126,7 @@ public class RiderManagementController : BasePluginController
             ModuleStatus = status
         };
 
-        return View("~/Plugins/Misc.RiderManagement/Views/Configure.cshtml", model);
+        return View(ConfigureViewPath, model);
     }
 
     // GET: Admin/RiderManagement/List
@@ -102,7 +141,7 @@ public class RiderManagementController : BasePluginController
         };
         searchModel.SetGridPageSize();
 
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/RiderList.cshtml", searchModel);
+        return View(RiderListViewPath, searchModel);
     }
 
     // POST: Admin/RiderManagement/RiderList (Ajax grid data)
@@ -146,7 +185,7 @@ public class RiderManagementController : BasePluginController
             AvailableStatuses = GetStatusSelectListForEdit()
         };
 
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+        return View(CreateOrEditRiderViewPath, model);
     }
 
     // POST: Admin/RiderManagement/Create
@@ -164,7 +203,7 @@ public class RiderManagementController : BasePluginController
             {
                 ModelState.AddModelError(nameof(model.CustomerId), "Customer with this ID does not exist.");
                 model.AvailableStatuses = GetStatusSelectListForEdit();
-                return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+                return View(CreateOrEditRiderViewPath, model);
             }
 
             var rider = new Rider
@@ -178,6 +217,7 @@ public class RiderManagementController : BasePluginController
             };
 
             await _riderService.InsertRiderAsync(rider);
+            await EnsureCustomerHasRiderRoleAsync(customer);
 
             _notificationService.SuccessNotification(
                 await _localizationService.GetResourceAsync("Plugins.Misc.RiderManagement.Rider.Added"));
@@ -188,7 +228,7 @@ public class RiderManagementController : BasePluginController
         }
 
         model.AvailableStatuses = GetStatusSelectListForEdit();
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+        return View(CreateOrEditRiderViewPath, model);
     }
 
     // GET: Admin/RiderManagement/Edit/{id}
@@ -213,7 +253,7 @@ public class RiderManagementController : BasePluginController
             AvailableStatuses = GetStatusSelectListForEdit()
         };
 
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+        return View(CreateOrEditRiderViewPath, model);
     }
 
     // POST: Admin/RiderManagement/Edit/{id}
@@ -235,7 +275,7 @@ public class RiderManagementController : BasePluginController
             {
                 ModelState.AddModelError(nameof(model.CustomerId), "Customer with this ID does not exist.");
                 model.AvailableStatuses = GetStatusSelectListForEdit();
-                return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+                return View(CreateOrEditRiderViewPath, model);
             }
 
             rider.Name = model.Name;
@@ -246,6 +286,7 @@ public class RiderManagementController : BasePluginController
             rider.CustomerId = model.CustomerId;
 
             await _riderService.UpdateRiderAsync(rider);
+            await EnsureCustomerHasRiderRoleAsync(customer);
 
             _notificationService.SuccessNotification(
                 await _localizationService.GetResourceAsync("Plugins.Misc.RiderManagement.Rider.Updated"));
@@ -256,7 +297,7 @@ public class RiderManagementController : BasePluginController
         }
 
         model.AvailableStatuses = GetStatusSelectListForEdit();
-        return View("~/Plugins/Misc.RiderManagement/Views/Admin/CreateOrEditRider.cshtml", model);
+        return View(CreateOrEditRiderViewPath, model);
     }
 
     // POST: Admin/RiderManagement/Delete/{id}

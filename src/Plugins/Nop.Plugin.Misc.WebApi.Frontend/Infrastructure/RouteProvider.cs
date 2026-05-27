@@ -1,0 +1,56 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Nop.Web.Framework.Mvc.Routing;
+
+namespace Nop.Plugin.Misc.WebApi.Frontend.Infrastructure;
+
+/// <summary>
+/// Registers explicit rider API and SPA fallback routes for the frontend plugin.
+/// </summary>
+public class RouteProvider : IRouteProvider
+{
+    public void RegisterRoutes(IEndpointRouteBuilder endpointRouteBuilder)
+    {
+        endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderApi.Session",
+            pattern: "api/rider/session",
+            defaults: new { controller = "RiderPortalApi", action = "Session" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderApi.Exists",
+            pattern: "api/rider/exists",
+            defaults: new { controller = "RiderPortalApi", action = "Exists" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderApi.Onboard",
+            pattern: "api/rider/onboard",
+            defaults: new { controller = "RiderPortalApi", action = "Onboard" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderApi.Profile",
+            pattern: "api/rider/profile",
+            defaults: new { controller = "RiderPortalApi", action = "Profile" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderApi.ByCustomer",
+            pattern: "api/rider/by-customer/{customerId:int}",
+            defaults: new { controller = "RiderPortalApi", action = "GetByCustomerId" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderApi.Status",
+            pattern: "api/rider/status",
+            defaults: new { controller = "RiderPortalApi", action = "UpdateStatus" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderApi.Dashboard",
+            pattern: "api/rider/dashboard",
+            defaults: new { controller = "RiderPortalApi", action = "Dashboard" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderSpa",
+            pattern: "rider/{*path}",
+            defaults: new { controller = "RiderPortal", action = "Index" });
+    }
+
+    public int Priority => 100;
+}
