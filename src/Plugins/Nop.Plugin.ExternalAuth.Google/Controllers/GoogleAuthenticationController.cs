@@ -18,6 +18,21 @@ using Nop.Web.Framework.Mvc.Filters;
 namespace Nop.Plugin.ExternalAuth.Google.Controllers;
 
 /// <summary>
+/// Composite dependency container for GoogleAuthenticationController.
+/// Reduces constructor parameter count for code quality compliance.
+/// </summary>
+internal sealed class GoogleAuthenticationDependencies
+{
+    public IAuthenticationPluginManager AuthenticationPluginManager { get; set; }
+    public IExternalAuthenticationService ExternalAuthenticationService { get; set; }
+    public ILocalizationService LocalizationService { get; set; }
+    public INotificationService NotificationService { get; set; }
+    public IPermissionService PermissionService { get; set; }
+    public IStoreContext StoreContext { get; set; }
+    public IWorkContext WorkContext { get; set; }
+}
+
+/// <summary>
 /// Handles admin configuration, OAuth login initiation, and OAuth callback processing
 /// for the Google external authentication plugin.
 /// </summary>
@@ -27,15 +42,9 @@ public class GoogleAuthenticationController : BasePluginController
     #region Fields
 
     protected readonly GoogleExternalAuthSettings _googleExternalAuthSettings;
-    protected readonly IAuthenticationPluginManager _authenticationPluginManager;
-    protected readonly IExternalAuthenticationService _externalAuthenticationService;
-    protected readonly ILocalizationService _localizationService;
-    protected readonly INotificationService _notificationService;
+    protected readonly GoogleAuthenticationDependencies _dependencies;
     protected readonly IOptionsMonitorCache<GoogleOptions> _optionsCache;
-    protected readonly IPermissionService _permissionService;
     protected readonly ISettingService _settingService;
-    protected readonly IStoreContext _storeContext;
-    protected readonly IWorkContext _workContext;
 
     #endregion
 
@@ -46,26 +55,14 @@ public class GoogleAuthenticationController : BasePluginController
     /// </summary>
     public GoogleAuthenticationController(
         GoogleExternalAuthSettings googleExternalAuthSettings,
-        IAuthenticationPluginManager authenticationPluginManager,
-        IExternalAuthenticationService externalAuthenticationService,
-        ILocalizationService localizationService,
-        INotificationService notificationService,
+        GoogleAuthenticationDependencies dependencies,
         IOptionsMonitorCache<GoogleOptions> optionsCache,
-        IPermissionService permissionService,
-        ISettingService settingService,
-        IStoreContext storeContext,
-        IWorkContext workContext)
+        ISettingService settingService)
     {
         _googleExternalAuthSettings = googleExternalAuthSettings;
-        _authenticationPluginManager = authenticationPluginManager;
-        _externalAuthenticationService = externalAuthenticationService;
-        _localizationService = localizationService;
-        _notificationService = notificationService;
+        _dependencies = dependencies;
         _optionsCache = optionsCache;
-        _permissionService = permissionService;
         _settingService = settingService;
-        _storeContext = storeContext;
-        _workContext = workContext;
     }
 
     #endregion
@@ -118,8 +115,8 @@ public class GoogleAuthenticationController : BasePluginController
         // Force the Google middleware to reload credentials on the next auth request.
         _optionsCache.TryRemove(GoogleDefaults.AuthenticationScheme);
 
-        _notificationService.SuccessNotification(
-            await _localizationService.GetResourceAsync("Admin.Plugins.Saved"));
+        _dependencies.NotificationService.SuccessNotification(
+            await _dependencies.LocalizationService.GetResourceAsync("Admin.Plugins.Saved"));
 
         return Configure();
     }
@@ -131,18 +128,18 @@ public class GoogleAuthenticationController : BasePluginController
     /// <param name="returnUrl">The URL to return to after successful authentication.</param>
     public async Task<IActionResult> Login(string returnUrl)
     {
-        var store = await _storeContext.GetCurrentStoreAsync();
-        var customer = await _workContext.GetCurrentCustomerAsync();
+        var store = await _dependencies.StoreContext.GetCurrentStoreAsync();
+        var customer = await _dependencies.WorkContext.GetCurrentCustomerAsync();
 
-        var methodIsAvailable = await _authenticationPluginManager
+        var methodIsAvailable = await _dependencies.AuthenticationPluginManager
             .IsPluginActiveAsync(GoogleAuthenticationDefaults.SystemName, customer, store.Id);
 
         if (!methodIsAvailable)
-            throw new NopException(await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
+            throw new NopException(await _dependencies.LocalizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
 
         if (string.IsNullOrEmpty(_googleExternalAuthSettings.ClientId) ||
             string.IsNullOrEmpty(_googleExternalAuthSettings.ClientSecret))
-            throw new NopException(await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
+            throw new NopException(await _dependencies.LocalizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
 
         var authenticationProperties = new AuthenticationProperties
         {
@@ -177,8 +174,8 @@ public class GoogleAuthenticationController : BasePluginController
         // Email is required — without it we cannot match or register the customer.
         if (string.IsNullOrWhiteSpace(email))
         {
-            _notificationService.ErrorNotification(
-                await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.EmailPermissionDenied"));
+            _dependencies.NotificationService.ErrorNotification(
+                await _dependencies.LocalizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.EmailPermissionDenied"));
             return RedirectToRoute(NopRouteNames.General.LOGIN);
         }
 
@@ -203,7 +200,7 @@ public class GoogleAuthenticationController : BasePluginController
 
         // Hand off to nopCommerce: matches existing customer by email/external record,
         // signs them in, or auto-registers a new customer and raises CustomerAutoRegisteredByExternalMethodEvent.
-        return await _externalAuthenticationService.AuthenticateAsync(authenticationParameters, returnUrl);
+        return await _dependencies.ExternalAuthenticationService.AuthenticateAsync(authenticationParameters, returnUrl);
     }
 
     #endregion

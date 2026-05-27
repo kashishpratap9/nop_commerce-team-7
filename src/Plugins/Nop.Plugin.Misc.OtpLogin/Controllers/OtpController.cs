@@ -17,6 +17,25 @@ using Nop.Services.Messages;
 namespace Nop.Plugin.Misc.OtpLogin.Controllers;
 
 /// <summary>
+/// Composite dependency container for OtpController.
+/// Reduces constructor parameter count for code quality compliance.
+/// </summary>
+internal sealed class OtpControllerDependencies
+{
+    public IEmailAccountService EmailAccountService { get; set; }
+    public IEmailSender EmailSender { get; set; }
+    public IQueuedEmailService QueuedEmailService { get; set; }
+    public EmailAccountSettings EmailAccountSettings { get; set; }
+    public ICustomerService CustomerService { get; set; }
+    public ICustomerRegistrationService CustomerRegistrationService { get; set; }
+    public IAuthenticationService AuthenticationService { get; set; }
+    public IStoreContext StoreContext { get; set; }
+    public CustomerSettings CustomerSettings { get; set; }
+    public IOtpEmailSender OtpEmailSender { get; set; }
+    public IOtpSmsSender OtpSmsSender { get; set; }
+}
+
+/// <summary>
 /// OTP (One-Time Password) controller.
 /// Implements: 6-digit OTP, hashed storage, expiry, retry limits,
 /// resend cooldown, delivery status tracking, email/SMS delivery,
@@ -27,67 +46,26 @@ public class OtpController : Controller
 {
     #region Constants / Tunables
 
-    private const int OTP_LENGTH = 6;
     private const int OTP_EXPIRY_SECONDS = 5 * 60;          // 5 minutes
     private const int MAX_VERIFY_ATTEMPTS = 5;
     private const int MAX_RESENDS = 3;
     private const int RESEND_LOCK_SECONDS = 60;             // 60 seconds between resends
     private const int RESEND_COOLDOWN_SECONDS = 15 * 60;    // 15 min cooldown after max resends
-
-    #endregion
-
-    #region In-memory store (per-process)
-
-    private static readonly ConcurrentDictionary<string, OtpRecord> _store = new();
-
-    // Holds verified-but-not-yet-registered new users awaiting registration form completion
-    private static readonly ConcurrentDictionary<string, PendingRegistration> _pendingRegistrations = new();
-
-    private sealed class PendingRegistration
-    {
-        public string Token { get; set; }
-        public string Type { get; set; }       // "email" or "mobile"
-        public string Email { get; set; }
-        public string CountryCode { get; set; }
-        public string Mobile { get; set; }
-        public DateTime ExpiresAt { get; set; }
-    }
-
-    private sealed class OtpRecord
-    {
-        public string SessionId { get; set; }
-        public string Type { get; set; }
-        public string Destination { get; set; }
-        public string CountryCode { get; set; }
-        public string Mobile { get; set; }
-        public string Email { get; set; }
-        public string CodeHash { get; set; }
-        public DateTime IssuedAt { get; set; }
-        public DateTime ExpiresAt { get; set; }
-        public int VerifyAttempts { get; set; }
-        public int ResendCount { get; set; }
-        public DateTime NextResendAvailableAt { get; set; }
-        public DateTime CooldownUntil { get; set; }
-        public string DeliveryStatus { get; set; }
-        public string DeliveryError { get; set; }
-        public bool Verified { get; set; }
-    }
+    private const string TYPE_EMAIL = "email";
+    private const string TYPE_MOBILE = "mobile";
+    private const string DELIVERY_FAILED = "failed";
+    private const string DELIVERY_DEMO = "demo";
+    private const string DELIVERY_SENT = "sent";
+    private const string DELIVERY_QUEUED = "queued";
+    private const string DELIVERY_PENDING = "pending";
+    private const string ERROR_INVALID_REQUEST = "Invalid request.";
+    private const string ERROR_INVALID_MOBILE = "Please enter a valid mobile number.";
 
     #endregion
 
     #region Fields
 
-    protected readonly IEmailAccountService _emailAccountService;
-    protected readonly IEmailSender _emailSender;
-    protected readonly IQueuedEmailService _queuedEmailService;
-    protected readonly EmailAccountSettings _emailAccountSettings;
-    protected readonly ICustomerService _customerService;
-    protected readonly ICustomerRegistrationService _customerRegistrationService;
-    protected readonly IAuthenticationService _authenticationService;
-    protected readonly IStoreContext _storeContext;
-    protected readonly CustomerSettings _customerSettings;
-    protected readonly IOtpEmailSender _otpEmailSender;
-    protected readonly IOtpSmsSender _otpSmsSender;
+    protected readonly OtpControllerDependencies _dependencies;
     protected readonly ILogger<OtpController> _logger;
     protected readonly ISettingService _settingService;
 
@@ -96,31 +74,11 @@ public class OtpController : Controller
     #region Ctor
 
     public OtpController(
-        IEmailAccountService emailAccountService,
-        IEmailSender emailSender,
-        IQueuedEmailService queuedEmailService,
-        EmailAccountSettings emailAccountSettings,
-        ICustomerService customerService,
-        ICustomerRegistrationService customerRegistrationService,
-        IAuthenticationService authenticationService,
-        IStoreContext storeContext,
-        CustomerSettings customerSettings,
-        IOtpEmailSender otpEmailSender,
-        IOtpSmsSender otpSmsSender,
+        OtpControllerDependencies dependencies,
         ILogger<OtpController> logger,
         ISettingService settingService)
     {
-        _emailAccountService = emailAccountService;
-        _emailSender = emailSender;
-        _queuedEmailService = queuedEmailService;
-        _emailAccountSettings = emailAccountSettings;
-        _customerService = customerService;
-        _customerRegistrationService = customerRegistrationService;
-        _authenticationService = authenticationService;
-        _storeContext = storeContext;
-        _customerSettings = customerSettings;
-        _otpEmailSender = otpEmailSender;
-        _otpSmsSender = otpSmsSender;
+        _dependencies = dependencies;
         _logger = logger;
         _settingService = settingService;
     }
@@ -156,7 +114,40 @@ public class OtpController : Controller
         return $"{masked}@{parts[1]}";
     }
 
-    private static string MaskMobile(string cc, string mobile)
+    private static (string destinationDisplay, string toEmail, string error) ProcessEmailRequest(OtpRequestDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Email) || !dto.Email.Contains('@'))
+            return (null, null, "Invalid email.");
+        var toEmail = dto.Email.Trim();
+        var destinationDisplay = MaskEmail(toEmail);
+        return (destinationDisplay, toEmail, null);
+    }
+
+    private static (string destinationDisplay, string error) ProcessMobileRequest(OtpRequestDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Mobile) || string.IsNullOrWhiteSpace(dto.CountryCode))
+            return (null, "Please enter a valid mobile number.");
+        var (valid, validationError) = ValidateMobile(dto.CountryCode, dto.Mobile);
+        if (!valid)
+            return (null, validationError ?? ERROR_INVALID_MOBILE);
+        return (MaskMobile(dto.CountryCode.Trim(), dto.Mobile.Trim()), null);
+    }
+    {
+        return deliveryStatus switch
+        {
+            DELIVERY_SENT => $"OTP sent to {destination}.",
+            DELIVERY_QUEUED => $"OTP sent to {destination}.",
+            DELIVERY_DEMO => $"OTP sent to {destination}.",
+            _ => $"OTP sent to {destination}."
+        };
+    }
+
+    private static string ExtractPhoneToStore(PendingRegistration pending, OtpCompleteRegistrationDto dto)
+    {
+        if (pending.Type == TYPE_MOBILE)
+            return (pending.CountryCode ?? "") + pending.Mobile;
+        return string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim();
+    }
     {
         if (string.IsNullOrEmpty(mobile)) return $"{cc}";
         var visible = mobile.Length <= 4 ? mobile : mobile[^4..];
@@ -184,37 +175,37 @@ public class OtpController : Controller
             </div>";
 
         // ===== Path A: dedicated OTP SMTP from appsettings.json =====
-        if (_otpEmailSender.IsConfigured)
+        if (_dependencies.OtpEmailSender.IsConfigured)
         {
-            var (ok, err) = await _otpEmailSender.SendAsync(toEmail, subject, body);
-            if (ok) return ("sent", null);
+            var (ok, err) = await _dependencies.OtpEmailSender.SendAsync(toEmail, subject, body);
+            if (ok) return (DELIVERY_SENT, null);
             _logger.LogWarning("[DEV MODE] OTP for {Email} is {Code} (SMTP error: {Err})", toEmail, code, err);
-            return ("failed", err);
+            return (DELIVERY_FAILED, err);
         }
 
         // ===== Path B: nopCommerce admin email account =====
         EmailAccount account = null;
         try
         {
-            account = await _emailAccountService.GetEmailAccountByIdAsync(_emailAccountSettings.DefaultEmailAccountId)
-                      ?? (await _emailAccountService.GetAllEmailAccountsAsync()).FirstOrDefault();
+            account = await _dependencies.EmailAccountService.GetEmailAccountByIdAsync(_dependencies.EmailAccountSettings.DefaultEmailAccountId)
+                      ?? (await _dependencies.EmailAccountService.GetAllEmailAccountsAsync()).FirstOrDefault();
 
             if (account == null)
-                return ("failed", "OTP email is not configured. Set 'OtpEmail' in appsettings.json OR configure an email account in Admin.");
+                return (DELIVERY_FAILED, "OTP email is not configured. Set 'OtpEmail' in appsettings.json OR configure an email account in Admin.");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to load email account for OTP");
-            return ("failed", "Failed to load email account: " + ex.Message);
+            return (DELIVERY_FAILED, "Failed to load email account: " + ex.Message);
         }
 
         Exception directError = null;
         try
         {
-            await _emailSender.SendEmailAsync(account, subject, body,
+            await _dependencies.EmailSender.SendEmailAsync(account, subject, body,
                 account.Email, account.DisplayName,
                 toEmail, toEmail);
-            return ("sent", null);
+            return (DELIVERY_SENT, null);
         }
         catch (Exception ex)
         {
@@ -223,7 +214,7 @@ public class OtpController : Controller
 
         try
         {
-            await _queuedEmailService.InsertQueuedEmailAsync(new QueuedEmail
+            await _dependencies.QueuedEmailService.InsertQueuedEmailAsync(new QueuedEmail
             {
                 Priority = QueuedEmailPriority.High,
                 From = account.Email,
@@ -235,11 +226,11 @@ public class OtpController : Controller
                 CreatedOnUtc = DateTime.UtcNow,
                 EmailAccountId = account.Id
             });
-            return ("queued", "Direct send failed: " + (directError?.Message ?? "unknown") + ". Queued for retry.");
+            return (DELIVERY_QUEUED, "Direct send failed: " + (directError?.Message ?? "unknown") + ". Queued for retry.");
         }
         catch (Exception ex)
         {
-            return ("failed", "Direct: " + (directError?.Message ?? "unknown") + "; Queue: " + ex.Message);
+            return (DELIVERY_FAILED, "Direct: " + (directError?.Message ?? "unknown") + "; Queue: " + ex.Message);
         }
     }
 
@@ -260,17 +251,17 @@ public class OtpController : Controller
         var mob = (mobile ?? "").Trim();
 
         if (string.IsNullOrEmpty(mob) || !System.Text.RegularExpressions.Regex.IsMatch(mob, @"^\d+$"))
-            return (false, "Please enter a valid mobile number.");
+            return (false, ERROR_INVALID_MOBILE);
 
         if (cc == "91") // India
         {
             if (mob.Length != 10 || !"6789".Contains(mob[0]))
-                return (false, "Please enter a valid mobile number.");
+                return (false, ERROR_INVALID_MOBILE);
         }
         else
         {
             if (mob.Length < 6 || mob.Length > 15)
-                return (false, "Please enter a valid mobile number.");
+                return (false, ERROR_INVALID_MOBILE);
         }
 
         return (true, null);
@@ -283,21 +274,21 @@ public class OtpController : Controller
 
         // Build E.164 number: "+91" + "9876543210"
         var cc = (countryCode ?? "").Trim();
-        if (!cc.StartsWith("+")) cc = "+" + cc.TrimStart('+');
+        if (!cc.StartsWith('+')) cc = "+" + cc.TrimStart('+');
         var to = cc + (mobile ?? "").Trim();
 
-        if (_otpSmsSender.IsConfigured)
+        if (_dependencies.OtpSmsSender.IsConfigured)
         {
-            var (ok, err) = await _otpSmsSender.SendAsync(to, msg);
-            if (ok) return ("sent", null);
+            var (ok, err) = await _dependencies.OtpSmsSender.SendAsync(to, msg);
+            if (ok) return (DELIVERY_SENT, null);
             // Twilio failed (e.g. trial account / unverified number) — log for dev testing ONLY
             _logger.LogWarning("[DEV MODE] OTP for {To} is {Code} (Twilio error: {Err})", to, code, err);
-            return ("failed", err);
+            return (DELIVERY_FAILED, err);
         }
 
         // No SMS provider configured → log OTP for dev testing ONLY, never expose in response
         _logger.LogInformation("[DEV MODE] OTP for {To} is {Code}", to, code);
-        return ("demo", null);
+        return (DELIVERY_DEMO, null);
     }
 
     #endregion
@@ -375,7 +366,7 @@ public class OtpController : Controller
             var defaultMethod = loginSettings.DefaultLoginMethod ?? "OtpEmail";
 
             // Normalize to frontend format (lowercase)
-            var frontendMethod = defaultMethod == "OtpMobile" ? "mobile" : "email";
+            var frontendMethod = defaultMethod == "OtpMobile" ? TYPE_MOBILE : TYPE_EMAIL;
 
             return Ok(new
             {
@@ -388,7 +379,7 @@ public class OtpController : Controller
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting default login method");
-            return Ok(new { ok = false, defaultMethod = "email", allowChange = true, rememberChoice = true });
+            return Ok(new { ok = false, defaultMethod = TYPE_EMAIL, allowChange = true, rememberChoice = true });
         }
     }
 
@@ -412,7 +403,7 @@ public class OtpController : Controller
         try
         {
             // Validate credentials using nopCommerce's built-in registration service
-            var result = await _customerRegistrationService.ValidateCustomerAsync(
+            var result = await _dependencies.CustomerRegistrationService.ValidateCustomerAsync(
                 dto.Email.Trim(), dto.Password.Trim());
 
             if (result != CustomerLoginResults.Successful)
@@ -422,16 +413,16 @@ public class OtpController : Controller
             }
 
             // Load customer and verify admin role
-            var customer = await _customerService.GetCustomerByEmailAsync(dto.Email.Trim().ToLowerInvariant());
+            var customer = await _dependencies.CustomerService.GetCustomerByEmailAsync(dto.Email.Trim().ToLowerInvariant());
             if (customer == null)
                 return Ok(new { ok = false, error = "Account not found." });
 
-            var isAdmin = await _customerService.IsAdminAsync(customer);
+            var isAdmin = await _dependencies.CustomerService.IsAdminAsync(customer);
             if (!isAdmin)
                 return Ok(new { ok = false, error = "Access denied. This login is for administrators only." });
 
             // Sign in and redirect to admin panel
-            await _authenticationService.SignInAsync(customer, isPersistent: false);
+            await _dependencies.AuthenticationService.SignInAsync(customer, isPersistent: false);
             _logger.LogInformation("Admin login successful for {Email}", dto.Email);
 
             return Ok(new { ok = true, redirectUrl = "/Admin/" });
@@ -460,21 +451,21 @@ public class OtpController : Controller
         string destinationDisplay;
         string toEmail = null;
 
-        if (type == "email")
+        if (type == TYPE_EMAIL)
         {
             if (string.IsNullOrWhiteSpace(dto.Email) || !dto.Email.Contains('@'))
                 return BadRequest(new { ok = false, error = "Invalid email." });
             toEmail = dto.Email.Trim();
             destinationDisplay = MaskEmail(toEmail);
         }
-        else if (type == "mobile")
+        else if (type == TYPE_MOBILE)
         {
             if (string.IsNullOrWhiteSpace(dto.Mobile) || string.IsNullOrWhiteSpace(dto.CountryCode))
                 return BadRequest(new { ok = false, error = "Please enter a valid mobile number." });
 
             var (valid, validationError) = ValidateMobile(dto.CountryCode, dto.Mobile);
             if (!valid)
-                return BadRequest(new { ok = false, error = validationError });
+                return BadRequest(new { ok = false, error = ERROR_INVALID_MOBILE });
 
             destinationDisplay = MaskMobile(dto.CountryCode.Trim(), dto.Mobile.Trim());
         }
@@ -502,7 +493,7 @@ public class OtpController : Controller
             ResendCount = 0,
             NextResendAvailableAt = now.AddSeconds(RESEND_LOCK_SECONDS),
             CooldownUntil = DateTime.MinValue,
-            DeliveryStatus = "pending"
+            DeliveryStatus = DELIVERY_PENDING
         };
 
         string deliveryStatus;
@@ -522,7 +513,7 @@ public class OtpController : Controller
 
             // If Twilio is configured but send failed, block with an error.
             // "demo" (no SMS provider) continues normally and surfaces demoCode in the response.
-            if (status == "failed")
+            if (status == DELIVERY_FAILED)
             {
                 return Ok(new
                 {
@@ -557,14 +548,8 @@ public class OtpController : Controller
             deliveryError = record.DeliveryError,
             // demoCode is exposed when delivery is in demo or failed mode (no real OTP was delivered).
             // In production with working SMTP/SMS, deliveryStatus is "sent"/"queued" and demoCode is null.
-            demoCode = record.DeliveryStatus is "demo" or "failed" ? code : null,
-            message = deliveryStatus switch
-            {
-                "sent"   => $"OTP sent to {destinationDisplay}.",
-                "queued" => $"OTP sent to {destinationDisplay}.",
-                "demo"   => $"OTP sent to {destinationDisplay}.",
-                _        => $"OTP sent to {destinationDisplay}."
-            }
+            demoCode = record.DeliveryStatus is DELIVERY_DEMO or DELIVERY_FAILED ? code : null,
+            message = GetDeliveryStatusMessage(record.DeliveryStatus, destinationDisplay)
         });
     }
 
@@ -573,7 +558,7 @@ public class OtpController : Controller
     public async Task<IActionResult> Verify([FromBody] OtpVerifyDto dto)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.SessionId) || string.IsNullOrWhiteSpace(dto.Code))
-            return BadRequest(new { ok = false, error = "Invalid request." });
+            return BadRequest(new { ok = false, error = ERROR_INVALID_REQUEST });
 
         if (!_store.TryGetValue(dto.SessionId, out var rec))
             return NotFound(new { ok = false, error = "No active OTP session. Please request a new OTP." });
@@ -610,14 +595,14 @@ public class OtpController : Controller
         {
             Customer customer = null;
 
-            if (rec.Type == "email")
+            if (rec.Type == TYPE_EMAIL)
             {
                 // Email login: look up directly by email
                 var email = rec.Email?.Trim().ToLowerInvariant();
                 if (string.IsNullOrEmpty(email))
                     return Ok(new { ok = false, error = "Could not determine user identity from OTP session." });
 
-                customer = await _customerService.GetCustomerByEmailAsync(email);
+                customer = await _dependencies.CustomerService.GetCustomerByEmailAsync(email);
             }
             else
             {
@@ -626,14 +611,14 @@ public class OtpController : Controller
                 if (string.IsNullOrEmpty(fullPhone))
                     return Ok(new { ok = false, error = "Could not determine user identity from OTP session." });
 
-                var matches = await _customerService.GetAllCustomersAsync(phone: fullPhone, pageSize: 1);
+                var matches = await _dependencies.CustomerService.GetAllCustomersAsync(phone: fullPhone, pageSize: 1);
                 customer = matches.FirstOrDefault();
 
                 // Fallback: also check the legacy @otp.local email format
                 if (customer == null)
                 {
                     var legacyEmail = $"{rec.CountryCode?.TrimStart('+')}{rec.Mobile}@otp.local";
-                    customer = await _customerService.GetCustomerByEmailAsync(legacyEmail);
+                    customer = await _dependencies.CustomerService.GetCustomerByEmailAsync(legacyEmail);
                 }
             }
 
@@ -664,10 +649,10 @@ public class OtpController : Controller
             if (!customer.Active)
             {
                 customer.Active = true;
-                await _customerService.UpdateCustomerAsync(customer);
+                await _dependencies.CustomerService.UpdateCustomerAsync(customer);
             }
 
-            await _authenticationService.SignInAsync(customer, isPersistent: true);
+            await _dependencies.AuthenticationService.SignInAsync(customer, isPersistent: true);
 
             return Ok(new
             {
@@ -689,7 +674,7 @@ public class OtpController : Controller
     public async Task<IActionResult> Resend([FromBody] OtpResendDto dto)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.SessionId))
-            return BadRequest(new { ok = false, error = "Invalid request." });
+            return BadRequest(new { ok = false, error = ERROR_INVALID_REQUEST });
 
         if (!_store.TryGetValue(dto.SessionId, out var rec))
             return NotFound(new { ok = false, error = "No active OTP session." });
@@ -735,11 +720,11 @@ public class OtpController : Controller
         rec.VerifyAttempts = 0; // Reset so user gets full retry allowance on new OTP
         rec.ResendCount += 1;
         rec.NextResendAvailableAt = now.AddSeconds(RESEND_LOCK_SECONDS);
-        rec.DeliveryStatus = "pending";
+        rec.DeliveryStatus = DELIVERY_PENDING;
 
         string deliveryStatus;
 
-        if (rec.Type == "email" && !string.IsNullOrEmpty(rec.Email))
+        if (rec.Type == TYPE_EMAIL && !string.IsNullOrEmpty(rec.Email))
         {
             var (status, err) = await SendOtpEmailAsync(rec.Email, code, OTP_EXPIRY_SECONDS);
             deliveryStatus = status;
@@ -767,13 +752,7 @@ public class OtpController : Controller
             resendCount = rec.ResendCount,
             maxResends = MAX_RESENDS,
             deliveryStatus = rec.DeliveryStatus,
-            message = deliveryStatus switch
-            {
-                "sent"   => $"A new OTP has been sent to {rec.Destination}.",
-                "queued" => $"A new OTP has been sent to {rec.Destination}.",
-                "demo"   => $"A new OTP has been sent to {rec.Destination}.",
-                _        => $"A new OTP has been sent to {rec.Destination}."
-            }
+            message = GetDeliveryStatusMessage(rec.DeliveryStatus, rec.Destination)
         });
     }
 
@@ -808,11 +787,11 @@ public class OtpController : Controller
             return Ok(new { ok = false, error = "Last name is required." });
 
         // For phone OTP users, email is required
-        if (pending.Type == "mobile" && string.IsNullOrWhiteSpace(dto.Email))
+        if (pending.Type == TYPE_MOBILE && string.IsNullOrWhiteSpace(dto.Email))
             return Ok(new { ok = false, error = "Email address is required." });
 
         // Validate email format properly (not just Contains('@'))
-        if (pending.Type == "mobile")
+        if (pending.Type == TYPE_MOBILE)
         {
             var emailToCheck = dto.Email.Trim();
             if (emailToCheck.Length > 254 ||
@@ -822,7 +801,7 @@ public class OtpController : Controller
         }
 
         // For email OTP users, validate phone if provided
-        if (pending.Type == "email" && !string.IsNullOrWhiteSpace(dto.Phone))
+        if (pending.Type == TYPE_EMAIL && !string.IsNullOrWhiteSpace(dto.Phone))
         {
             // Extract country code and number from stored full phone (e.g. "+919876543210")
             // dto.Phone here is the full E.164 string built by the frontend
@@ -836,43 +815,41 @@ public class OtpController : Controller
         try
         {
             // Determine the account email: use real email for both flows
-            string accountEmail = pending.Type == "email"
+            string accountEmail = pending.Type == TYPE_EMAIL
                 ? pending.Email?.Trim().ToLowerInvariant()
                 : dto.Email.Trim().ToLowerInvariant();
 
             // Phone supplied during email-OTP registration (optional)
-            string phoneToStore = pending.Type == "mobile"
-                ? (pending.CountryCode ?? "") + pending.Mobile
-                : (string.IsNullOrWhiteSpace(dto.Phone) ? null : dto.Phone.Trim());
+            string phoneToStore = ExtractPhoneToStore(pending, dto);
 
             // Guard: check if this email is already registered
-            var existing = await _customerService.GetCustomerByEmailAsync(accountEmail);
+            var existing = await _dependencies.CustomerService.GetCustomerByEmailAsync(accountEmail);
             if (existing != null)
             {
                 // If phone was provided, update it on the existing account
                 if (!string.IsNullOrEmpty(phoneToStore) && string.IsNullOrEmpty(existing.Phone))
                 {
                     existing.Phone = phoneToStore;
-                    await _customerService.UpdateCustomerAsync(existing);
+                    await _dependencies.CustomerService.UpdateCustomerAsync(existing);
                 }
-                await _authenticationService.SignInAsync(existing, isPersistent: true);
+                await _dependencies.AuthenticationService.SignInAsync(existing, isPersistent: true);
                 return Ok(new { ok = true, isNewUser = false, redirectUrl = "/", message = "An account with this email already exists. Signed in." });
             }
 
             // If phone OTP: also guard against duplicate phone number
-            if (pending.Type == "mobile")
+            if (pending.Type == TYPE_MOBILE)
             {
                 var fullPhone = (pending.CountryCode ?? "") + pending.Mobile;
-                var phoneMatches = await _customerService.GetAllCustomersAsync(phone: fullPhone, pageSize: 1);
+                var phoneMatches = await _dependencies.CustomerService.GetAllCustomersAsync(phone: fullPhone, pageSize: 1);
                 var phoneExisting = phoneMatches.FirstOrDefault();
                 if (phoneExisting != null)
                 {
-                    await _authenticationService.SignInAsync(phoneExisting, isPersistent: true);
+                    await _dependencies.AuthenticationService.SignInAsync(phoneExisting, isPersistent: true);
                     return Ok(new { ok = true, isNewUser = false, redirectUrl = "/", message = "An account with this phone number already exists. Signed in." });
                 }
             }
 
-            var store = await _storeContext.GetCurrentStoreAsync();
+            var store = await _dependencies.StoreContext.GetCurrentStoreAsync();
             var newCustomer = new Customer
             {
                 CustomerGuid = Guid.NewGuid(),
@@ -881,7 +858,7 @@ public class OtpController : Controller
                 LastActivityDateUtc = DateTime.UtcNow,
                 RegisteredInStoreId = store.Id
             };
-            await _customerService.InsertCustomerAsync(newCustomer);
+            await _dependencies.CustomerService.InsertCustomerAsync(newCustomer);
 
             var randomPwd = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18)) + "!Aa1";
             var registrationRequest = new CustomerRegistrationRequest(
@@ -889,11 +866,11 @@ public class OtpController : Controller
                 accountEmail,
                 accountEmail,
                 randomPwd,
-                _customerSettings.DefaultPasswordFormat,
+                _dependencies.CustomerSettings.DefaultPasswordFormat,
                 store.Id,
                 isApproved: true);
 
-            var regResult = await _customerRegistrationService.RegisterCustomerAsync(registrationRequest);
+            var regResult = await _dependencies.CustomerRegistrationService.RegisterCustomerAsync(registrationRequest);
             if (!regResult.Success)
             {
                 var errs = string.Join("; ", regResult.Errors ?? new List<string>());
@@ -906,8 +883,8 @@ public class OtpController : Controller
             if (!string.IsNullOrEmpty(phoneToStore))
                 newCustomer.Phone = phoneToStore;
 
-            await _customerService.UpdateCustomerAsync(newCustomer);
-            await _authenticationService.SignInAsync(newCustomer, isPersistent: true);
+            await _dependencies.CustomerService.UpdateCustomerAsync(newCustomer);
+            await _dependencies.AuthenticationService.SignInAsync(newCustomer, isPersistent: true);
 
             _logger.LogInformation("New customer registered via OTP: {Email}", accountEmail);
 
