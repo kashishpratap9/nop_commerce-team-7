@@ -153,6 +153,8 @@ public partial record CustomerModel : BaseNopEntityModel, IAclSupportedModel
     [NopResourceDisplayName("Admin.Customers.Customers.Fields.Active")]
     public bool Active { get; set; }
 
+    public bool IsRiderAvailable { get; set; }
+
     [NopResourceDisplayName("Admin.Customers.Customers.Fields.Affiliate")]
     public int AffiliateId { get; set; }
 
