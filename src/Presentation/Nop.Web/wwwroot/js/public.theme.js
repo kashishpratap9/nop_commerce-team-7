@@ -33,14 +33,11 @@
         var btn = document.getElementById('theme-toggle-btn');
         if (!btn) return;
         var icon = btn.querySelector('.theme-icon');
-        var label = btn.querySelector('.theme-label');
         if (currentTheme === DARK) {
-            if (icon) icon.textContent = '\u2600\uFE0F';   // ☀️
-            if (label) label.textContent = 'Light';
+            if (icon) icon.textContent = '\uD83C\uDF19';   // 🌙
             btn.setAttribute('aria-label', 'Switch to light theme');
         } else {
-            if (icon) icon.textContent = '\uD83C\uDF19';   // 🌙
-            if (label) label.textContent = 'Dark';
+            if (icon) icon.textContent = '\u2600\uFE0F';   // ☀️
             btn.setAttribute('aria-label', 'Switch to dark theme');
         }
     }

@@ -115,27 +115,58 @@ input[type="text"], input[type="email"], input[type="tel"], input[type="password
 }
 [data-theme="dark"] a { color: var(--dark-gray-color); }
 
-/* Theme toggle button */
+/* Theme toggle - iOS-style sliding switch */
 .theme-toggle-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  background: var(--theme-btn-bg);
-  color: var(--theme-btn-color);
+  padding: 0;
+  background: none;
   border: none;
-  border-radius: 20px;
-  font-size: 13px;
-  font-family: Arial, Helvetica, sans-serif;
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
-  white-space: nowrap;
-  line-height: 1.4;
   vertical-align: middle;
+  flex-shrink: 0;
 }
-.theme-toggle-btn:hover { background: var(--theme-btn-hover-bg); }
-.theme-toggle-btn:focus-visible { outline: 2px solid var(--accent-blue-color); outline-offset: 2px; }
-.theme-toggle-btn .theme-icon { font-size: 15px; line-height: 1; }
+.theme-toggle-btn:focus-visible {
+  outline: 2px solid var(--accent-blue-color);
+  outline-offset: 3px;
+  border-radius: 30px;
+}
+
+.toggle-track {
+  position: relative;
+  width: 54px;
+  height: 28px;
+  background: #f59e0b;
+  border-radius: 14px;
+  transition: background 0.35s ease;
+  box-shadow: inset 0 1px 4px rgba(0,0,0,0.18), 0 0 0 1px rgba(0,0,0,0.06);
+}
+
+[data-theme="dark"] .toggle-track {
+  background: #3b3f5c;
+}
+
+.toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 5px rgba(0,0,0,0.28);
+  transition: transform 0.35s cubic-bezier(0.45, 1.4, 0.55, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+}
+
+[data-theme="dark"] .toggle-thumb {
+  transform: translateX(26px);
+}
 /* ====================================================== */
 
 * {
