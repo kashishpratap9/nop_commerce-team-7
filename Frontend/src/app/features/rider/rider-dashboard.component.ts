@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit, signal } from '@angular/core';
 import { RiderNotificationService, IncomingOrder } from './rider-notification.service';
 import { CommonModule } from '@angular/common';
 import { RiderApiService } from './rider-api.service';
@@ -30,9 +30,20 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
   private readonly lastUpdatedState = signal<string>('');
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
   private orderSub: Subscription | null = null;
+  private readonly orderTimers = new Map<number, ReturnType<typeof setTimeout>>();
+  private readonly orderStartTimes = new Map<number, number>(); // orderId → Date.now() when added
+  private countdownTick: ReturnType<typeof setInterval> | null = null;
+  private static readonly AUTO_REJECT_SECONDS = 15;
 
   /** Incoming orders waiting for Accept/Reject */
   readonly pendingOrders = signal<IncomingOrder[]>([]);
+
+  /** Returns remaining seconds for an order (computed from start timestamp) */
+  getCountdown(orderId: number): number {
+    const start = this.orderStartTimes.get(orderId);
+    if (start === undefined) return 0;
+    return Math.max(0, RiderDashboardComponent.AUTO_REJECT_SECONDS - Math.floor((Date.now() - start) / 1000));
+  }
 
   get dashboard(): RiderDashboardData | null {
     return this.dashboardState();
@@ -64,7 +75,9 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly riderApi: RiderApiService,
-    private readonly notificationService: RiderNotificationService
+    private readonly notificationService: RiderNotificationService,
+    private readonly ngZone: NgZone,
+    private readonly cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -83,6 +96,7 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       // Avoid duplicates
       if (!current.some(o => o.orderId === order.orderId)) {
         this.pendingOrders.set([...current, order]);
+        this.startOrderTimer(order.orderId);
       }
     });
 
@@ -95,11 +109,18 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       clearInterval(this.refreshTimer);
       this.refreshTimer = null;
     }
+    if (this.countdownTick) {
+      clearInterval(this.countdownTick);
+      this.countdownTick = null;
+    }
     this.orderSub?.unsubscribe();
+    // Clear all pending order timers
+    this.orderTimers.forEach((_, id) => this.clearOrderTimer(id));
     this.notificationService.disconnectFromHub();
   }
 
   acceptOrder(order: IncomingOrder): void {
+    this.clearOrderTimer(order.orderId);
     this.riderApi.acceptOrder(order.orderId).subscribe({
       next: () => {
         this.removePendingOrder(order.orderId);
@@ -123,7 +144,45 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
   }
 
   rejectOrder(order: IncomingOrder): void {
-    this.removePendingOrder(order.orderId);
+    this.clearOrderTimer(order.orderId);
+    this.riderApi.rejectOrder(order.orderId).subscribe({
+      next: () => this.removePendingOrder(order.orderId),
+      error: () => this.removePendingOrder(order.orderId)
+    });
+  }
+
+  private startOrderTimer(orderId: number): void {
+    this.orderStartTimes.set(orderId, Date.now());
+
+    // Start a single global tick that forces CD so getCountdown() re-evaluates in the template
+    if (!this.countdownTick) {
+      this.countdownTick = setInterval(() => this.cdr.detectChanges(), 500);
+    }
+
+    // Auto-reject after 15 seconds
+    const timer = setTimeout(() => {
+      this.clearOrderTimer(orderId);
+      this.riderApi.rejectOrder(orderId).subscribe({
+        next: () => { this.removePendingOrder(orderId); this.cdr.detectChanges(); },
+        error: () => { this.removePendingOrder(orderId); this.cdr.detectChanges(); }
+      });
+    }, RiderDashboardComponent.AUTO_REJECT_SECONDS * 1000);
+    this.orderTimers.set(orderId, timer);
+  }
+
+  private clearOrderTimer(orderId: number): void {
+    const timer = this.orderTimers.get(orderId);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.orderTimers.delete(orderId);
+    }
+    this.orderStartTimes.delete(orderId);
+
+    // Stop global tick if no more pending orders
+    if (this.orderStartTimes.size === 0 && this.countdownTick) {
+      clearInterval(this.countdownTick);
+      this.countdownTick = null;
+    }
   }
 
   private removePendingOrder(orderId: number): void {

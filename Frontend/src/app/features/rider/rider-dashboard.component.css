@@ -346,6 +346,30 @@ h1 {
   color: #ffe49b;
 }
 
+.order-countdown {
+  margin-left: auto;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #fff;
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+
+.order-countdown.urgent {
+  background: rgba(255, 60, 60, 0.3);
+  border-color: rgba(255, 80, 80, 0.7);
+  color: #ff9999;
+  animation: countdown-pulse 0.5s infinite alternate;
+}
+
+@keyframes countdown-pulse {
+  from { opacity: 1; }
+  to   { opacity: 0.6; }
+}
+
 .order-card-body {
   display: flex;
   flex-wrap: wrap;
