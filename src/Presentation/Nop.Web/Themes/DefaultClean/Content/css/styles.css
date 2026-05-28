@@ -147,6 +147,33 @@ input[type="text"], input[type="email"], input[type="tel"], input[type="password
   background-color: var(--primary-hover);
 }
 
+/* Dark mode — secondary action buttons (wishlist / compare / email-a-friend icons) */
+[data-theme="dark"] .overview .button-2,
+[data-theme="dark"] .variant-overview .button-2 {
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+[data-theme="dark"] .overview .button-2:hover,
+[data-theme="dark"] .overview .button-2:focus,
+[data-theme="dark"] .variant-overview .button-2:hover,
+[data-theme="dark"] .variant-overview .button-2:focus {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+[data-theme="dark"] .overview .add-to-wishlist-button,
+[data-theme="dark"] .variant-overview .add-to-wishlist-button,
+[data-theme="dark"] .overview .add-to-compare-list-button,
+[data-theme="dark"] .variant-overview .add-to-compare-list-button,
+[data-theme="dark"] .overview .email-a-friend-button,
+[data-theme="dark"] .variant-overview .email-a-friend-button,
+[data-theme="dark"] .overview .subscribe-button,
+[data-theme="dark"] .variant-overview .subscribe-button,
+[data-theme="dark"] .overview .download-sample-button,
+[data-theme="dark"] .variant-overview .download-sample-button {
+  background-image: none;
+  padding-left: 15px;
+}
+
 /* Theme toggle - iOS-style sliding switch */
 .theme-toggle-btn {
   position: fixed;
@@ -2525,7 +2552,7 @@ label, label + * {
   display: block;
   width: 100%;
   border: none;
-  background-color: #eaeaea;
+  background-color: var(--surface-alt-bg);
   background-position: left center;
   background-repeat: no-repeat;
   padding: 12px 15px 12px 40px;
@@ -2538,7 +2565,7 @@ label, label + * {
 .overview .button-2:focus,
 .variant-overview .button-2:hover,
 .variant-overview .button-2:focus {
-  background-color: #ddd;
+  background-color: var(--surface-subtle-bg);
 }
 
 .overview .add-to-compare-list-button {
