@@ -10,6 +10,88 @@
   display: block;
 }
 
+/* ── Incoming Orders ──────────────────────────────────────────── */
+.incoming-orders {
+  margin-bottom: 24px;
+  padding: 20px;
+  border-left: 4px solid #f5a623;
+  animation: pulse-border 1.5s infinite alternate;
+}
+
+@keyframes pulse-border {
+  from { border-left-color: #f5a623; }
+  to   { border-left-color: #ff6b35; }
+}
+
+.order-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.08);
+  flex-wrap: wrap;
+}
+
+.order-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-card-info strong {
+  font-size: 1rem;
+  color: #fff;
+}
+
+.order-total {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #f5a623;
+}
+
+.order-address {
+  font-size: 0.82rem;
+  opacity: 0.75;
+}
+
+.order-card-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-accept {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn-accept:hover { opacity: 0.88; }
+
+.btn-reject {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn-reject:hover { opacity: 0.88; }
+
+
+
 .dashboard-page {
   min-height: 100vh;
   display: grid;
