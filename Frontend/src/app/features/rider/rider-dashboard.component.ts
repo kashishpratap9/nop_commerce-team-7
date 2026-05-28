@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit, signal } from '@angular/core';
 import { RiderNotificationService, IncomingOrder } from './rider-notification.service';
 import { CommonModule } from '@angular/common';
 import { RiderApiService } from './rider-api.service';
@@ -11,6 +11,11 @@ import { Subscription } from 'rxjs';
  * Includes profile, status toggle, earnings, active jobs, available orders,
  * delivery history highlights, and logout action.
  * Connects to the SignalR hub to receive real-time new order notifications.
+ *
+ * FIX: NgZone injected so that setInterval / setTimeout created inside SignalR
+ * callbacks (which run outside Angular's zone) are wrapped with ngZone.run().
+ * Without this, signal updates from the countdown tick never trigger change
+ * detection, so the timer displays 0 and the auto-reject never fires visually.
  */
 @Component({
   selector: 'app-rider-dashboard',
@@ -30,19 +35,25 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
   private readonly lastUpdatedState = signal<string>('');
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
   private orderSub: Subscription | null = null;
+  private expiredSub: Subscription | null = null;
+  private acceptedSub: Subscription | null = null;
   private readonly orderTimers = new Map<number, ReturnType<typeof setTimeout>>();
-  private readonly orderStartTimes = new Map<number, number>(); // orderId → Date.now() when added
   private countdownTick: ReturnType<typeof setInterval> | null = null;
-  private static readonly AUTO_REJECT_SECONDS = 15;
+  private static readonly AUTO_REJECT_SECONDS = 60;
 
   /** Incoming orders waiting for Accept/Reject */
   readonly pendingOrders = signal<IncomingOrder[]>([]);
 
-  /** Returns remaining seconds for an order (computed from start timestamp) */
+  /** Remaining seconds per orderId — updated by a setInterval tick */
+  readonly orderCountdowns = signal<Partial<Record<number, number>>>({});
+
   getCountdown(orderId: number): number {
-    const start = this.orderStartTimes.get(orderId);
-    if (start === undefined) return 0;
-    return Math.max(0, RiderDashboardComponent.AUTO_REJECT_SECONDS - Math.floor((Date.now() - start) / 1000));
+    return this.orderCountdowns()[orderId] ?? 0;
+  }
+
+  getCountdownPercent(orderId: number, totalSeconds: number): number {
+    const remaining = this.orderCountdowns()[orderId] ?? 0;
+    return Math.round((remaining / totalSeconds) * 100);
   }
 
   get dashboard(): RiderDashboardData | null {
@@ -76,8 +87,7 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
   constructor(
     private readonly riderApi: RiderApiService,
     private readonly notificationService: RiderNotificationService,
-    private readonly ngZone: NgZone,
-    private readonly cdr: ChangeDetectorRef
+    private readonly ngZone: NgZone   // ← ADDED: needed to bring SignalR callbacks back into Angular's zone
   ) {}
 
   ngOnInit(): void {
@@ -86,7 +96,12 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       next: (session) => {
         if (session?.customerId) {
           this.notificationService.connectToHub(session.customerId);
+        } else {
+          console.warn('[Dashboard] Session returned no customerId — SignalR hub not connected');
         }
+      },
+      error: (err) => {
+        console.error('[Dashboard] getSession() failed — SignalR hub not connected:', err);
       }
     });
 
@@ -96,8 +111,20 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       // Avoid duplicates
       if (!current.some(o => o.orderId === order.orderId)) {
         this.pendingOrders.set([...current, order]);
-        this.startOrderTimer(order.orderId);
+        this.startOrderTimer(order.orderId, order.expiresInSeconds ?? RiderDashboardComponent.AUTO_REJECT_SECONDS);
       }
+    });
+
+    // Server confirmed the timer expired — dismiss the card silently
+    this.expiredSub = this.notificationService.orderExpired$.subscribe(orderId => {
+      this.clearOrderTimer(orderId);
+      this.removePendingOrder(orderId);
+    });
+
+    // Another rider accepted — dismiss this rider's card
+    this.acceptedSub = this.notificationService.orderAccepted$.subscribe(orderId => {
+      this.clearOrderTimer(orderId);
+      this.removePendingOrder(orderId);
     });
 
     this.loadDashboard(true);
@@ -114,8 +141,10 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       this.countdownTick = null;
     }
     this.orderSub?.unsubscribe();
-    // Clear all pending order timers
-    this.orderTimers.forEach((_, id) => this.clearOrderTimer(id));
+    this.expiredSub?.unsubscribe();
+    this.acceptedSub?.unsubscribe();
+    this.orderTimers.forEach((t) => clearTimeout(t));
+    this.orderTimers.clear();
     this.notificationService.disconnectFromHub();
   }
 
@@ -151,22 +180,53 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
-  private startOrderTimer(orderId: number): void {
-    this.orderStartTimes.set(orderId, Date.now());
+  /**
+   * Starts a per-order countdown and schedules an auto-reject.
+   *
+   * FIX: Both setInterval (countdown tick) and setTimeout (auto-reject) are now
+   * wrapped in this.ngZone.run(). SignalR hub callbacks execute outside Angular's
+   * NgZone, so any timers created inside them also run outside the zone. Angular
+   * signals only schedule change detection when a signal write happens inside the
+   * zone (or via the signals scheduler microtask). Without ngZone.run(), the
+   * orderCountdowns signal updates every second but Angular never re-renders, so
+   * the countdown appears frozen at the initial value and the auto-reject fires
+   * the HTTP call but the card is never removed from the view.
+   */
+  private startOrderTimer(orderId: number, seconds: number = RiderDashboardComponent.AUTO_REJECT_SECONDS): void {
+    // Set initial countdown value — this write happens synchronously inside the
+    // subscriber which may already be outside zone, so wrap it too.
+    this.ngZone.run(() => {
+      this.orderCountdowns.update(prev => ({ ...prev, [orderId]: seconds }));
+    });
 
-    // Start a single global tick that forces CD so getCountdown() re-evaluates in the template
+    // Start the global 1-second tick only once — reused across all pending orders.
     if (!this.countdownTick) {
-      this.countdownTick = setInterval(() => this.cdr.detectChanges(), 500);
+      // ↓ FIXED: wrap setInterval in ngZone.run() so every tick is inside the zone
+      this.countdownTick = this.ngZone.run(() =>
+        setInterval(() => {
+          this.orderCountdowns.update(prev => {
+            const next = { ...prev };
+            Object.keys(next).forEach(k => {
+              next[+k] = Math.max(0, (next[+k] ?? 0) - 1);
+            });
+            return next;
+          });
+        }, 1000)
+      );
     }
 
-    // Auto-reject after 15 seconds
-    const timer = setTimeout(() => {
-      this.clearOrderTimer(orderId);
-      this.riderApi.rejectOrder(orderId).subscribe({
-        next: () => { this.removePendingOrder(orderId); this.cdr.detectChanges(); },
-        error: () => { this.removePendingOrder(orderId); this.cdr.detectChanges(); }
-      });
-    }, RiderDashboardComponent.AUTO_REJECT_SECONDS * 1000);
+    // ↓ FIXED: wrap setTimeout in ngZone.run() so removePendingOrder() triggers
+    //   change detection and the card is actually removed from the DOM.
+    const timer = this.ngZone.run(() =>
+      setTimeout(() => {
+        this.clearOrderTimer(orderId);
+        this.riderApi.rejectOrder(orderId).subscribe({
+          next: () => this.removePendingOrder(orderId),
+          error: () => this.removePendingOrder(orderId)
+        });
+      }, seconds * 1000)
+    );
+
     this.orderTimers.set(orderId, timer);
   }
 
@@ -176,10 +236,14 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       clearTimeout(timer);
       this.orderTimers.delete(orderId);
     }
-    this.orderStartTimes.delete(orderId);
+    this.orderCountdowns.update(prev => {
+      const next = { ...prev };
+      delete next[orderId];
+      return next;
+    });
 
-    // Stop global tick if no more pending orders
-    if (this.orderStartTimes.size === 0 && this.countdownTick) {
+    // Stop global tick when no more pending orders
+    if (this.orderTimers.size === 0 && this.countdownTick) {
       clearInterval(this.countdownTick);
       this.countdownTick = null;
     }

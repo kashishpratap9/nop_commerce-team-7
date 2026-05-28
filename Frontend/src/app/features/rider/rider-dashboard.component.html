@@ -43,15 +43,35 @@
         <div class="order-card-header">
           <span class="order-id">Order #{{ order.orderId }}</span>
           <span class="order-total-badge">{{ order.orderTotal }}</span>
-          <span class="order-countdown" [class.urgent]="getCountdown(order.orderId) <= 5">
-            ⏱ {{ getCountdown(order.orderId) }}s
-          </span>
-          </div>
+        </div>
         <div class="order-card-body">
           <span *ngIf="order.customerName" class="order-meta">👤 {{ order.customerName }}</span>
           <span *ngIf="order.customerPhone" class="order-meta">📞 {{ order.customerPhone }}</span>
           <span *ngIf="order.shippingAddress" class="order-meta order-address">📍 {{ order.shippingAddress }}</span>
         </div>
+
+        <!-- ── Countdown timer — only shown while timer is running ── -->
+        <div class="countdown-row" *ngIf="getCountdown(order.orderId) > 0">
+          <div class="countdown-circle"
+               [class.warn]="(orderCountdowns()[order.orderId] ?? 0) <= 20"
+               [class.urgent]="(orderCountdowns()[order.orderId] ?? 0) <= 10">
+            <span class="countdown-number">{{ orderCountdowns()[order.orderId] ?? 0 }}</span>
+            <span class="countdown-unit">sec</span>
+          </div>
+          <div class="countdown-bar-wrap">
+            <div class="countdown-label-text">
+              Auto-rejected in <strong>{{ orderCountdowns()[order.orderId] ?? 0 }}s</strong> — respond now!
+            </div>
+            <div class="countdown-bar-track">
+              <div class="countdown-bar-fill"
+                   [class.warn]="(orderCountdowns()[order.orderId] ?? 0) <= 20"
+                   [class.urgent]="(orderCountdowns()[order.orderId] ?? 0) <= 10"
+                   [style.width.%]="getCountdownPercent(order.orderId, order.expiresInSeconds ?? 60)">
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="order-card-actions">
           <button class="btn-accept" (click)="acceptOrder(order)">✅ Accept</button>
           <button class="btn-reject" (click)="rejectOrder(order)">❌ Reject</button>

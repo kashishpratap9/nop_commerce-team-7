@@ -10,6 +10,110 @@
   display: block;
 }
 
+/* ── Countdown timer row ─────────────────────────────────────────────────── */
+
+.countdown-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0 4px;
+}
+
+.countdown-circle {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid #f5a623;
+  background: rgba(245, 166, 35, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.3s, background 0.3s;
+  animation: ring-pulse 1s infinite alternate;
+}
+
+.countdown-circle.warn {
+  border-color: #fb923c;
+  background: rgba(251, 146, 60, 0.2);
+}
+
+.countdown-circle.urgent {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.25);
+  animation: ring-urgent 0.4s infinite alternate;
+}
+
+@keyframes ring-pulse {
+  from { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.4); }
+  to   { box-shadow: 0 0 0 8px rgba(245, 166, 35, 0); }
+}
+
+@keyframes ring-urgent {
+  from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  to   { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+}
+
+.countdown-number {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+}
+
+.countdown-unit {
+  font-size: 0.65rem;
+  color: rgba(255,255,255,0.7);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.countdown-bar-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.countdown-label-text {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.8);
+}
+
+.countdown-label-text strong {
+  color: #f5a623;
+}
+
+.countdown-bar-track {
+  height: 8px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.countdown-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f5a623, #ffd700);
+  border-radius: 999px;
+  transition: width 1s linear, background 0.3s;
+}
+
+.countdown-bar-fill.warn {
+  background: linear-gradient(90deg, #fb923c, #f97316);
+}
+
+.countdown-bar-fill.urgent {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+  animation: bar-flash 0.5s infinite alternate;
+}
+
+@keyframes bar-flash {
+  from { opacity: 1; }
+  to   { opacity: 0.6; }
+}
+
 /* ── Incoming Orders ──────────────────────────────────────────── */
 .incoming-orders {
   margin-bottom: 24px;
@@ -344,30 +448,6 @@ h1 {
   font-size: 0.85rem;
   font-weight: 700;
   color: #ffe49b;
-}
-
-.order-countdown {
-  margin-left: auto;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 999px;
-  padding: 0.2rem 0.65rem;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #fff;
-  transition: background 0.3s, color 0.3s, border-color 0.3s;
-}
-
-.order-countdown.urgent {
-  background: rgba(255, 60, 60, 0.3);
-  border-color: rgba(255, 80, 80, 0.7);
-  color: #ff9999;
-  animation: countdown-pulse 0.5s infinite alternate;
-}
-
-@keyframes countdown-pulse {
-  from { opacity: 1; }
-  to   { opacity: 0.6; }
 }
 
 .order-card-body {

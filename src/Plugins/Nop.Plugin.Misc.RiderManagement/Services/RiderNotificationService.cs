@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nop.Plugin.Misc.RiderManagement.Domains;
 using Nop.Plugin.Misc.RiderManagement.Hubs;
@@ -10,12 +11,18 @@ namespace Nop.Plugin.Misc.RiderManagement.Services;
 /// Broadcasts real-time push notifications to all available riders via SignalR.
 /// Implements exponential-backoff retry (up to 3 attempts) per rider group so
 /// transient hub failures do not silently drop notifications.
+/// After a notification is sent, a 30-second auto-rejection timer fires:
+/// if no rider has accepted the order by then, an <c>OrderNotificationExpired</c>
+/// event is pushed to every rider who was originally notified so their UI cards
+/// are automatically dismissed.
 /// </summary>
 public class RiderNotificationService : IRiderNotificationService
 {
     #region Fields
 
     private const int MaxRetries = 3;
+    private const int AutoRejectSeconds = 60;
+
     private static readonly TimeSpan[] RetryDelays =
     [
         TimeSpan.FromSeconds(1),
@@ -26,6 +33,7 @@ public class RiderNotificationService : IRiderNotificationService
     private readonly IDeliveryOrderService _deliveryOrderService;
     private readonly IHubContext<RiderNotificationHub> _hubContext;
     private readonly IRiderService _riderService;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly ILogger<RiderNotificationService> _logger;
 
     #endregion
@@ -36,11 +44,13 @@ public class RiderNotificationService : IRiderNotificationService
         IDeliveryOrderService deliveryOrderService,
         IHubContext<RiderNotificationHub> hubContext,
         IRiderService riderService,
+        IServiceScopeFactory serviceScopeFactory,
         ILogger<RiderNotificationService> logger)
     {
         _deliveryOrderService = deliveryOrderService;
         _hubContext = hubContext;
         _riderService = riderService;
+        _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
     }
 
@@ -102,6 +112,33 @@ public class RiderNotificationService : IRiderNotificationService
             SendToRiderWithRetryAsync(rider.CustomerId, orderId, orderTotal, shippingAddress, customerName, customerPhone));
 
         await Task.WhenAll(tasks);
+
+        // Capture the list of notified customer IDs and start the auto-rejection timer.
+        // The timer runs entirely in a background thread so it does not block the request.
+        var notifiedCustomerIds = availableRiders.Select(r => r.CustomerId).ToList();
+        _ = AutoRejectAfterDelayAsync(orderId, notifiedCustomerIds);
+    }
+
+    /// <inheritdoc/>
+    public async Task BroadcastOrderAcceptedAsync(int orderId, int acceptingRiderCustomerId)
+    {
+        // Notify every active rider except the one who accepted so they dismiss their cards.
+        var riders = await _riderService.GetAllRidersAsync(statusId: (int)RiderStatus.Active);
+
+        var broadcastTasks = riders
+            .Where(r => r.CustomerId != acceptingRiderCustomerId)
+            .Select(r =>
+            {
+                var groupName = RiderNotificationHub.GetGroupName(r.CustomerId);
+                return _hubContext.Clients.Group(groupName)
+                    .SendAsync("OrderAlreadyAccepted", new { orderId });
+            });
+
+        await Task.WhenAll(broadcastTasks);
+
+        _logger.LogInformation(
+            "RiderNotification: broadcast OrderAlreadyAccepted for orderId={OrderId} (accepted by customerId={CustomerId}).",
+            orderId, acceptingRiderCustomerId);
     }
 
     #endregion
@@ -119,13 +156,14 @@ public class RiderNotificationService : IRiderNotificationService
         var groupName = RiderNotificationHub.GetGroupName(riderCustomerId);
         var payload = new
         {
-            notificationId = $"order-{orderId}",   // same id for all riders → each deduplicates per-browser
+            notificationId = $"order-{orderId}",
             orderId,
             orderTotal,
             shippingAddress,
             customerName,
             customerPhone,
-            sentAtUtc = DateTime.UtcNow
+            sentAtUtc = DateTime.UtcNow,
+            expiresInSeconds = AutoRejectSeconds
         };
 
         for (var attempt = 1; attempt <= MaxRetries; attempt++)
@@ -155,6 +193,55 @@ public class RiderNotificationService : IRiderNotificationService
         _logger.LogError(
             "RiderNotification: all {Max} attempts exhausted for customerId={CustomerId}, orderId={OrderId}.",
             MaxRetries, riderCustomerId, orderId);
+    }
+
+    /// <summary>
+    /// Waits <see cref="AutoRejectSeconds"/> seconds, then checks whether the delivery order
+    /// is still <see cref="DeliveryOrderStatus.Pending"/> (i.e. no rider accepted it).
+    /// If so, broadcasts <c>OrderNotificationExpired</c> to every rider who was originally
+    /// notified, causing their dashboard cards to be auto-dismissed.
+    /// Uses a fresh DI scope so it is safe to call after the originating HTTP request ends.
+    /// </summary>
+    private async Task AutoRejectAfterDelayAsync(int orderId, IReadOnlyList<int> notifiedCustomerIds)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(AutoRejectSeconds));
+
+        try
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var deliveryOrderService = scope.ServiceProvider.GetRequiredService<IDeliveryOrderService>();
+
+            var deliveryOrder = await deliveryOrderService.GetDeliveryOrderByOrderIdAsync(orderId);
+
+            // If the order was already accepted (or does not exist), do nothing.
+            if (deliveryOrder == null || deliveryOrder.Status != DeliveryOrderStatus.Pending)
+            {
+                _logger.LogInformation(
+                    "RiderNotification: auto-reject skipped for orderId={OrderId} — order status is {Status}.",
+                    orderId, deliveryOrder?.Status.ToString() ?? "not found");
+                return;
+            }
+
+            // Broadcast expiry to all riders who received the original notification.
+            var expiredPayload = new { orderId };
+            var broadcastTasks = notifiedCustomerIds.Select(customerId =>
+            {
+                var groupName = RiderNotificationHub.GetGroupName(customerId);
+                return _hubContext.Clients.Group(groupName)
+                    .SendAsync("OrderNotificationExpired", expiredPayload);
+            });
+
+            await Task.WhenAll(broadcastTasks);
+
+            _logger.LogInformation(
+                "RiderNotification: order {OrderId} auto-rejected after {Seconds}s — notified {Count} rider(s).",
+                orderId, AutoRejectSeconds, notifiedCustomerIds.Count);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex,
+                "RiderNotification: auto-reject broadcast failed for orderId={OrderId}.", orderId);
+        }
     }
 
     #endregion

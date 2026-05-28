@@ -40,6 +40,13 @@ public static class RiderManagementDefaults
     /// <summary>Rider-facing dashboard route name.</summary>
     public const string RiderDashboardRouteName = "Plugin.Misc.RiderManagement.RiderDashboard";
 
+    // Rider order actions (accept / reject)
+    /// <summary>Rider API: accept an order notification.</summary>
+    public const string RiderOrderAcceptRouteName = "Plugin.Misc.RiderManagement.RiderOrder.Accept";
+
+    /// <summary>Rider API: reject an order notification.</summary>
+    public const string RiderOrderRejectRouteName = "Plugin.Misc.RiderManagement.RiderOrder.Reject";
+
     // SignalR
     /// <summary>URL path where the SignalR notification hub is mounted.</summary>
     public const string RiderNotificationHubPath = "/hubs/rider-notifications";
