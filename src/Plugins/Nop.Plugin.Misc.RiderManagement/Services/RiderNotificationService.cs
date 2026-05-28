@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 using Nop.Plugin.Misc.RiderManagement.Domains;
 using Nop.Plugin.Misc.RiderManagement.Hubs;
+using Nop.Plugin.Misc.RiderManagement.Services;
 
 namespace Nop.Plugin.Misc.RiderManagement.Services;
 
@@ -22,6 +23,7 @@ public class RiderNotificationService : IRiderNotificationService
         TimeSpan.FromSeconds(7)
     ];
 
+    private readonly IDeliveryOrderService _deliveryOrderService;
     private readonly IHubContext<RiderNotificationHub> _hubContext;
     private readonly IRiderService _riderService;
     private readonly ILogger<RiderNotificationService> _logger;
@@ -31,10 +33,12 @@ public class RiderNotificationService : IRiderNotificationService
     #region Ctor
 
     public RiderNotificationService(
+        IDeliveryOrderService deliveryOrderService,
         IHubContext<RiderNotificationHub> hubContext,
         IRiderService riderService,
         ILogger<RiderNotificationService> logger)
     {
+        _deliveryOrderService = deliveryOrderService;
         _hubContext = hubContext;
         _riderService = riderService;
         _logger = logger;
@@ -48,11 +52,29 @@ public class RiderNotificationService : IRiderNotificationService
     public async Task SendNewOrderToAllAvailableRidersAsync(
         int orderId,
         string orderTotal,
-        string shippingAddress)
+        string shippingAddress,
+        string deliveryCity,
+        string customerName,
+        string customerPhone)
     {
         // Get all active, available riders
         var riders = await _riderService.GetAllRidersAsync(statusId: (int)RiderStatus.Active);
         var availableRiders = riders.Where(r => r.IsAvailable).ToList();
+
+        // Filter by location: only notify riders whose CurrentLocation matches the delivery city.
+        // If the rider has no location set, or the city is unknown, include them as fallback.
+        if (!string.IsNullOrWhiteSpace(deliveryCity))
+        {
+            var locationMatched = availableRiders
+                .Where(r => string.IsNullOrWhiteSpace(r.CurrentLocation) ||
+                            r.CurrentLocation.Contains(deliveryCity, StringComparison.OrdinalIgnoreCase) ||
+                            deliveryCity.Contains(r.CurrentLocation, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            // If at least one rider is in that city, use only them; otherwise fall back to all.
+            if (locationMatched.Count > 0)
+                availableRiders = locationMatched;
+        }
 
         if (availableRiders.Count == 0)
         {
@@ -61,8 +83,23 @@ public class RiderNotificationService : IRiderNotificationService
             return;
         }
 
+        // Sort by fewest active (Assigned) delivery orders — give priority to less-busy riders.
+        var riderActiveOrderCounts = new Dictionary<int, int>();
+        foreach (var rider in availableRiders)
+        {
+            var riderOrders = await _deliveryOrderService.GetDeliveryOrdersByRiderIdAsync(rider.Id);
+            riderActiveOrderCounts[rider.Id] = riderOrders.Count(o => o.Status == DeliveryOrderStatus.Assigned);
+        }
+        availableRiders = availableRiders
+            .OrderBy(r => riderActiveOrderCounts[r.Id])
+            .ToList();
+
+        _logger.LogInformation(
+            "RiderNotification: notifying {Count} rider(s) in city '{City}' for orderId={OrderId}.",
+            availableRiders.Count, deliveryCity, orderId);
+
         var tasks = availableRiders.Select(rider =>
-            SendToRiderWithRetryAsync(rider.CustomerId, orderId, orderTotal, shippingAddress));
+            SendToRiderWithRetryAsync(rider.CustomerId, orderId, orderTotal, shippingAddress, customerName, customerPhone));
 
         await Task.WhenAll(tasks);
     }
@@ -75,7 +112,9 @@ public class RiderNotificationService : IRiderNotificationService
         int riderCustomerId,
         int orderId,
         string orderTotal,
-        string shippingAddress)
+        string shippingAddress,
+        string customerName,
+        string customerPhone)
     {
         var groupName = RiderNotificationHub.GetGroupName(riderCustomerId);
         var payload = new
@@ -84,6 +123,8 @@ public class RiderNotificationService : IRiderNotificationService
             orderId,
             orderTotal,
             shippingAddress,
+            customerName,
+            customerPhone,
             sentAtUtc = DateTime.UtcNow
         };
 

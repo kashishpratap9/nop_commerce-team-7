@@ -48,15 +48,20 @@ public class Rider : BaseEntity
     public string RiderStatus { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the rider is available for new assignments.
-    /// Must be true for a rider to be assigned to an order.
+    /// Gets or sets a value indicating whether the rider is available for new assignments
+    /// and to receive new order notifications. Single source of truth — Availability mirrors this.
     /// </summary>
     public bool IsAvailable { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the rider is available to receive new orders.
+    /// Availability alias — always mirrors IsAvailable.
+    /// Kept for API/ORM compatibility; set via IsAvailable.
     /// </summary>
-    public bool Availability { get; set; }
+    public bool Availability
+    {
+        get => IsAvailable;
+        set => IsAvailable = value;
+    }
 
     /// <summary>
     /// Gets or sets the rider's vehicle type (Bike, Scooter, Car, etc).

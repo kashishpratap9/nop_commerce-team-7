@@ -153,7 +153,6 @@ public class RiderService : IRiderService
         rider.IsOnline = isOnline;
         rider.RiderStatus = isOnline ? "Online" : "Offline";
         rider.IsAvailable = availability;
-        rider.Availability = availability;
         rider.UpdatedAtUtc = DateTime.UtcNow;
 
         await _riderRepository.UpdateAsync(rider);
@@ -201,8 +200,6 @@ public class RiderService : IRiderService
         if (string.IsNullOrWhiteSpace(rider.RiderStatus))
             rider.RiderStatus = rider.IsOnline ? "Online" : "Offline";
 
-        rider.Availability = rider.IsAvailable;
-
         if (rider.CreatedAtUtc == default)
             rider.CreatedAtUtc = DateTime.UtcNow;
 
@@ -217,7 +214,6 @@ public class RiderService : IRiderService
         ArgumentNullException.ThrowIfNull(rider);
 
         rider.RiderStatus = rider.IsOnline ? "Online" : "Offline";
-        rider.Availability = rider.IsAvailable;
         rider.UpdatedAtUtc = DateTime.UtcNow;
 
         await _riderRepository.UpdateAsync(rider);

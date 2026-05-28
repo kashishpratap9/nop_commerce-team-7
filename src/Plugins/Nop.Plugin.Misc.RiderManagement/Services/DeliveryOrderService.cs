@@ -60,6 +60,15 @@ public class DeliveryOrderService : IDeliveryOrderService
         // Get or create delivery order record
         var deliveryOrder = await GetDeliveryOrderByOrderIdAsync(orderId);
 
+        // Race-condition guard: if another rider already accepted this order, reject.
+        if (deliveryOrder != null &&
+            deliveryOrder.Status == DeliveryOrderStatus.Assigned &&
+            deliveryOrder.RiderId.HasValue)
+        {
+            throw new InvalidOperationException(
+                $"Order {orderId} has already been accepted by rider {deliveryOrder.RiderId}.");
+        }
+
         if (deliveryOrder == null)
         {
             // First assignment — create the record
@@ -75,14 +84,14 @@ public class DeliveryOrderService : IDeliveryOrderService
         }
         else
         {
-            // Reassignment — update existing mapping (no duplicate)
+            // Pending → Assigned
             deliveryOrder.RiderId = riderId;
             deliveryOrder.Status = DeliveryOrderStatus.Assigned;
             deliveryOrder.AssignedAtUtc = DateTime.UtcNow;
             await _deliveryOrderRepository.UpdateAsync(deliveryOrder);
         }
 
-        // Mark rider as unavailable after assignment
+        // Mark rider as unavailable so they don't receive new orders while on a delivery
         rider.IsAvailable = false;
         await _riderRepository.UpdateAsync(rider);
 
