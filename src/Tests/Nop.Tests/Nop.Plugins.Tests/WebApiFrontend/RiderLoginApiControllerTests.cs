@@ -7,6 +7,7 @@ using Nop.Plugin.Misc.RiderManagement.Domains;
 using Nop.Plugin.Misc.RiderManagement.Services;
 using Nop.Plugin.Misc.WebApi.Frontend.Controllers;
 using Nop.Services.Customers;
+using Nop.Services.Orders;
 using NUnit.Framework;
 
 namespace Nop.Tests.Nop.Plugins.Tests.WebApiFrontend;
@@ -20,6 +21,8 @@ public class RiderLoginApiControllerTests
     #region Fields
 
     private Mock<ICustomerService> _customerServiceMock;
+    private Mock<IDeliveryOrderService> _deliveryOrderServiceMock;
+    private Mock<IOrderService> _orderServiceMock;
     private Mock<IRiderService> _riderServiceMock;
     private Mock<IWorkContext> _workContextMock;
     private Mock<ILogger<RiderPortalApiController>> _loggerMock;
@@ -34,12 +37,16 @@ public class RiderLoginApiControllerTests
     public void SetUp()
     {
         _customerServiceMock = new Mock<ICustomerService>();
+        _deliveryOrderServiceMock = new Mock<IDeliveryOrderService>();
+        _orderServiceMock = new Mock<IOrderService>();
         _riderServiceMock = new Mock<IRiderService>();
         _workContextMock = new Mock<IWorkContext>();
         _loggerMock = new Mock<ILogger<RiderPortalApiController>>();
 
         _controller = new RiderPortalApiController(
             _customerServiceMock.Object,
+            _deliveryOrderServiceMock.Object,
+            _orderServiceMock.Object,
             _riderServiceMock.Object,
             _workContextMock.Object,
             _loggerMock.Object);
