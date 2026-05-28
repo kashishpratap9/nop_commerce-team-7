@@ -21,6 +21,10 @@ public class RiderDashboardData
 
     public int ActiveDeliveries { get; set; }
 
+    public int? ActiveOrderId { get; set; }
+
+    public List<int> ActiveOrderIds { get; set; } = [];
+
     public int AvailableOrders { get; set; }
 
     public int DeliveredCount { get; set; }

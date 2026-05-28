@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   RiderDashboardData,
+  RiderOrderDetails,
   RiderOnboardRequest,
   RiderProfile,
   RiderSession,
@@ -63,5 +64,9 @@ export class RiderApiService {
       {},
       { withCredentials: true }
     );
+  }
+
+  getOrderDetails(orderId: number): Observable<RiderOrderDetails> {
+    return this.http.get<RiderOrderDetails>(`${this.baseUrl}/orders/${orderId}`, { withCredentials: true });
   }
 }

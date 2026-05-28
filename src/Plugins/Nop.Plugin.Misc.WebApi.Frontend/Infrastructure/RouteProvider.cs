@@ -57,6 +57,11 @@ public class RouteProvider : IRouteProvider
             defaults: new { controller = "RiderPortalApi", action = "RejectOrder" });
 
         endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderApi.OrderDetails",
+            pattern: "api/rider/orders/{orderId:int}",
+            defaults: new { controller = "RiderPortalApi", action = "OrderDetails" });
+
+        endpointRouteBuilder.MapControllerRoute(
             name: "Plugin.Misc.WebApi.Frontend.RiderSpa",
             pattern: "rider/{*path}",
             defaults: new { controller = "RiderPortal", action = "Index" });

@@ -172,6 +172,17 @@ public class RiderService : IRiderService
             order.StatusId == (int)DeliveryOrderStatus.PickedUp ||
             order.StatusId == (int)DeliveryOrderStatus.InTransit);
 
+        var activeOrders = deliveries
+            .Where(order =>
+                order.StatusId == (int)DeliveryOrderStatus.Assigned ||
+                order.StatusId == (int)DeliveryOrderStatus.PickedUp ||
+                order.StatusId == (int)DeliveryOrderStatus.InTransit)
+            .OrderByDescending(order => order.AssignedAtUtc ?? order.CreatedOnUtc)
+            .ToList();
+
+        var activeOrderId = activeOrders.Select(order => (int?)order.OrderId).FirstOrDefault();
+        var activeOrderIds = activeOrders.Select(order => order.OrderId).ToList();
+
         var deliveredCount = deliveries.Count(order => order.StatusId == (int)DeliveryOrderStatus.Delivered);
 
         return new RiderDashboardData
@@ -184,6 +195,8 @@ public class RiderService : IRiderService
             VehicleType = rider.VehicleType,
             CurrentLocation = rider.CurrentLocation,
             ActiveDeliveries = activeDeliveryCount,
+            ActiveOrderId = activeOrderId,
+            ActiveOrderIds = activeOrderIds,
             // Placeholder for unassigned order feed integration; currently tied to availability.
             AvailableOrders = rider.Availability ? 5 : 0,
             DeliveredCount = deliveredCount,

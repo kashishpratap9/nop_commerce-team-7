@@ -96,6 +96,7 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: 260px 1fr;
+  text-transform: capitalize;
   background:
     radial-gradient(circle at 15% 5%, rgba(255, 204, 232, 0.45), transparent 25%),
     radial-gradient(circle at 95% 12%, rgba(226, 161, 255, 0.4), transparent 30%),
@@ -282,6 +283,145 @@ h1 {
   margin: 0;
   color: var(--text-2);
   line-height: 1.5;
+}
+
+.detail-action {
+  margin-top: 0.7rem;
+  border: none;
+  border-radius: 999px;
+  padding: 0.48rem 0.9rem;
+  background: linear-gradient(120deg, #9be7ff, #ffd5ec);
+  color: #3b1852;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.selected-order {
+  margin-top: 0.7rem;
+  color: #9be7ff;
+  font-weight: 700;
+}
+
+/* ── Incoming order notification cards ───────────────────────────────────── */
+
+.incoming-orders {
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.incoming-title {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #f5a623;
+}
+
+.order-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+}
+
+.order-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.order-id {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.order-total-badge {
+  background: rgba(255, 200, 100, 0.25);
+  border: 1px solid rgba(255, 200, 100, 0.5);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffe49b;
+}
+
+.order-card-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.order-meta {
+  font-size: 0.88rem;
+  color: var(--text-2);
+}
+
+.order-address {
+  flex-basis: 100%;
+}
+
+.order-card-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.btn-accept {
+  border: none;
+  border-radius: 999px;
+  padding: 0.45rem 1.1rem;
+  background: rgba(74, 222, 128, 0.25);
+  border: 1px solid rgba(74, 222, 128, 0.5);
+  color: #4ade80;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-reject {
+  border: none;
+  border-radius: 999px;
+  padding: 0.45rem 1.1rem;
+  background: rgba(255, 107, 138, 0.22);
+  border: 1px solid rgba(255, 107, 138, 0.45);
+  color: #ff6b8a;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-accept:hover { background: rgba(74, 222, 128, 0.38); }
+.btn-reject:hover { background: rgba(255, 107, 138, 0.38); }
+
+/* ── Active orders list (multiple) ───────────────────────────────────────── */
+
+.available-orders-list {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.available-order-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid rgba(155, 231, 255, 0.4);
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  background: rgba(155, 231, 255, 0.12);
+  color: #9be7ff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.available-order-item:hover {
+  background: rgba(155, 231, 255, 0.24);
+}
+
+.available-order-item.selected {
+  background: rgba(255, 213, 236, 0.3);
+  border-color: rgba(255, 213, 236, 0.7);
+  color: #ffd5ec;
 }
 
 .error {

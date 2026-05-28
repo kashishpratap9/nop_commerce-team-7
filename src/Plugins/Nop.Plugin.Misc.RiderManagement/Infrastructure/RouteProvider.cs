@@ -62,12 +62,6 @@ public class RouteProvider : IRouteProvider
             pattern: "Admin/DeliveryOrder/ByRider/{riderId:int}",
             defaults: new { controller = "DeliveryOrder", action = "ByRider", area = AreaNames.ADMIN });
 
-        // Rider dashboard (no-admin area, accessible to logged-in riders)
-        endpointRouteBuilder.MapControllerRoute(
-            name: RiderManagementDefaults.RiderDashboardRouteName,
-            pattern: "rider/dashboard",
-            defaults: new { controller = "RiderDashboard", action = "Index" });
-
         // SignalR hub
         endpointRouteBuilder.MapHub<RiderNotificationHub>(RiderManagementDefaults.RiderNotificationHubPath);
     }

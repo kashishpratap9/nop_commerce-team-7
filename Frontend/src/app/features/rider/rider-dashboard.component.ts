@@ -20,7 +20,9 @@ import { Subscription } from 'rxjs';
   styleUrl: './rider-dashboard.component.css'
 })
 export class RiderDashboardComponent implements OnInit, OnDestroy {
+  private static readonly selectedOrderStorageKey = 'rider_selected_active_order_id';
   private readonly dashboardState = signal<RiderDashboardData | null>(null);
+  private readonly selectedActiveOrderIdState = signal<number>(0);
   private readonly loadingState = signal(true);
   private readonly statusSavingState = signal(false);
   private readonly errorMessageState = signal('');
@@ -54,6 +56,10 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
 
   get lastUpdated(): string {
     return this.lastUpdatedState();
+  }
+
+  get selectedActiveOrderId(): number {
+    return this.selectedActiveOrderIdState();
   }
 
   constructor(
@@ -91,26 +97,6 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
     }
     this.orderSub?.unsubscribe();
     this.notificationService.disconnectFromHub();
-  }
-
-  testNotification(): void {
-    this.notificationService.notifyRider({
-      id: 'manual-test-' + Date.now(),
-      title: '🛵 New Order Available!',
-      message: 'Test: Order #999 — $25.00 · 123 Main St',
-      data: { type: 'test' }
-    });
-    // Also push a fake card
-    const fakeOrder: IncomingOrder = {
-      notificationId: 'test-' + Date.now(),
-      orderId: 999,
-      orderTotal: '$25.00',
-      shippingAddress: '123 Main St, Test City',
-      customerName: 'Test Customer',
-      customerPhone: '+91 9999999999',
-      sentAtUtc: new Date().toISOString()
-    };
-    this.pendingOrders.set([...this.pendingOrders(), fakeOrder]);
   }
 
   acceptOrder(order: IncomingOrder): void {
@@ -159,7 +145,9 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
 
     this.riderApi.getDashboard().subscribe({
       next: (result) => {
-        this.dashboardState.set(this.normalizeDashboard(result as unknown as Record<string, unknown>));
+        const normalized = this.normalizeDashboard(result as unknown as Record<string, unknown>);
+        this.dashboardState.set(normalized);
+        this.syncSelectedOrder(normalized);
         this.loadingState.set(false);
         this.refreshingState.set(false);
         this.lastUpdatedState.set(new Date().toLocaleTimeString());
@@ -240,6 +228,71 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
     window.location.href = '/';
   }
 
+  goToAcceptedOrders(): void {
+    window.location.href = '/rider/accepted-orders';
+  }
+
+  openActiveDelivery(): void {
+    const selectedOrderId = this.selectedActiveOrderIdState();
+    if (selectedOrderId <= 0) {
+      this.errorMessageState.set('No active delivery order is available right now.');
+      return;
+    }
+    window.location.href = `/rider/orders/${selectedOrderId}`;
+  }
+
+  private syncSelectedOrder(dashboard: RiderDashboardData): void {
+    const ids = dashboard.activeOrderIds;
+    if (ids.length === 0) {
+      this.selectedActiveOrderIdState.set(0);
+      this.setStoredSelectedOrderId(0);
+      return;
+    }
+
+    const selectedFromState = this.selectedActiveOrderIdState();
+    if (selectedFromState > 0 && ids.includes(selectedFromState)) {
+      return;
+    }
+
+    const selectedFromStorage = this.getStoredSelectedOrderId();
+    if (selectedFromStorage > 0 && ids.includes(selectedFromStorage)) {
+      this.selectedActiveOrderIdState.set(selectedFromStorage);
+      return;
+    }
+
+    // Keep primary order as default selection unless rider selects a different one.
+    const fallback = dashboard.activeOrderId > 0 ? dashboard.activeOrderId : ids[0];
+    this.selectedActiveOrderIdState.set(fallback);
+    this.setStoredSelectedOrderId(fallback);
+  }
+
+  private getStoredSelectedOrderId(): number {
+    const raw = window.localStorage.getItem(RiderDashboardComponent.selectedOrderStorageKey);
+    if (!raw) {
+      return 0;
+    }
+
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
+  }
+
+  private setStoredSelectedOrderId(orderId: number): void {
+    if (orderId <= 0) {
+      window.localStorage.removeItem(RiderDashboardComponent.selectedOrderStorageKey);
+      return;
+    }
+
+    window.localStorage.setItem(RiderDashboardComponent.selectedOrderStorageKey, String(orderId));
+  }
+
+  private getNumberArrayProp(raw: Record<string, unknown>, camel: string, pascal: string): number[] {
+    const value = raw[camel] ?? raw[pascal];
+    if (Array.isArray(value)) {
+      return value.filter((v): v is number => typeof v === 'number');
+    }
+    return [];
+  }
+
   private getStringProp(raw: Record<string, unknown>, camel: string, pascal: string, fallback: string): string {
     const value = raw[camel] ?? raw[pascal];
     if (typeof value === 'string') {
@@ -288,6 +341,8 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       vehicleType: this.getStringProp(raw, 'vehicleType', 'VehicleType', ''),
       currentLocation: this.getStringProp(raw, 'currentLocation', 'CurrentLocation', ''),
       activeDeliveries: this.getNumberProp(raw, 'activeDeliveries', 'ActiveDeliveries', 0),
+      activeOrderId: this.getNumberProp(raw, 'activeOrderId', 'ActiveOrderId', 0),
+      activeOrderIds: this.getNumberArrayProp(raw, 'activeOrderIds', 'ActiveOrderIds'),
       availableOrders: this.getNumberProp(raw, 'availableOrders', 'AvailableOrders', 0),
       deliveredCount: this.getNumberProp(raw, 'deliveredCount', 'DeliveredCount', 0),
       earnings: this.getNumberProp(raw, 'earnings', 'Earnings', 0)
