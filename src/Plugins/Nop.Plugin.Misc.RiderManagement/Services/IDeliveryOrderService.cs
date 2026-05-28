@@ -40,4 +40,12 @@ public interface IDeliveryOrderService
     /// Gets a delivery order by its own Id.
     /// </summary>
     Task<DeliveryOrder> GetDeliveryOrderByIdAsync(int id);
+
+    /// <summary>
+    /// Advances the delivery status of an order along the allowed progression:
+    /// Assigned → PickedUp → InTransit → Delivered.
+    /// Validates rider ownership, prevents skipping or reversing states, and records timestamps.
+    /// </summary>
+    /// <returns>True when the transition was applied; false for any invalid input or transition.</returns>
+    Task<bool> UpdateDeliveryStatusAsync(int orderId, int riderId, DeliveryOrderStatus newStatus);
 }

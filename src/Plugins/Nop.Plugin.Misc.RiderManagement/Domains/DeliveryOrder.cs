@@ -43,4 +43,19 @@ public class DeliveryOrder : BaseEntity
     /// Gets or sets the UTC date/time when a rider was last assigned
     /// </summary>
     public DateTime? AssignedAtUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the UTC date/time when the rider confirmed pick-up
+    /// </summary>
+    public DateTime? PickedUpOnUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the UTC date/time when the order entered in-transit state
+    /// </summary>
+    public DateTime? InTransitOnUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the UTC date/time when the order was delivered to the customer
+    /// </summary>
+    public DateTime? DeliveredOnUtc { get; set; }
 }

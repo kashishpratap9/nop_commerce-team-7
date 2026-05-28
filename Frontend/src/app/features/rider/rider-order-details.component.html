@@ -82,10 +82,32 @@
         </p>
         <p class="muted">Created: {{ details.createdOnUtc ? (details.createdOnUtc | date : 'medium') : 'N/A' }}</p>
         <p class="muted">Assigned: {{ details.assignedAtUtc ? (details.assignedAtUtc | date : 'medium') : 'N/A' }}</p>
+
+        <ng-container *ngIf="getNextStatusAction(details) as action">
+          <button
+            type="button"
+            class="action-btn"
+            [disabled]="statusUpdating"
+            (click)="promptStatusUpdate(action)"
+            [attr.aria-label]="'Update delivery status to ' + action.label">
+            {{ statusUpdating ? 'Updating...' : action.label }}
+          </button>
+        </ng-container>
       </article>
     </div>
   </main>
 </section>
+
+<!-- Confirmation modal -->
+<div class="confirm-overlay" *ngIf="pendingStatusAction" role="dialog" aria-modal="true">
+  <div class="confirm-card">
+    <p class="confirm-message">{{ pendingStatusAction.confirmMessage }}</p>
+    <div class="confirm-actions">
+      <button type="button" class="confirm-yes" (click)="confirmStatusUpdate()" aria-label="Confirm status update">Yes, confirm</button>
+      <button type="button" class="confirm-no" (click)="cancelStatusUpdate()" aria-label="Cancel status update">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <ng-template #loadingTpl>
   <section class="loading-page">

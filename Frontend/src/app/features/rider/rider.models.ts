@@ -7,6 +7,36 @@ export interface RiderSession {
   riderId?: number;
 }
 
+/**
+ * Numeric delivery status values — must stay in sync with DeliveryOrderStatus enum on the backend.
+ */
+export enum DeliveryStatusId {
+  Pending = 0,
+  Assigned = 1,
+  PickedUp = 2,
+  InTransit = 3,
+  Delivered = 4,
+  Failed = 5
+}
+
+export interface UpdateDeliveryStatusRequest {
+  orderId: number;
+  status: number;
+}
+
+export interface UpdateDeliveryStatusResponse {
+  success: boolean;
+  message: string;
+}
+
+/** Summary returned by GET api/rider/active-deliveries */
+export interface RiderActiveDelivery {
+  orderId: number;
+  deliveryStatusId: number;
+  deliveryStatus: string;
+  customerName: string;
+}
+
 export interface RiderProfile {
   id: number;
   customerId: number;
@@ -86,7 +116,8 @@ export interface RiderOrderDetails {
   customOrderNumber?: string;
   orderTotal: number;
   currencyCode?: string;
-  deliveryStatus: 'Pending' | 'Assigned' | 'Out for Delivery' | 'Delivered' | string;
+  deliveryStatus: string;
+  deliveryStatusId: number;
   assignedAtUtc?: string;
   createdOnUtc?: string;
   customer: RiderOrderCustomerInfo;

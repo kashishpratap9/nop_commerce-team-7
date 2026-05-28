@@ -2,12 +2,15 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
+  RiderActiveDelivery,
   RiderDashboardData,
   RiderOrderDetails,
   RiderOnboardRequest,
   RiderProfile,
   RiderSession,
-  RiderStatusRequest
+  RiderStatusRequest,
+  UpdateDeliveryStatusRequest,
+  UpdateDeliveryStatusResponse
 } from './rider.models';
 
 /**
@@ -68,5 +71,16 @@ export class RiderApiService {
 
   getOrderDetails(orderId: number): Observable<RiderOrderDetails> {
     return this.http.get<RiderOrderDetails>(`${this.baseUrl}/orders/${orderId}`, { withCredentials: true });
+  }
+
+  /** Returns active delivery orders (Assigned/PickedUp/InTransit) with per-order status for the current rider. */
+  getActiveDeliveries(): Observable<RiderActiveDelivery[]> {
+    return this.http.get<RiderActiveDelivery[]>(`${this.baseUrl}/active-deliveries`, { withCredentials: true });
+  }
+
+  /** Advances the delivery status of an order along the allowed progression. */
+  updateDeliveryStatus(orderId: number, status: number): Observable<UpdateDeliveryStatusResponse> {
+    const payload: UpdateDeliveryStatusRequest = { orderId, status };
+    return this.http.patch<UpdateDeliveryStatusResponse>(`${this.baseUrl}/delivery-status`, payload, { withCredentials: true });
   }
 }
