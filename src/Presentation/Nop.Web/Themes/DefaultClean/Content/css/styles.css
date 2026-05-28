@@ -79,8 +79,8 @@
   --primary-gradient: var(--primary-color);
   --primary-gradient-hover: var(--primary-hover);
 
-  --accent-blue-color: #6dc6f7;
-  --accent-blue-active-color: #4ab2f1;
+  --accent-blue-color: var(--primary-color);
+  --accent-blue-active-color: var(--primary-hover);
   --gray-color: #b0b8c1;
   --dark-gray-color: #e2e8f0;
   --error-red-color: #ff8a80;
