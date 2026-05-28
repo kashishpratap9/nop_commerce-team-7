@@ -1,13 +1,16 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
+import { RiderNotificationService, IncomingOrder } from './rider-notification.service';
 import { CommonModule } from '@angular/common';
 import { RiderApiService } from './rider-api.service';
 import { RiderDashboardData } from './rider.models';
+import { Subscription } from 'rxjs';
 
 /**
  * nopCommerce rider dashboard.
  *
  * Includes profile, status toggle, earnings, active jobs, available orders,
  * delivery history highlights, and logout action.
+ * Connects to the SignalR hub to receive real-time new order notifications.
  */
 @Component({
   selector: 'app-rider-dashboard',
@@ -24,6 +27,10 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
   private readonly refreshingState = signal(false);
   private readonly lastUpdatedState = signal<string>('');
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
+  private orderSub: Subscription | null = null;
+
+  /** Incoming orders waiting for Accept/Reject */
+  readonly pendingOrders = signal<IncomingOrder[]>([]);
 
   get dashboard(): RiderDashboardData | null {
     return this.dashboardState();
@@ -49,9 +56,30 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
     return this.lastUpdatedState();
   }
 
-  constructor(private readonly riderApi: RiderApiService) {}
+  constructor(
+    private readonly riderApi: RiderApiService,
+    private readonly notificationService: RiderNotificationService
+  ) {}
 
   ngOnInit(): void {
+    // Load dashboard, then connect to SignalR using the rider's customerId
+    this.riderApi.getSession().subscribe({
+      next: (session) => {
+        if (session?.customerId) {
+          this.notificationService.connectToHub(session.customerId);
+        }
+      }
+    });
+
+    // Subscribe to incoming orders from the hub
+    this.orderSub = this.notificationService.newOrder$.subscribe(order => {
+      const current = this.pendingOrders();
+      // Avoid duplicates
+      if (!current.some(o => o.orderId === order.orderId)) {
+        this.pendingOrders.set([...current, order]);
+      }
+    });
+
     this.loadDashboard(true);
     this.refreshTimer = setInterval(() => this.loadDashboard(false), 15000);
   }
@@ -61,6 +89,59 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       clearInterval(this.refreshTimer);
       this.refreshTimer = null;
     }
+    this.orderSub?.unsubscribe();
+    this.notificationService.disconnectFromHub();
+  }
+
+  testNotification(): void {
+    this.notificationService.notifyRider({
+      id: 'manual-test-' + Date.now(),
+      title: '🛵 New Order Available!',
+      message: 'Test: Order #999 — $25.00 · 123 Main St',
+      data: { type: 'test' }
+    });
+    // Also push a fake card
+    const fakeOrder: IncomingOrder = {
+      notificationId: 'test-' + Date.now(),
+      orderId: 999,
+      orderTotal: '$25.00',
+      shippingAddress: '123 Main St, Test City',
+      customerName: 'Test Customer',
+      customerPhone: '+91 9999999999',
+      sentAtUtc: new Date().toISOString()
+    };
+    this.pendingOrders.set([...this.pendingOrders(), fakeOrder]);
+  }
+
+  acceptOrder(order: IncomingOrder): void {
+    this.riderApi.acceptOrder(order.orderId).subscribe({
+      next: () => {
+        this.removePendingOrder(order.orderId);
+        // Mark rider as unavailable in UI immediately
+        const dashboard = this.dashboardState();
+        if (dashboard) {
+          this.dashboardState.set({ ...dashboard, availability: false });
+        }
+        this.loadDashboard(false);
+      },
+      error: (err) => {
+        // 409 Conflict = another rider already accepted this order — just dismiss it
+        if (err?.status === 409) {
+          this.removePendingOrder(order.orderId);
+          this.errorMessageState.set('Order was already accepted by another rider.');
+        } else {
+          this.errorMessageState.set(err?.error?.error ?? 'Failed to accept order.');
+        }
+      }
+    });
+  }
+
+  rejectOrder(order: IncomingOrder): void {
+    this.removePendingOrder(order.orderId);
+  }
+
+  private removePendingOrder(orderId: number): void {
+    this.pendingOrders.set(this.pendingOrders().filter(o => o.orderId !== orderId));
   }
 
   manualRefresh(): void {

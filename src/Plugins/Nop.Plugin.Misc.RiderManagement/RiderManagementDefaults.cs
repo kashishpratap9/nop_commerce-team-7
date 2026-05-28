@@ -35,4 +35,12 @@ public static class RiderManagementDefaults
 
     /// <summary>API: get all delivery orders for a riderId.</summary>
     public const string DeliveryByRiderRouteName = "Plugin.Misc.RiderManagement.Delivery.ByRider";
+
+    // Rider dashboard
+    /// <summary>Rider-facing dashboard route name.</summary>
+    public const string RiderDashboardRouteName = "Plugin.Misc.RiderManagement.RiderDashboard";
+
+    // SignalR
+    /// <summary>URL path where the SignalR notification hub is mounted.</summary>
+    public const string RiderNotificationHubPath = "/hubs/rider-notifications";
 }

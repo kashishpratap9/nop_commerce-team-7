@@ -90,8 +90,10 @@ public class DeliveryOrderController : BasePluginController
     /// Returns rider details for a given OrderId.
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> ByOrder(int orderId)
+    public async Task<IActionResult> ByOrder(int orderId, int id = 0)
     {
+        if (orderId == 0) orderId = id;
+
         if (!await _permissionService.AuthorizeAsync(StandardPermission.Orders.ORDERS_VIEW))
             return Forbid();
 
@@ -111,8 +113,10 @@ public class DeliveryOrderController : BasePluginController
     /// Returns all orders assigned to a given RiderId.
     /// </summary>
     [HttpGet]
-    public async Task<IActionResult> ByRider(int riderId)
+    public async Task<IActionResult> ByRider(int riderId, int id = 0)
     {
+        if (riderId == 0) riderId = id;
+
         if (!await _permissionService.AuthorizeAsync(StandardPermission.Orders.ORDERS_VIEW))
             return Forbid();
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Nop.Web.Framework;
 using Nop.Web.Framework.Mvc.Routing;
+using Nop.Plugin.Misc.RiderManagement.Hubs;
 
 namespace Nop.Plugin.Misc.RiderManagement.Infrastructure;
 
@@ -13,7 +14,7 @@ public class RouteProvider : IRouteProvider
     /// <summary>
     /// Gets the route provider priority. Higher values are registered first.
     /// </summary>
-    public int Priority => 0;
+    public int Priority => 200;
 
     /// <summary>
     /// Registers plugin routes.
@@ -60,5 +61,14 @@ public class RouteProvider : IRouteProvider
             name: RiderManagementDefaults.DeliveryByRiderRouteName,
             pattern: "Admin/DeliveryOrder/ByRider/{riderId:int}",
             defaults: new { controller = "DeliveryOrder", action = "ByRider", area = AreaNames.ADMIN });
+
+        // Rider dashboard (no-admin area, accessible to logged-in riders)
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.RiderDashboardRouteName,
+            pattern: "rider/dashboard",
+            defaults: new { controller = "RiderDashboard", action = "Index" });
+
+        // SignalR hub
+        endpointRouteBuilder.MapHub<RiderNotificationHub>(RiderManagementDefaults.RiderNotificationHubPath);
     }
 }

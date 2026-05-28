@@ -171,7 +171,7 @@ public static class ServiceCollectionExtensions
             options.Cookie.Name = $"{NopCookieDefaults.Prefix}{NopCookieDefaults.SessionCookie}";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-            options.IdleTimeout = TimeSpan.FromHours(1);
+            options.IdleTimeout = TimeSpan.FromHours(3);
         });
     }
 

@@ -23,8 +23,10 @@ public class NopStartup : INopStartup
     /// </summary>
     public void ConfigureServices(IServiceCollection services, Microsoft.Extensions.Configuration.IConfiguration configuration)
     {
+        services.AddSignalR();
         services.AddScoped<IRiderService, RiderService>();
         services.AddScoped<IDeliveryOrderService, DeliveryOrderService>();
+        services.AddScoped<IRiderNotificationService, RiderNotificationService>();
     }
 
     /// <summary>

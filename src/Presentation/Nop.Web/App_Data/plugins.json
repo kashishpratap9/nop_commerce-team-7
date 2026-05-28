@@ -18,6 +18,22 @@
     {
       "SystemName": "Misc.RiderManagement",
       "Version": "1.00"
+    },
+    {
+      "SystemName": "Pickup.PickupInStore",
+      "Version": "5.00.7"
+    },
+    {
+      "SystemName": "Shipping.FixedByWeightByTotal",
+      "Version": "5.00.8"
+    },
+    {
+      "SystemName": "Payments.CheckMoneyOrder",
+      "Version": "5.00.3"
+    },
+    {
+      "SystemName": "Payments.Manual",
+      "Version": "5.00.3"
     }
   ],
   "PluginNamesToUninstall": [],
