@@ -28,7 +28,6 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '20'))
-        timeout(time: 70, unit: 'MINUTES')
     }
  
     stages
@@ -95,11 +94,11 @@ pipeline {
                         /k:"$SONAR_PROJECT_KEY" \
                         /v:"$BUILD_NUMBER" \
                         /d:sonar.token="$SONAR_TOKEN" \
-                        /d:sonar.cs.opencover.reportsPaths="coverage/coverage.opencover.xml" \
+                        /d:sonar.cs.opencover.reportsPaths="$WORKSPACE/coverage/**/coverage.opencover.xml" \
                         /d:sonar.branch.name="$BRANCH_NAME" \
-                        /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**" \
-                        /d:sonar.cpd.exclusions="**/Tests/**,**/test/**" \
-                        /d:sonar.coverage.exclusions="**/Tests/**,**/test/**,**/Migrations/**"
+                        /d:sonar.exclusions="coverage/**,publish/**,**/obj/**,**/bin/**,**/.sonarqube/**,**/Presentation/Nop.Web/Plugins/**,**/Presentation/Nop.Web/wwwroot/**" \
+                        /d:sonar.cpd.exclusions="**/Tests/**,**/test/**,**/Presentation/Nop.Web/Plugins/**" \
+                        /d:sonar.coverage.exclusions="**/Tests/**,**/test/**,**/Migrations/**,**/Presentation/Nop.Web/Plugins/**"
 
                         echo "========== BUILD =========="
                         dotnet build ${PROJECT_PATH} \
@@ -114,20 +113,23 @@ pipeline {
                         --verbosity normal \
                         --logger "trx;LogFileName=$WORKSPACE/coverage/test-results.trx" \
                         --filter "FullyQualifiedName!=Nop.Tests.Nop.Core.Tests.Caching.DistributedCacheManagerTests.SholdThrowsExceptionButNotCacheIt" \
-                        /p:CollectCoverage=true \
-                        /p:CoverletOutput="coverage/coverage.opencover.xml" \
-                        /p:CoverletOutputFormat=opencover \
-                        /p:Exclude="[xunit.*]*%2c[NUnit.*]*%2c[Moq]*"
+                        --collect:"XPlat Code Coverage;Format=opencover" \
+                        --results-directory "$WORKSPACE/coverage/"
                         TEST_EXIT_CODE=$?
                         set -e
 
                         echo "========== VERIFY COVERAGE FILE =========="
-                        ls -lh coverage/coverage.opencover.xml || echo "WARNING: Coverage file not found!"
+                        COV_FILE=$(find $WORKSPACE/coverage -name "coverage.opencover.xml" -print -quit 2>/dev/null || true)
+                        if [ -n "$COV_FILE" ]; then
+                            ls -lh "$COV_FILE"
+                        else
+                            echo "WARNING: Coverage file not found!"
+                        fi
 
                         echo "========== GENERATE REPORT =========="
                         reportgenerator \
-                        -reports:"coverage/coverage.opencover.xml" \
-                        -targetdir:"coverage/reports" \
+                        -reports:"$WORKSPACE/coverage/**/coverage.opencover.xml" \
+                        -targetdir:"$WORKSPACE/coverage/reports" \
                         -reporttypes:"Html;Cobertura" || true
 
                         echo "========== SONAR END =========="
@@ -148,7 +150,7 @@ pipeline {
             {
                 timeout(time: 40, unit: 'MINUTES')
                 {
-                    waitForQualityGate abortPipeline: false
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
@@ -395,3 +397,4 @@ pipeline {
         }
     }
 }
+

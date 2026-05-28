@@ -345,6 +345,15 @@ public class OtpController : Controller
         return PhysicalFile(path, "text/html; charset=utf-8");
     }
 
+    [HttpGet("theme.css")]
+    public IActionResult ThemeCss()
+    {
+        var path = GetPluginContentPath("otp-theme.css");
+        if (!System.IO.File.Exists(path)) return NotFound("OTP theme stylesheet not found.");
+        Response.Headers["Cache-Control"] = "public, max-age=300";
+        return PhysicalFile(path, "text/css; charset=utf-8");
+    }
+
     [HttpGet("verify-page")]
     public IActionResult VerifyPage()
     {

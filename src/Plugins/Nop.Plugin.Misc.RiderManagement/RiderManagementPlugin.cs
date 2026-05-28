@@ -68,6 +68,20 @@ public class RiderManagementPlugin : BasePlugin
             [$"{RiderManagementDefaults.LocaleResourcePrefix}.Fields.Status"] = "Status",
             [$"{RiderManagementDefaults.LocaleResourcePrefix}.Fields.IsOnline"] = "Is Online",
             [$"{RiderManagementDefaults.LocaleResourcePrefix}.Fields.CustomerId"] = "Customer ID",
+
+            // Delivery Order fields
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Fields.OrderId"] = "Order",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Fields.RiderId"] = "Rider",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Fields.RiderName"] = "Rider Name",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Fields.RiderPhone"] = "Rider Phone",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Fields.Status"] = "Status",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Fields.AssignedAt"] = "Assigned At",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Fields.CreatedOn"] = "Created On",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Assign.Success"] = "Rider assigned successfully.",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Reassign.Success"] = "Rider reassigned successfully.",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Error.RiderUnavailable"] = "The selected rider is not available.",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Error.InvalidOrder"] = "The specified order does not exist.",
+            [$"{RiderManagementDefaults.LocaleResourcePrefix}.DeliveryOrder.Error.InvalidRider"] = "The specified rider does not exist.",
         });
 
         _logger.LogInformation("RiderManagementPlugin: Plugin installed successfully.");

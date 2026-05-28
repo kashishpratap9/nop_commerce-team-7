@@ -25,4 +25,22 @@ public static class RiderManagementDefaults
 
     /// <summary>Admin rider delete route name.</summary>
     public const string RiderDeleteRouteName = "Plugin.Misc.RiderManagement.Delete";
+
+    // Delivery Order routes
+    /// <summary>API: assign or reassign rider to order.</summary>
+    public const string DeliveryAssignRouteName = "Plugin.Misc.RiderManagement.Delivery.Assign";
+
+    /// <summary>API: get delivery order details by orderId.</summary>
+    public const string DeliveryByOrderRouteName = "Plugin.Misc.RiderManagement.Delivery.ByOrder";
+
+    /// <summary>API: get all delivery orders for a riderId.</summary>
+    public const string DeliveryByRiderRouteName = "Plugin.Misc.RiderManagement.Delivery.ByRider";
+
+    // Rider dashboard
+    /// <summary>Rider-facing dashboard route name.</summary>
+    public const string RiderDashboardRouteName = "Plugin.Misc.RiderManagement.RiderDashboard";
+
+    // SignalR
+    /// <summary>URL path where the SignalR notification hub is mounted.</summary>
+    public const string RiderNotificationHubPath = "/hubs/rider-notifications";
 }

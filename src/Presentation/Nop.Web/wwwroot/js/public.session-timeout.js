@@ -3,13 +3,14 @@
  * - Only loaded for authenticated (non-guest) users  (controlled in _Root.Head.cshtml)
  * - Shows popup once after inactivity, then redirects — never repeats
  * DEMO: SESSION_TIMEOUT_MS = 10s, WARNING_BEFORE_MS = 5s
- * PROD: SESSION_TIMEOUT_MS = 5*60*1000, WARNING_BEFORE_MS = 30*1000
+ * PROD: SESSION_TIMEOUT_MS = 30*60*1000, WARNING_BEFORE_MS = 2*60*1000
  */
 (function () {
     'use strict';
 
-    var SESSION_TIMEOUT_MS = 1 * 60 * 1000;  // 1 minute
-    var WARNING_BEFORE_MS  = 15 * 1000;       // show popup 15s before expiry
+    // Inactivity window: users are only signed out after no activity for this duration.
+    var SESSION_TIMEOUT_MS = 30 * 60 * 1000;  // 30 minutes
+    var WARNING_BEFORE_MS  = 2 * 60 * 1000;   // show popup 2 minutes before expiry
     var EXPIRE_URL = '/session/expire';  // server: SignOutAsync → redirect /login?sessionExpired=true
     var LOGIN_URL  = '/login';
 
