@@ -7985,7 +7985,8 @@ label, label + * {
 
 
   .product-filter .filter-title {
-    background: #f6f6f6;
+    background: var(--surface-alt-bg);
+    color: var(--text-primary);
   }
 
   .block {
@@ -7996,7 +7997,7 @@ label, label + * {
 
   .block .title {
     margin: 0;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--border-color);
     background: none;
     cursor: auto;
   }
