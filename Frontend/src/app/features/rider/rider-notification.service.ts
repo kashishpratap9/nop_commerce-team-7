@@ -1,4 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
+import * as signalR from '@microsoft/signalr';
+import { Subject } from 'rxjs';
 
 export interface NotificationOptions {
   id: string;
@@ -8,13 +10,75 @@ export interface NotificationOptions {
   data?: any;
 }
 
+export interface IncomingOrder {
+  notificationId: string;
+  orderId: number;
+  orderTotal: string;
+  shippingAddress: string;
+  customerName: string;
+  customerPhone: string;
+  sentAtUtc: string;
+}
+
 @Injectable({ providedIn: 'root' })
-export class RiderNotificationService {
+export class RiderNotificationService implements OnDestroy {
   private shownNotifications = new Set<string>();
+  private hubConnection: signalR.HubConnection | null = null;
+
+  /** Emits every time the server pushes a new order via SignalR */
+  readonly newOrder$ = new Subject<IncomingOrder>();
+
+  // ─── SignalR Hub ─────────────────────────────────────────────────────────────
+
+  /**
+   * Connect to the SignalR hub and register the rider in their group.
+   * Safe to call multiple times — skips if already connected.
+   */
+  connectToHub(customerId: number): void {
+    if (this.hubConnection) return;
+
+    this.hubConnection = new signalR.HubConnectionBuilder()
+      .withUrl('/hubs/rider-notifications', { withCredentials: true })
+      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+      .configureLogging(signalR.LogLevel.Warning)
+      .build();
+
+    // Listen for new orders pushed by the server
+    this.hubConnection.on('NewOrderAvailable', (payload: IncomingOrder) => {
+      this.newOrder$.next(payload);
+      this.notifyRider({
+        id: payload.notificationId ?? `order-${payload.orderId}`,
+        title: '🛵 New Order Available!',
+        message: `Order #${payload.orderId} — ${payload.orderTotal}${payload.shippingAddress ? ' · ' + payload.shippingAddress : ''}`,
+        data: payload
+      });
+    });
+
+    this.hubConnection
+      .start()
+      .then(() => {
+        console.log('[SignalR] Connected — registering rider', customerId);
+        return this.hubConnection!.invoke('RegisterRider', customerId);
+      })
+      .catch(err => console.error('[SignalR] Connection error:', err));
+  }
+
+  disconnectFromHub(): void {
+    if (this.hubConnection) {
+      this.hubConnection.stop();
+      this.hubConnection = null;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.disconnectFromHub();
+    this.newOrder$.complete();
+  }
+
+  // ─── In-app Toast ────────────────────────────────────────────────────────────
 
   /**
    * Shows an in-app toast notification on the right side of the screen.
-   * Method name: notifyRider()
    */
   notifyRider(options: NotificationOptions): void {
     if (this.shownNotifications.has(options.id)) {

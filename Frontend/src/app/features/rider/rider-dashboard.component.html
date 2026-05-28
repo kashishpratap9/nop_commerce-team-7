@@ -37,6 +37,24 @@
       <p class="meta">Vehicle: {{ dashboard.vehicleType || 'Not configured' }}</p>
     </section>
 
+    <!-- ── Incoming Orders (Accept / Reject) ─────────────────────────────── -->
+    <section *ngIf="pendingOrders().length > 0" class="incoming-orders glass">
+      <h2 style="margin:0 0 12px;color:#f5a623;">🛵 New Orders — Action Required</h2>
+      <article *ngFor="let order of pendingOrders()" class="order-card glass">
+        <div class="order-card-info">
+          <strong>Order #{{ order.orderId }}</strong>
+          <span class="order-total">{{ order.orderTotal }}</span>
+          <span *ngIf="order.customerName" class="order-customer">👤 {{ order.customerName }}</span>
+          <span *ngIf="order.customerPhone" class="order-customer">📞 {{ order.customerPhone }}</span>
+          <span *ngIf="order.shippingAddress" class="order-address">📍 {{ order.shippingAddress }}</span>
+        </div>
+        <div class="order-card-actions">
+          <button class="btn-accept" (click)="acceptOrder(order)">✅ Accept</button>
+          <button class="btn-reject" (click)="rejectOrder(order)">❌ Reject</button>
+        </div>
+      </article>
+    </section>
+
     <section class="cards-grid">
       <article class="glass stat-card">
         <h3>Earnings</h3>

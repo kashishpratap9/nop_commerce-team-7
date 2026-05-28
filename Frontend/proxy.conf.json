@@ -1,8 +1,15 @@
 {
   "/api": {
-    "target": "http://localhost:50612",
+    "target": "http://localhost:61938",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
+  },
+  "/hubs": {
+    "target": "http://localhost:61938",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug",
+    "ws": true
   }
 }

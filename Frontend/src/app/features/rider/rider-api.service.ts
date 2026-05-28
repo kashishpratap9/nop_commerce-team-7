@@ -48,4 +48,20 @@ export class RiderApiService {
   getDashboard(): Observable<RiderDashboardData> {
     return this.http.get<RiderDashboardData>(`${this.baseUrl}/dashboard`, { withCredentials: true });
   }
+
+  acceptOrder(orderId: number): Observable<{ ok: boolean; orderId: number; riderId: number; deliveryOrderId: number }> {
+    return this.http.post<{ ok: boolean; orderId: number; riderId: number; deliveryOrderId: number }>(
+      `${this.baseUrl}/accept-order?orderId=${orderId}`,
+      {},
+      { withCredentials: true }
+    );
+  }
+
+  rejectOrder(orderId: number): Observable<{ ok: boolean; orderId: number; riderId: number }> {
+    return this.http.post<{ ok: boolean; orderId: number; riderId: number }>(
+      `${this.baseUrl}/reject-order?orderId=${orderId}`,
+      {},
+      { withCredentials: true }
+    );
+  }
 }
