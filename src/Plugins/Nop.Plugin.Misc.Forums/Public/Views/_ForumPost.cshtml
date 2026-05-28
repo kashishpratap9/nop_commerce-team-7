@@ -113,7 +113,7 @@
                                 data: postData,
                                 success: function (data, textStatus, jqXHR) {
                                     if (data.Error) {
-                                        alert(data.Error);
+                                        displayBarNotification(data.Error, 'error', 0);
                                     }
                                     else {
                                         $(post + ' div.vote-count-post').html(data.VoteCount);
@@ -128,7 +128,7 @@
                                     }
                                 },
                                 error: function (jqXHR, textStatus, errorThrown) {
-                                    alert('Failed to vote');
+                                    displayBarNotification('Failed to vote', 'error', 0);
                                 }
                             });
                         });

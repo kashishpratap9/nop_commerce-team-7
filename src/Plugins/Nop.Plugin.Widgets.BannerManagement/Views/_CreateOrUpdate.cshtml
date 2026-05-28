@@ -1,0 +1,222 @@
+@model BannerModel
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card card-default">
+                    <div class="card-header">@T("Plugins.Widgets.BannerManagement.Title")</div>
+                    <div class="card-body">
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="PictureId" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="PictureId" />
+                                <span asp-validation-for="PictureId"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="Title" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="Title" />
+                                <span asp-validation-for="Title"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="Description" />
+                            </div>
+                            <div class="col-md-9">
+                                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                                <span asp-validation-for="Description"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="ButtonText" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="ButtonText" />
+                                <span asp-validation-for="ButtonText"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="LinkType" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-select asp-for="LinkType" asp-items="Model.AvailableLinkTypes" />
+                                <span asp-validation-for="LinkType"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row" id="bm-custom-url-row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="RedirectUrl" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="RedirectUrl" />
+                                <small class="form-text text-muted">Enter a full URL (e.g. https://example.com) or a relative path (e.g. /electronics).</small>
+                                <span asp-validation-for="RedirectUrl"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row" id="bm-link-category-row">
+                            <div class="col-md-3">
+                                <label class="col-form-label" for="LinkCategoryId">Link category</label>
+                            </div>
+                            <div class="col-md-9">
+                                <select id="LinkCategoryId" class="form-control">
+                                    <option value="0">--- Select category ---</option>
+                                    @foreach (var category in Model.AvailableCategories.Where(item => item.Value != "0"))
+                                    {
+                                        <option value="@category.Value" selected="@(category.Selected ? "selected" : null)">@category.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group row" id="bm-link-product-row">
+                            <div class="col-md-3">
+                                <label class="col-form-label" for="LinkProductId">Link product</label>
+                            </div>
+                            <div class="col-md-9">
+                                <select id="LinkProductId" class="form-control">
+                                    <option value="0">--- Select product ---</option>
+                                    @foreach (var product in Model.AvailableProducts.Where(item => item.Value != "0"))
+                                    {
+                                        <option value="@product.Value" selected="@(product.Selected ? "selected" : null)">@product.Text</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <input asp-for="LinkEntityId" type="hidden" />
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="DisplayOrder" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="DisplayOrder" />
+                                <span asp-validation-for="DisplayOrder"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="IsActive" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-editor asp-for="IsActive" />
+                                <span asp-validation-for="IsActive"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="PageName" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-select asp-for="PageName" asp-items="Model.AvailablePageNames" />
+                                <span asp-validation-for="PageName"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row" id="bm-page-category-row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="CategoryId" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-select asp-for="CategoryId" asp-items="Model.AvailableCategories" />
+                                <small class="form-text text-muted">Select a category to show this banner on that category page.</small>
+                                <span asp-validation-for="CategoryId"></span>
+                            </div>
+                        </div>
+                        <div class="form-group row" id="bm-page-product-row">
+                            <div class="col-md-3">
+                                <nop-label asp-for="ProductId" />
+                            </div>
+                            <div class="col-md-9">
+                                <nop-select asp-for="ProductId" asp-items="Model.AvailableProducts" />
+                                <small class="form-text text-muted">Select a product to show this banner on that product page.</small>
+                                <span asp-validation-for="ProductId"></span>
+                            </div>
+                        </div>
+                        @if (Model.Id > 0)
+                        {
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    <nop-label asp-for="CreatedOnUtc" />
+                                </div>
+                                <div class="col-md-9 pt-2">
+                                    <span>@Model.CreatedOnUtc.ToString("u")</span>
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <div class="col-md-3">
+                                    <nop-label asp-for="UpdatedOnUtc" />
+                                </div>
+                                <div class="col-md-9 pt-2">
+                                    <span>@Model.UpdatedOnUtc.ToString("u")</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-default">
+                    <div class="card-header">@T("Plugins.Widgets.BannerManagement.Preview")</div>
+                    <div class="card-body">
+                        @if (!string.IsNullOrEmpty(Model.PreviewPictureUrl))
+                        {
+                            <div class="bm-admin-preview">
+                                <img src="@Model.PreviewPictureUrl" alt="@Model.Title" class="img-fluid mb-3" />
+                                <h5>@Model.Title</h5>
+                                <p>@Model.Description</p>
+                                @if (!string.IsNullOrEmpty(Model.ButtonText))
+                                {
+                                    <a href="@(string.IsNullOrEmpty(Model.PreviewRedirectUrl) ? "#" : Model.PreviewRedirectUrl)" target="_blank" class="btn btn-primary">@Model.ButtonText</a>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted">Upload an image to preview the banner.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    (function () {
+        function updateLinkTypeUi() {
+            var linkType = parseInt(document.getElementById('LinkType').value || '0', 10);
+            document.getElementById('bm-custom-url-row').style.display = linkType === 0 ? '' : 'none';
+            document.getElementById('bm-link-product-row').style.display = linkType === 1 ? '' : 'none';
+            document.getElementById('bm-link-category-row').style.display = linkType === 2 ? '' : 'none';
+
+            var linkEntity = document.getElementById('LinkEntityId');
+            if (linkType === 1) {
+                linkEntity.value = document.getElementById('LinkProductId').value;
+            } else if (linkType === 2) {
+                linkEntity.value = document.getElementById('LinkCategoryId').value;
+            } else {
+                linkEntity.value = '0';
+            }
+        }
+
+        function updatePageUi() {
+            var pageName = parseInt(document.getElementById('PageName').value || '0', 10);
+            document.getElementById('bm-page-category-row').style.display = pageName === 1 ? '' : 'none';
+            document.getElementById('bm-page-product-row').style.display = pageName === 2 ? '' : 'none';
+        }
+
+        document.getElementById('LinkType').addEventListener('change', updateLinkTypeUi);
+        document.getElementById('LinkProductId').addEventListener('change', updateLinkTypeUi);
+        document.getElementById('LinkCategoryId').addEventListener('change', updateLinkTypeUi);
+        document.getElementById('PageName').addEventListener('change', updatePageUi);
+
+        updateLinkTypeUi();
+        updatePageUi();
+    })();
+</script>

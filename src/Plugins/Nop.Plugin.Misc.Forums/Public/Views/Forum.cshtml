@@ -53,7 +53,7 @@
                                     $('#watch-forum').text(data.Text);
                                 },
                                 error: function (jqXHR, textStatus, errorThrown) {
-                                    alert('Failed to watch');
+                                    displayBarNotification('Failed to watch', 'error', 0);
                                 }
                             });
                         });

@@ -221,7 +221,7 @@
                                             },
                                             onprocessfiles: (error) => {
                                                 if (error) {
-                                                    alert(error);
+                                                    displayBarNotification(error, 'error', 0);
                                                 }
                                             },
                                             labelIdle: '@T("Common.FileUploader.DropFiles") / <span class="filepond--label-action">@T("Common.FileUploader.Browse")</span>',
@@ -492,7 +492,7 @@
                             </text>    
                         }
                         if (data.message) {
-                            alert(data.message);
+                            displayBarNotification(data.message, 'error', 0);
                         }
                         $(document).trigger({ type: "product_attributes_changed", changedData: data });
                     }

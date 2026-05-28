@@ -24,7 +24,7 @@
                     window.close();
                 }
                 catch (e) {
-                    alert(e);
+                    displayBarNotification(e.message || e, 1);
                 }                
             });
         </script>

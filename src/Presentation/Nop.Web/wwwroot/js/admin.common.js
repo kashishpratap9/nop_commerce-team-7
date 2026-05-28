@@ -87,7 +87,7 @@ function display_nop_error(e) {
     if ((typeof e.error) == 'string') {
       //single error
       //display the message
-      alert(e.error);
+      displayBarNotification(e.error, 1, 0);
     } else {
       //array of errors
       var message = "The following errors have occurred:";
@@ -99,11 +99,11 @@ function display_nop_error(e) {
         }
       });
       //display the message
-      alert(message);
+      displayBarNotification(message.replace(/\n/g, '<br/>'), 1, 0);
     }
     //ignore empty error
   } else if (e.errorThrown) {
-    alert('Error happened');
+    displayBarNotification('Error happened', 1, 0);
   }
 }
 
@@ -121,6 +121,58 @@ function addAntiForgeryToken(data) {
     return data;
 };
 
+// Apply a shared processing state to admin form submit buttons.
+(function ($) {
+  var setSubmitButtonState = function ($buttons, processing) {
+    if (!$buttons || !$buttons.length) {
+      return;
+    }
+
+    if (processing) {
+      $buttons
+        .prop('disabled', true)
+        .addClass('disabled btn-loading')
+        .attr('aria-busy', 'true');
+
+      return;
+    }
+
+    $buttons
+      .prop('disabled', false)
+      .removeClass('disabled btn-loading')
+      .removeAttr('aria-busy');
+  };
+
+  $(document).on('submit', 'form', function () {
+    var $form = $(this);
+    var $active = $(document.activeElement);
+    var $buttons = $active.is(':submit') ? $active : $form.find(':submit');
+
+    $form.data('processingButtons', $buttons);
+    setSubmitButtonState($buttons, true);
+
+    // If submit is blocked by validation, reset quickly; otherwise keep processing state.
+    setTimeout(function () {
+      if (!$form.closest('html').length) {
+        return;
+      }
+
+      var formElement = $form.get(0);
+      var blockedByNativeValidation = formElement && typeof formElement.checkValidity === 'function' && !formElement.checkValidity();
+      var hasValidationErrors = $form.find('.input-validation-error, .field-validation-error').length > 0;
+
+      if (blockedByNativeValidation || hasValidationErrors) {
+        setSubmitButtonState($form.data('processingButtons'), false);
+      }
+    }, 150);
+  });
+
+  $(document).on('invalid-form.validate', 'form', function () {
+    var $form = $(this);
+    setSubmitButtonState($form.data('processingButtons'), false);
+  });
+})(jQuery);
+
 function saveUserPreferences(url, name, value) {
     var postData = {
         name: name,
@@ -134,7 +186,7 @@ function saveUserPreferences(url, name, value) {
         data: postData,
         dataType: "json",
         error: function (jqXHR, textStatus, errorThrown) {
-          alert('Failed to save preferences.');
+          displayBarNotification('Failed to save preferences.', 1, 0);
         },
         complete: function (jqXHR, textStatus) {
           $("#ajaxBusy span").removeClass("no-ajax-loader");
