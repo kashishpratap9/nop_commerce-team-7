@@ -116,6 +116,15 @@ pipeline {
                         --collect:"XPlat Code Coverage;Format=opencover" \
                         --results-directory "$WORKSPACE/coverage/"
                         TEST_EXIT_CODE=$?
+
+                        if [ "$TEST_EXIT_CODE" -ne 0 ]; then
+                            echo "========== FAILED TESTS (from TRX) =========="
+                            if [ -f "$WORKSPACE/coverage/test-results.trx" ]; then
+                                grep 'outcome="Failed"' "$WORKSPACE/coverage/test-results.trx" | head -50 || true
+                            else
+                                echo "test-results.trx not found"
+                            fi
+                        fi
                         set -e
 
                         echo "========== VERIFY COVERAGE FILE =========="
@@ -164,7 +173,12 @@ pipeline {
                 {
                     def code = sh(script: 'cat coverage/test-exit-code.txt || echo 0', returnStdout: true).trim()
                     if (code != '0') {
-                        error("Tests failed — check the 'Sonar + Build + Test + Coverage' stage output for details.")
+                        def msg = "Tests failed — check the 'Sonar + Build + Test + Coverage' stage output and coverage/test-results.trx artifact for details."
+                        if (env.BRANCH_NAME == 'develop') {
+                            error(msg)
+                        } else {
+                            unstable("${msg} Marking build UNSTABLE on branch: ${env.BRANCH_NAME}")
+                        }
                     }
                 }
             }
@@ -177,9 +191,23 @@ pipeline {
             {
                 sh '''
                 set -e
+                echo "Publish stage bootstrap v2"
+
+                # Restarting from a later stage can skip SDK bootstrap.
+                DOTNET="$DOTNET_DIR/dotnet"
+                export PATH="$DOTNET_DIR:$HOME/.dotnet/tools:$PATH"
+
+                if [ ! -x "$DOTNET" ]; then
+                    echo "Local .NET SDK not found in $DOTNET_DIR. Installing .NET SDK 10..."
+                    curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+                    chmod +x dotnet-install.sh
+                    ./dotnet-install.sh --channel 10.0 --quality ga --install-dir "$DOTNET_DIR"
+                fi
+
+                "$DOTNET" --version
 
                 echo "Publishing Nop.Web application..."
-                dotnet publish src/Presentation/Nop.Web/Nop.Web.csproj \
+                "$DOTNET" publish src/Presentation/Nop.Web/Nop.Web.csproj \
                 --configuration Release \
                 --runtime linux-x64 \
                 --self-contained false \

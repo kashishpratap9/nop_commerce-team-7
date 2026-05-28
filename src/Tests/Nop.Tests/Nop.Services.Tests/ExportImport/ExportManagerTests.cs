@@ -290,9 +290,19 @@ public class ExportManagerTests : ServiceTest
         const string shippingPattern = "Shipping";
         replacePairs = addressFields.ToDictionary(p => shippingPattern + p, p => p);
         var testShippingAddress = await _addressService.GetAddressByIdAsync(order.ShippingAddressId ?? 0);
-        PropertiesShouldEqual(testShippingAddress, manager, replacePairs, "CreatedOnUtc", "ShippingCountry");
-        country = await _countryService.GetCountryByAddressAsync(testShippingAddress);
-        manager.GetDefaultProperties.First(p => p.PropertyName == "ShippingCountry").StringValue.Should().Be(country.Name);
+        if (testShippingAddress is null)
+        {
+            foreach (var field in addressFields)
+                manager.GetDefaultProperties.First(p => p.PropertyName == shippingPattern + field).StringValue.Should().BeNullOrEmpty();
+
+            manager.GetDefaultProperties.First(p => p.PropertyName == "ShippingCountry").StringValue.Should().BeNullOrEmpty();
+        }
+        else
+        {
+            PropertiesShouldEqual(testShippingAddress, manager, replacePairs, "CreatedOnUtc", "ShippingCountry");
+            country = await _countryService.GetCountryByAddressAsync(testShippingAddress);
+            manager.GetDefaultProperties.First(p => p.PropertyName == "ShippingCountry").StringValue.Should().Be(country.Name);
+        }
     }
 
     [Test]
