@@ -162,7 +162,10 @@ pipeline {
             {
                 script
                 {
-                    def code = sh(script: 'cat coverage/test-exit-code.txt || echo 0', returnStdout: true).trim()
+                    def code = '0'
+                    if (fileExists('coverage/test-exit-code.txt')) {
+                        code = readFile('coverage/test-exit-code.txt').trim()
+                    }
                     if (code != '0') {
                         error("Tests failed — check the 'Sonar + Build + Test + Coverage' stage output for details.")
                     }
