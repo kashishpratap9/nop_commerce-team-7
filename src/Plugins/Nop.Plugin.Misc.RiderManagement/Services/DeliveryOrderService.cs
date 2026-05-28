@@ -174,5 +174,40 @@ public class DeliveryOrderService : IDeliveryOrderService
         return true;
     }
 
+    /// <inheritdoc/>
+    public async Task<(IList<DeliveryOrder> Items, int TotalCount)> GetPastDeliveriesAsync(
+        int riderId,
+        DateTime? dateFrom,
+        DateTime? dateTo,
+        int? statusId,
+        int pageIndex,
+        int pageSize)
+    {
+        var deliveredId = (int)DeliveryOrderStatus.Delivered;
+        var failedId = (int)DeliveryOrderStatus.Failed;
+
+        var all = await _deliveryOrderRepository.GetAllAsync(query =>
+        {
+            query = query.Where(d => d.RiderId == riderId);
+
+            if (statusId.HasValue)
+                query = query.Where(d => d.StatusId == statusId.Value);
+            else
+                query = query.Where(d => d.StatusId == deliveredId || d.StatusId == failedId);
+
+            if (dateFrom.HasValue)
+                query = query.Where(d => d.CreatedOnUtc >= dateFrom.Value);
+
+            if (dateTo.HasValue)
+                query = query.Where(d => d.CreatedOnUtc <= dateTo.Value);
+
+            return query.OrderByDescending(d => d.CreatedOnUtc);
+        });
+
+        var totalCount = all.Count;
+        var items = all.Skip(pageIndex * pageSize).Take(pageSize).ToList();
+        return (items, totalCount);
+    }
+
     #endregion
 }

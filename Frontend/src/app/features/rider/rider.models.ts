@@ -125,3 +125,36 @@ export interface RiderOrderDetails {
   deliveryInstructions?: string;
   items: RiderOrderItemSummary[];
 }
+
+export interface PastDelivery {
+  orderId: number;
+  deliveryOrderId: number;
+  customOrderNumber?: string;
+  orderTotal: number;
+  currencyCode: string;
+  deliveryStatus: string;
+  deliveryStatusId: number;
+  customerName: string;
+  deliveryAddress?: string;
+  assignedAtUtc?: string;
+  pickedUpOnUtc?: string;
+  inTransitOnUtc?: string;
+  deliveredOnUtc?: string;
+  createdOnUtc?: string;
+}
+
+export interface PastDeliveriesResponse {
+  items: PastDelivery[];
+  totalCount: number;
+  pageIndex: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface PastDeliveriesFilter {
+  pageIndex: number;
+  pageSize: number;
+  dateFrom?: string;
+  dateTo?: string;
+  statusId?: number;
+}

@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
+  PastDeliveriesFilter,
+  PastDeliveriesResponse,
   RiderActiveDelivery,
   RiderDashboardData,
   RiderOrderDetails,
@@ -82,5 +84,16 @@ export class RiderApiService {
   updateDeliveryStatus(orderId: number, status: number): Observable<UpdateDeliveryStatusResponse> {
     const payload: UpdateDeliveryStatusRequest = { orderId, status };
     return this.http.patch<UpdateDeliveryStatusResponse>(`${this.baseUrl}/delivery-status`, payload, { withCredentials: true });
+  }
+
+  /** Returns a paginated list of past (delivered/failed) delivery orders for the current rider. */
+  getPastDeliveries(filter: PastDeliveriesFilter): Observable<PastDeliveriesResponse> {
+    let params = new HttpParams()
+      .set('pageIndex', String(filter.pageIndex))
+      .set('pageSize', String(filter.pageSize));
+    if (filter.dateFrom) params = params.set('dateFrom', filter.dateFrom);
+    if (filter.dateTo) params = params.set('dateTo', filter.dateTo);
+    if (filter.statusId != null) params = params.set('statusId', String(filter.statusId));
+    return this.http.get<PastDeliveriesResponse>(`${this.baseUrl}/past-deliveries`, { params, withCredentials: true });
   }
 }

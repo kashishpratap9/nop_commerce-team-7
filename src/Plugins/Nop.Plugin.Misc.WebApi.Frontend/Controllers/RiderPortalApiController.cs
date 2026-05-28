@@ -505,6 +505,90 @@ public class RiderPortalApiController : ControllerBase
         return Ok(new { success = true, message = $"Order marked as {statusLabel}" });
     }
 
+    /// <summary>
+    /// GET api/rider/past-deliveries
+    /// Returns paginated past deliveries (Delivered/Failed) for the current rider.
+    /// Query params: pageIndex (0-based), pageSize (max 50), dateFrom (yyyy-MM-dd), dateTo (yyyy-MM-dd), statusId
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> PastDeliveries(
+        int pageIndex = 0,
+        int pageSize = 10,
+        string dateFrom = null,
+        string dateTo = null,
+        int? statusId = null)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { error = "Customer login is required." });
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        if (rider == null)
+            return NotFound(new { error = "Rider profile not found." });
+
+        pageSize = Math.Clamp(pageSize, 1, 50);
+        pageIndex = Math.Max(0, pageIndex);
+
+        DateTime? parsedDateFrom = null;
+        DateTime? parsedDateTo = null;
+
+        if (!string.IsNullOrWhiteSpace(dateFrom) && DateTime.TryParse(dateFrom, out var df))
+            parsedDateFrom = DateTime.SpecifyKind(df.Date, DateTimeKind.Utc);
+
+        if (!string.IsNullOrWhiteSpace(dateTo) && DateTime.TryParse(dateTo, out var dt))
+            parsedDateTo = DateTime.SpecifyKind(dt.Date.AddDays(1).AddSeconds(-1), DateTimeKind.Utc);
+
+        var (deliveryOrders, totalCount) = await _deliveryOrderService.GetPastDeliveriesAsync(
+            rider.Id, parsedDateFrom, parsedDateTo, statusId, pageIndex, pageSize);
+
+        var items = new List<object>(deliveryOrders.Count);
+        foreach (var deliveryOrder in deliveryOrders)
+        {
+            var order = await _orderService.GetOrderByIdAsync(deliveryOrder.OrderId);
+            if (order == null)
+                continue;
+
+            var addressId = (order.PickupInStore ? order.PickupAddressId : order.ShippingAddressId) ?? order.BillingAddressId;
+            var deliveryAddress = await _addressService.GetAddressByIdAsync(addressId);
+
+            var customerName = string.Join(" ", new[] { deliveryAddress?.FirstName, deliveryAddress?.LastName }
+                .Where(p => !string.IsNullOrWhiteSpace(p)));
+
+            if (string.IsNullOrWhiteSpace(customerName))
+                customerName = deliveryAddress?.Email ?? string.Empty;
+
+            var addressLine = string.Join(", ", new[] { deliveryAddress?.Address1, deliveryAddress?.City }
+                .Where(p => !string.IsNullOrWhiteSpace(p)));
+
+            items.Add(new
+            {
+                orderId = deliveryOrder.OrderId,
+                deliveryOrderId = deliveryOrder.Id,
+                customOrderNumber = order.CustomOrderNumber,
+                orderTotal = order.OrderTotal * 83m,
+                currencyCode = "INR",
+                deliveryStatus = MapDeliveryStatus(deliveryOrder.Status),
+                deliveryStatusId = (int)deliveryOrder.Status,
+                customerName,
+                deliveryAddress = addressLine,
+                assignedAtUtc = deliveryOrder.AssignedAtUtc,
+                pickedUpOnUtc = deliveryOrder.PickedUpOnUtc,
+                inTransitOnUtc = deliveryOrder.InTransitOnUtc,
+                deliveredOnUtc = deliveryOrder.DeliveredOnUtc,
+                createdOnUtc = deliveryOrder.CreatedOnUtc
+            });
+        }
+
+        return Ok(new
+        {
+            items,
+            totalCount,
+            pageIndex,
+            pageSize,
+            totalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
+        });
+    }
+
     private static string MapDeliveryStatus(DeliveryOrderStatus status)
     {        return status switch
         {
