@@ -115,6 +115,38 @@ input[type="text"], input[type="email"], input[type="tel"], input[type="password
 }
 [data-theme="dark"] a { color: var(--dark-gray-color); }
 
+/* Dark mode — flyout shopping cart */
+[data-theme="dark"] .flyout-cart,
+[data-theme="dark"] .mini-shopping-cart {
+  background-color: var(--surface-alt-bg);
+  color: var(--text-primary);
+}
+[data-theme="dark"] .mini-shopping-cart .count,
+[data-theme="dark"] .mini-shopping-cart .count a,
+[data-theme="dark"] .mini-shopping-cart .attributes,
+[data-theme="dark"] .mini-shopping-cart .totals strong {
+  color: var(--text-primary);
+}
+[data-theme="dark"] .mini-shopping-cart .items {
+  border-top-color: var(--border-color);
+  border-bottom-color: var(--border-color);
+}
+[data-theme="dark"] .mini-shopping-cart .name a {
+  color: var(--primary-color);
+}
+[data-theme="dark"] .mini-shopping-cart .name a:hover,
+[data-theme="dark"] .mini-shopping-cart .name a:focus {
+  color: var(--primary-hover);
+}
+[data-theme="dark"] .mini-shopping-cart button[type="button"] {
+  background-color: var(--primary-color);
+  color: var(--text-on-accent);
+}
+[data-theme="dark"] .mini-shopping-cart button[type="button"]:hover,
+[data-theme="dark"] .mini-shopping-cart button[type="button"]:focus {
+  background-color: var(--primary-hover);
+}
+
 /* Theme toggle - iOS-style sliding switch */
 .theme-toggle-btn {
   position: fixed;
