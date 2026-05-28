@@ -6,6 +6,7 @@ using Nop.Core.Domain.Customers;
 using Nop.Plugin.Misc.RiderManagement.Domains;
 using Nop.Plugin.Misc.RiderManagement.Services;
 using Nop.Services.Customers;
+using Nop.Services.Orders;
 
 namespace Nop.Plugin.Misc.WebApi.Frontend.Controllers;
 
@@ -20,17 +21,23 @@ public class RiderPortalApiController : ControllerBase
     private const string RiderRoleSystemName = "Rider";
 
     private readonly ICustomerService _customerService;
+    private readonly IDeliveryOrderService _deliveryOrderService;
+    private readonly IOrderService _orderService;
     private readonly IRiderService _riderService;
     private readonly IWorkContext _workContext;
     private readonly ILogger<RiderPortalApiController> _logger;
 
     public RiderPortalApiController(
         ICustomerService customerService,
+        IDeliveryOrderService deliveryOrderService,
+        IOrderService orderService,
         IRiderService riderService,
         IWorkContext workContext,
         ILogger<RiderPortalApiController> logger)
     {
         _customerService = customerService;
+        _deliveryOrderService = deliveryOrderService;
+        _orderService = orderService;
         _riderService = riderService;
         _workContext = workContext;
         _logger = logger;
@@ -206,6 +213,64 @@ public class RiderPortalApiController : ControllerBase
         {
             return NotFound(new { error = exception.Message });
         }
+    }
+
+    /// <summary>
+    /// Rider accepts a pending delivery order. Assigns the current rider to it.
+    /// </summary>
+    [HttpPost]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> AcceptOrder(int orderId)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { ok = false, error = "Customer login is required." });
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        if (rider == null)
+            return NotFound(new { ok = false, error = "Rider profile not found." });
+
+        var order = await _orderService.GetOrderByIdAsync(orderId);
+        if (order == null)
+            return NotFound(new { ok = false, error = $"Order {orderId} not found." });
+
+        DeliveryOrder deliveryOrder;
+        try
+        {
+            deliveryOrder = await _deliveryOrderService.AssignRiderAsync(orderId, rider.Id);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogWarning(
+                "Rider {RiderId} tried to accept order {OrderId} but it was already taken: {Message}",
+                rider.Id, orderId, ex.Message);
+            return Conflict(new { ok = false, error = "Order already accepted by another rider." });
+        }
+
+        _logger.LogInformation(
+            "Rider {RiderId} accepted order {OrderId} — DeliveryOrder {DeliveryOrderId} assigned.",
+            rider.Id, orderId, deliveryOrder.Id);
+
+        return Ok(new { ok = true, orderId, riderId = rider.Id, deliveryOrderId = deliveryOrder.Id });
+    }
+
+    /// <summary>
+    /// Rider rejects a pending delivery order. Order remains available for others.
+    /// </summary>
+    [HttpPost]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> RejectOrder(int orderId)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { ok = false, error = "Customer login is required." });
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        if (rider == null)
+            return NotFound(new { ok = false, error = "Rider profile not found." });
+
+        _logger.LogInformation("Rider {RiderId} rejected order {OrderId}.", rider.Id, orderId);
+        return Ok(new { ok = true, orderId, riderId = rider.Id });
     }
 
     private async Task<Customer> GetAuthenticatedCustomerAsync()

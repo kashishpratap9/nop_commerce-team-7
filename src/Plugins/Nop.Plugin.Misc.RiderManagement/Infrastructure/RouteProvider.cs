@@ -14,7 +14,7 @@ public class RouteProvider : IRouteProvider
     /// <summary>
     /// Gets the route provider priority. Higher values are registered first.
     /// </summary>
-    public int Priority => 100;
+    public int Priority => 200;
 
     /// <summary>
     /// Registers plugin routes.
