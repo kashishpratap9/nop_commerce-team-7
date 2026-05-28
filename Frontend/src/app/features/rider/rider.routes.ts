@@ -5,6 +5,8 @@ import { riderOnlyGuard } from './guards/rider-only.guard';
 import { RiderDashboardComponent } from './rider-dashboard.component';
 import { RiderEntryComponent } from './rider-entry.component';
 import { RiderOnboardingComponent } from './rider-onboarding.component';
+import { RiderOrderDetailsComponent } from './rider-order-details.component';
+import { RiderAcceptedOrdersComponent } from './rider-accepted-orders.component';
 
 /**
  * Rider feature routes.
@@ -24,6 +26,16 @@ export const RIDER_ROUTES: Routes = [
   {
     path: 'dashboard',
     component: RiderDashboardComponent,
+    canActivate: [customerAuthGuard, riderOnlyGuard]
+  },
+  {
+    path: 'accepted-orders',
+    component: RiderAcceptedOrdersComponent,
+    canActivate: [customerAuthGuard, riderOnlyGuard]
+  },
+  {
+    path: 'orders/:orderId',
+    component: RiderOrderDetailsComponent,
     canActivate: [customerAuthGuard, riderOnlyGuard]
   }
 ];

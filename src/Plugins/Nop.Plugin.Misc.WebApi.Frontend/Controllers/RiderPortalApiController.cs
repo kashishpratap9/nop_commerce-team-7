@@ -5,7 +5,10 @@ using Nop.Core;
 using Nop.Core.Domain.Customers;
 using Nop.Plugin.Misc.RiderManagement.Domains;
 using Nop.Plugin.Misc.RiderManagement.Services;
+using Nop.Services.Catalog;
+using Nop.Services.Common;
 using Nop.Services.Customers;
+using Nop.Services.Directory;
 using Nop.Services.Orders;
 
 namespace Nop.Plugin.Misc.WebApi.Frontend.Controllers;
@@ -21,24 +24,36 @@ public class RiderPortalApiController : ControllerBase
     private const string RiderRoleSystemName = "Rider";
 
     private readonly ICustomerService _customerService;
+    private readonly IAddressService _addressService;
+    private readonly ICountryService _countryService;
     private readonly IDeliveryOrderService _deliveryOrderService;
     private readonly IOrderService _orderService;
+    private readonly IProductService _productService;
     private readonly IRiderService _riderService;
+    private readonly IStateProvinceService _stateProvinceService;
     private readonly IWorkContext _workContext;
     private readonly ILogger<RiderPortalApiController> _logger;
 
     public RiderPortalApiController(
         ICustomerService customerService,
+        IAddressService addressService,
+        ICountryService countryService,
         IDeliveryOrderService deliveryOrderService,
         IOrderService orderService,
+        IProductService productService,
         IRiderService riderService,
+        IStateProvinceService stateProvinceService,
         IWorkContext workContext,
         ILogger<RiderPortalApiController> logger)
     {
         _customerService = customerService;
+        _addressService = addressService;
+        _countryService = countryService;
         _deliveryOrderService = deliveryOrderService;
         _orderService = orderService;
+        _productService = productService;
         _riderService = riderService;
+        _stateProvinceService = stateProvinceService;
         _workContext = workContext;
         _logger = logger;
     }
@@ -248,7 +263,7 @@ public class RiderPortalApiController : ControllerBase
         }
 
         _logger.LogInformation(
-            "Rider {RiderId} accepted order {OrderId} — DeliveryOrder {DeliveryOrderId} assigned.",
+            "Rider {RiderId} accepted order {OrderId} - DeliveryOrder {DeliveryOrderId} assigned.",
             rider.Id, orderId, deliveryOrder.Id);
 
         return Ok(new { ok = true, orderId, riderId = rider.Id, deliveryOrderId = deliveryOrder.Id });
@@ -271,6 +286,121 @@ public class RiderPortalApiController : ControllerBase
 
         _logger.LogInformation("Rider {RiderId} rejected order {OrderId}.", rider.Id, orderId);
         return Ok(new { ok = true, orderId, riderId = rider.Id });
+    }
+
+    /// <summary>
+    /// Returns rider-facing details for one assigned order.
+    /// This endpoint is intentionally scoped to the currently authenticated rider.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> OrderDetails(int orderId)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { error = "Customer login is required." });
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        if (rider == null)
+            return Forbid();
+
+        var deliveryOrder = await _deliveryOrderService.GetDeliveryOrderByOrderIdAsync(orderId);
+        if (deliveryOrder == null)
+            return NotFound(new { error = $"No delivery order found for order id {orderId}." });
+
+        if (!deliveryOrder.RiderId.HasValue || deliveryOrder.RiderId.Value != rider.Id)
+            return Forbid();
+
+        var order = await _orderService.GetOrderByIdAsync(orderId);
+        if (order == null)
+            return NotFound(new { error = $"Order {orderId} not found." });
+
+        var addressId = (order.PickupInStore ? order.PickupAddressId : order.ShippingAddressId) ?? order.BillingAddressId;
+        var deliveryAddress = await _addressService.GetAddressByIdAsync(addressId);
+
+        var country = deliveryAddress != null
+            ? await _countryService.GetCountryByAddressAsync(deliveryAddress)
+            : null;
+
+        var stateProvince = deliveryAddress?.StateProvinceId > 0
+            ? await _stateProvinceService.GetStateProvinceByIdAsync(deliveryAddress.StateProvinceId.Value)
+            : null;
+
+        var orderItems = await _orderService.GetOrderItemsAsync(order.Id);
+
+        var items = new List<object>(orderItems.Count);
+        foreach (var orderItem in orderItems)
+        {
+            var product = await _productService.GetProductByIdAsync(orderItem.ProductId);
+
+            items.Add(new
+            {
+                productId = orderItem.ProductId,
+                itemName = product?.Name ?? $"Product #{orderItem.ProductId}",
+                quantity = orderItem.Quantity,
+                unitPrice = orderItem.UnitPriceInclTax,
+                totalPrice = orderItem.PriceInclTax
+            });
+        }
+
+        // TODO: Add dedicated DeliveryInstructions column/table and stop overloading checkout attribute text.
+        var deliveryInstructions = string.IsNullOrWhiteSpace(order.CheckoutAttributeDescription)
+            ? null
+            : order.CheckoutAttributeDescription;
+
+        var customerName = string.Join(" ", new[] { deliveryAddress?.FirstName, deliveryAddress?.LastName }
+            .Where(namePart => !string.IsNullOrWhiteSpace(namePart)));
+
+        if (string.IsNullOrWhiteSpace(customerName))
+            customerName = customer.Email;
+
+        return Ok(new
+        {
+            orderId = order.Id,
+            deliveryOrderId = deliveryOrder.Id,
+            customOrderNumber = order.CustomOrderNumber,
+            orderTotal = order.OrderTotal,
+            currencyCode = order.CustomerCurrencyCode,
+            deliveryStatus = MapDeliveryStatus(deliveryOrder.Status),
+            assignedAtUtc = deliveryOrder.AssignedAtUtc,
+            createdOnUtc = deliveryOrder.CreatedOnUtc,
+            customer = new
+            {
+                customerId = customer.Id,
+                customerName,
+                email = deliveryAddress?.Email ?? customer.Email
+            },
+            deliveryAddress = new
+            {
+                firstName = deliveryAddress?.FirstName,
+                lastName = deliveryAddress?.LastName,
+                company = deliveryAddress?.Company,
+                address1 = deliveryAddress?.Address1,
+                address2 = deliveryAddress?.Address2,
+                city = deliveryAddress?.City,
+                stateProvince = stateProvince?.Name,
+                country = country?.Name,
+                zipPostalCode = deliveryAddress?.ZipPostalCode,
+                phoneNumber = deliveryAddress?.PhoneNumber,
+                // TODO: Introduce latitude/longitude persistence for precise rider map navigation.
+                latitude = (decimal?)null,
+                longitude = (decimal?)null
+            },
+            deliveryInstructions,
+            items
+        });
+    }
+
+    private static string MapDeliveryStatus(DeliveryOrderStatus status)
+    {
+        return status switch
+        {
+            DeliveryOrderStatus.Pending => "Pending",
+            DeliveryOrderStatus.Assigned => "Assigned",
+            DeliveryOrderStatus.PickedUp => "Out for Delivery",
+            DeliveryOrderStatus.InTransit => "Out for Delivery",
+            DeliveryOrderStatus.Delivered => "Delivered",
+            _ => status.ToString()
+        };
     }
 
     private async Task<Customer> GetAuthenticatedCustomerAsync()

@@ -1,0 +1,45 @@
+<section class="accepted-page" *ngIf="!loading; else loadingTpl">
+  <main class="accepted-main" *ngIf="dashboard as data">
+    <header class="glass accepted-header">
+      <div>
+        <p class="eyebrow">Accepted Orders</p>
+        <h1>Your Accepted Deliveries</h1>
+        <p class="sub">Choose one order for active delivery access.</p>
+      </div>
+      <button class="ghost-btn" (click)="backToDashboard()">Back To Dashboard</button>
+    </header>
+
+    <article class="glass panel" *ngIf="data.activeOrderIds.length > 0">
+      <h2>Orders Accepted By Rider</h2>
+      <p class="muted">Total accepted active orders: {{ data.activeOrderIds.length }}</p>
+      <div class="order-list">
+        <div class="order-row" *ngFor="let orderId of data.activeOrderIds">
+          <div class="order-info">
+            <div class="order-title">Order #{{ orderId }}</div>
+            <div class="order-state" *ngIf="orderId === selectedOrderId">Currently selected for Active Delivery</div>
+          </div>
+          <div class="order-actions">
+            <button class="choose-btn" [class.selected]="orderId === selectedOrderId" (click)="chooseOrder(orderId)">
+              {{ orderId === selectedOrderId ? 'Selected' : 'Choose Order For Delivery' }}
+            </button>
+            <button class="view-btn" (click)="openOrderDetails(orderId)">Open Details</button>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="glass panel" *ngIf="data.activeOrderIds.length === 0">
+      <h2>No Accepted Orders</h2>
+      <p class="muted">No active accepted orders are available right now.</p>
+      <button class="ghost-btn" (click)="backToDashboard()">Return To Dashboard</button>
+    </article>
+
+    <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+  </main>
+</section>
+
+<ng-template #loadingTpl>
+  <section class="accepted-loading">
+    <div class="loader-card">Loading accepted orders...</div>
+  </section>
+</ng-template>

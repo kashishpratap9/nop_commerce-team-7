@@ -1,14 +1,17 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Nop.Core.Domain.Catalog;
 using Nop.Core.Domain.Customers;
 using Nop.Plugin.Misc.RiderManagement.Domains;
 using Nop.Plugin.Misc.RiderManagement.Models;
 using Nop.Plugin.Misc.RiderManagement.Models.Admin;
 using Nop.Plugin.Misc.RiderManagement.Services;
+using Nop.Services.Catalog;
 using Nop.Services.Customers;
 using Nop.Services.Localization;
 using Nop.Services.Messages;
 using Nop.Services.Security;
+using Nop.Services.Seo;
 using Nop.Web.Framework;
 using Nop.Web.Framework.Controllers;
 using Nop.Web.Framework.Models.Extensions;
@@ -33,7 +36,10 @@ public class RiderManagementController : BasePluginController
     private readonly ILocalizationService _localizationService;
     private readonly INotificationService _notificationService;
     private readonly IPermissionService _permissionService;
+    private readonly IProductService _productService;
+    private readonly IProductTemplateService _productTemplateService;
     private readonly IRiderService _riderService;
+    private readonly IUrlRecordService _urlRecordService;
 
     #endregion
 
@@ -44,13 +50,19 @@ public class RiderManagementController : BasePluginController
         ILocalizationService localizationService,
         INotificationService notificationService,
         IPermissionService permissionService,
-        IRiderService riderService)
+        IProductService productService,
+        IProductTemplateService productTemplateService,
+        IRiderService riderService,
+        IUrlRecordService urlRecordService)
     {
         _customerService = customerService;
         _localizationService = localizationService;
         _notificationService = notificationService;
         _permissionService = permissionService;
+        _productService = productService;
+        _productTemplateService = productTemplateService;
         _riderService = riderService;
+        _urlRecordService = urlRecordService;
     }
 
     #endregion
@@ -127,6 +139,70 @@ public class RiderManagementController : BasePluginController
         };
 
         return View(ConfigureViewPath, model);
+    }
+
+    // POST: Admin/RiderManagement/SeedTestProducts
+    [HttpPost]
+    public async Task<IActionResult> SeedTestProducts()
+    {
+        if (!await _permissionService.AuthorizeAsync(StandardPermission.Configuration.MANAGE_PLUGINS))
+            return AccessDeniedView();
+
+        // Fetch the first available product template (e.g. "Product details - simple")
+        var templates = await _productTemplateService.GetAllProductTemplatesAsync();
+        var templateId = templates.FirstOrDefault()?.Id ?? 1;
+
+        var sampleProducts = new[]
+        {
+            new { Name = "Fresh Mango (1 kg)",      Sku = "SEED-MANGO-1KG",  Price = 120m,  Desc = "Sweet Alphonso mangoes, hand-picked and farm-fresh." },
+            new { Name = "Organic Whole Milk (1 L)", Sku = "SEED-MILK-1L",   Price = 65m,   Desc = "Full-cream pasteurised organic milk in a sealed bottle." },
+            new { Name = "Artisan Sourdough Bread",  Sku = "SEED-BREAD-SOD", Price = 180m,  Desc = "Stone-baked sourdough loaf, ready to eat." },
+        };
+
+        var now = DateTime.UtcNow;
+        var added = 0;
+
+        foreach (var sp in sampleProducts)
+        {
+            // Skip if a product with this SKU already exists
+            var existing = await _productService.GetProductBySkuAsync(sp.Sku);
+            if (existing != null)
+                continue;
+
+            var product = new Product
+            {
+                ProductTypeId      = (int)ProductType.SimpleProduct,
+                VisibleIndividually = true,
+                Name               = sp.Name,
+                ShortDescription   = sp.Desc,
+                FullDescription    = sp.Desc,
+                Sku                = sp.Sku,
+                ProductTemplateId  = templateId,
+                Published          = true,
+                ShowOnHomepage     = true,
+                AllowCustomerReviews = true,
+                Price              = sp.Price,
+                IsShipEnabled      = true,
+                IsFreeShipping     = false,
+                ManageInventoryMethodId = (int)ManageInventoryMethod.DontManageStock,
+                StockQuantity      = 100,
+                OrderMaximumQuantity = 10000,
+                OrderMinimumQuantity = 1,
+                CreatedOnUtc       = now,
+                UpdatedOnUtc       = now,
+            };
+
+            await _productService.InsertProductAsync(product);
+            await _urlRecordService.SaveSlugAsync(product, await _urlRecordService.ValidateSeNameAsync(product, string.Empty, product.Name, true), 0);
+            added++;
+        }
+
+        if (added == 0)
+            _notificationService.SuccessNotification("Sample products already exist — no duplicates created.");
+        else
+            _notificationService.SuccessNotification($"{added} sample product(s) seeded successfully. You can now place orders from the store front.");
+
+        return RedirectToAction("Configure");
     }
 
     // GET: Admin/RiderManagement/List
