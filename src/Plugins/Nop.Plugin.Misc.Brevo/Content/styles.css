@@ -1,5 +1,5 @@
 ﻿h2 {
-  color: #3498cb;
+  color: var(--primary-color);
   font-family: Montserrat,Arial,Helvetica,sans-serif;
   font-size: 18px
 }

@@ -55,7 +55,7 @@
                                     location.href = data.redirect;
                                 },
                                 error: function (jqXHR, textStatus, errorThrown) {
-                                    alert('Failed to delete');
+                                    displayBarNotification('Failed to delete', 'error', 0);
                                 }
                             });
                         }
@@ -87,7 +87,7 @@
                                     $('#watch-topic-bottom').text(data.Text);
                                 },
                                 error: function (jqXHR, textStatus, errorThrown) {
-                                    alert('Failed to watch');
+                                    displayBarNotification('Failed to watch', 'error', 0);
                                 }
                             });
                         });
@@ -145,7 +145,7 @@
                                     $('#watch-topic-bottom').text(data.Text);
                                 },
                                 error: function (jqXHR, textStatus, errorThrown) {
-                                    alert('Failed to watch');
+                                    displayBarNotification('Failed to watch', 'error', 0);
                                 }
                             });
                         });
@@ -178,7 +178,7 @@
                     location.href = data.redirect;
                 },
                 error: function (jqXHR, textStatus, errorThrown) {
-                    alert('Failed to delete');
+                    displayBarNotification('Failed to delete', 'error', 0);
                 }
             });
         }

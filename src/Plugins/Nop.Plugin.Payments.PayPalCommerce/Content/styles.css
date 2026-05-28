@@ -61,16 +61,16 @@
 .card_field {
   width: 100%;
   padding: 18px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color);
   border-radius: 4px;
   box-sizing: border-box;
   margin-top: 6px;
   margin-bottom: 16px;
   resize: vertical;
   height: 55px;
-  background: white;
+  background: var(--surface-bg);
   font-size: 17px;
-  color: #3a3a3a;
+  color: var(--text-primary);
   font-family: helvetica, tahoma, calibri, sans-serif;
 }
 
@@ -81,32 +81,32 @@
 .card_field_50 {
   width: 50%;
   padding: 12px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color);
   border-radius: 4px;
   box-sizing: border-box;
   margin-top: 6px;
   margin-bottom: 16px;
   resize: vertical;
   height: 40px;
-  background: white;
+  background: var(--surface-bg);
   font-size: 17px;
-  color: #3a3a3a;
+  color: var(--text-primary);
   font-family: helvetica, tahoma, calibri, sans-serif;
 }
 
 .card_field_75 {
   width: 75%;
   padding: 12px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color);
   border-radius: 4px;
   box-sizing: border-box;
   margin-top: 6px;
   margin-bottom: 16px;
   resize: vertical;
   height: 40px;
-  background: white;
+  background: var(--surface-bg);
   font-size: 17px;
-  color: #3a3a3a;
+  color: var(--text-primary);
   font-family: helvetica, tahoma, calibri, sans-serif;
 }
 
@@ -114,16 +114,16 @@
 }
 
 .paypal-button:hover {
-  background-color: powderblue;
+  background: var(--primary-gradient-hover);
 }
 
 .paypal-button {
   width: 100%;
   height: 55px;
-  background: lightblue;
-  border: 1px dotted black;
+  background: var(--primary-gradient);
+  border: none;
   font-size: 17px;
-  color: #3a3a3a;
+  color: #fff;
   padding: 12px 20px;
   border-radius: 4px;
   cursor: pointer;
@@ -167,7 +167,7 @@ input[type=submit] {
   position: fixed;
   display: block;
   opacity: 0.7;
-  background-color: #fff;
+  background-color: var(--surface-bg);
   z-index: 99;
   text-align: center;
 }
@@ -201,14 +201,14 @@ input[type=submit] {
 .btn_small {
   width: 130px;
   height: 39px;
-  background: lightblue;
-  border: 1px dotted black;
+  background: var(--primary-gradient);
+  border: none;
   font-size: 14px;
-  color: #3a3a3a;
+  color: #fff;
 }
 
   .btn_small:hover {
-    background-color: powderblue;
+    background: var(--primary-gradient-hover);
   }
 
 .divider {
@@ -225,13 +225,13 @@ input[type=submit] {
     content: '';
     flex: 1;
     height: 1px;
-    background-color: #ddd;
+    background-color: var(--border-color);
     margin: 0 0.675rem;
   }
 
   .divider span {
     font-size: 0.825rem;
-    color: #666;
+    color: var(--text-secondary);
   }
 
 .totals {

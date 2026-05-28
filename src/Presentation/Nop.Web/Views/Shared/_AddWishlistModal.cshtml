@@ -19,7 +19,7 @@
     function addWishlist(productId) {
         const wishlistName = document.getElementById('wishlistName_' + productId).value;
         if (!wishlistName) {
-            alert('@T("Wishlist.NameRequired")');
+            displayBarNotification('@T("Wishlist.NameRequired")', 'error', 0);
             return;
         }
 

@@ -1,11 +1,76 @@
 /*********** CSS RESET **********/
 :root {
-  --accent-blue-color: #4ab2f1;
-  --accent-blue-active-color: #248ece;
-  --gray-color: #6B6B6B;
-  --dark-gray-color: #444;
-  --error-red-color: #d51f28;
-  --success-green-color: #207d4c;
+  color-scheme: light;
+
+  --primary-color: #7c4dff;
+  --primary-hover: #6d3ef7;
+  --primary-active: #5d32d8;
+  --secondary-color: #f253a8;
+  --accent-color: #b067ff;
+
+  --surface-bg: #ffffff;
+  --surface-alt-bg: #f6f3fc;
+  --surface-subtle-bg: #f2edfb;
+  --page-gradient: linear-gradient(135deg, #f8f3ff 0%, #fff2f8 100%);
+
+  --text-primary: #231f32;
+  --text-secondary: #5d5770;
+  --text-muted: #7a748b;
+  --text-on-accent: #ffffff;
+
+  --border-color: #dcd1ef;
+  --border-soft: #e9e1f7;
+  --border-focus-color: #b89bff;
+
+  --focus-ring: 0 0 0 3px rgba(124, 77, 255, 0.24);
+  --primary-gradient: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  --primary-gradient-hover: linear-gradient(135deg, var(--primary-hover), var(--secondary-color));
+
+  --error-red-color: #b42318;
+  --success-green-color: #0f8a5f;
+  --warning-amber-color: #f39c12;
+  --surface-overlay: rgba(255, 255, 255, 0.67);
+
+  /* Legacy variable aliases for incremental migration */
+  --accent-blue-color: var(--primary-color);
+  --accent-blue-active-color: var(--primary-hover);
+  --gray-color: var(--text-secondary);
+  --dark-gray-color: var(--text-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --primary-color: #b292ff;
+    --primary-hover: #c2a9ff;
+    --primary-active: #9d7ff7;
+    --secondary-color: #ff89c2;
+    --accent-color: #d09bff;
+
+    --surface-bg: #1d192a;
+    --surface-alt-bg: #26213a;
+    --surface-subtle-bg: #2f2944;
+    --page-gradient: linear-gradient(135deg, #171225 0%, #26192f 100%);
+
+    --text-primary: #f4efff;
+    --text-secondary: #c3badb;
+    --text-muted: #a69cbc;
+    --text-on-accent: #f4efff;
+
+    --border-color: #3f345b;
+    --border-soft: #4f426f;
+    --border-focus-color: #b292ff;
+
+    --focus-ring: 0 0 0 3px rgba(178, 146, 255, 0.34);
+    --primary-gradient: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    --primary-gradient-hover: linear-gradient(135deg, var(--primary-hover), var(--secondary-color));
+
+    --error-red-color: #ff8a80;
+    --success-green-color: #4ddb9d;
+    --warning-amber-color: #ffbe7a;
+    --surface-overlay: rgba(29, 25, 42, 0.67);
+  }
 }
 
 * {
@@ -64,7 +129,7 @@ input[type="reset"] {
 }
 
 input:-webkit-autofill {
-  -webkit-box-shadow: inset 0 0 0 1000px #fff;
+  -webkit-box-shadow: inset 0 0 0 1000px var(--surface-bg);
 }
 
 script {
@@ -79,8 +144,8 @@ script {
 body {
   max-width: 100%;
   overflow-x: hidden;
-  background-color: #fff;
-  font: normal 14px Arial, Helvetica, sans-serif;
+  background: var(--page-gradient);
+  font: normal 14px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   color: var(--gray-color);
 }
 
@@ -109,7 +174,8 @@ input[type="tel"],
 input[type="password"],
 textarea, select {
   height: 36px; /*safari padding fix*/
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-bg);
   padding: 8px;
   vertical-align: middle;
   direction: rtl;
@@ -137,7 +203,8 @@ input[type="tel"]:focus,
 input[type="password"]:focus,
 textarea:focus,
 select:focus {
-  border-color: #ccc;
+  border-color: var(--border-focus-color);
+  box-shadow: var(--focus-ring);
   color: var(--dark-gray-color);
   position: relative;
   z-index: 1;
@@ -442,8 +509,8 @@ label, label + * {
 .data-table th {
   border-width: 1px 1px 0;
   border-style: solid;
-  border-color: #ddd;
-  background-color: #f6f6f6;
+  border-color: var(--border-color);
+  background-color: var(--surface-alt-bg);
   padding: 10px;
   white-space: nowrap;
   font-weight: normal;
@@ -454,8 +521,8 @@ label, label + * {
   min-width: 50px;
   border-width: 1px;
   border-style: solid;
-  border-color: transparent #ddd #ddd;
-  background-color: #fff;
+  border-color: transparent var(--border-color) var(--border-color);
+  background-color: var(--surface-bg);
   padding: 20px;
   color: var(--dark-gray-color);
 }
@@ -528,7 +595,7 @@ label, label + * {
   width: 11px;
   height: 11px;
   border: 0;
-  background: #ffffffab url(../images/remove.png) center no-repeat;
+  background: var(--surface-overlay) url(../images/remove.png) center no-repeat;
 }
 
 .cart td.unit-price,
@@ -589,7 +656,7 @@ label, label + * {
   z-index: 1000;
   width: 100%;
   line-height: 16px;
-  color: #fff;
+  color: var(--text-on-accent);
   opacity: 0.95;
 }
 
@@ -602,7 +669,7 @@ label, label + * {
 }
 
 .bar-notification.warning {
-  background-color: #f39c12;
+  background-color: var(--warning-amber-color);
 }
 
 .bar-notification {
@@ -616,7 +683,7 @@ label, label + * {
 }
 
 .bar-notification .content a {
-  color: #fff;
+  color: var(--text-on-accent);
   text-decoration: underline;
 }
 
@@ -627,7 +694,7 @@ label, label + * {
   width: 32px;
   height: 32px;
   margin: 7px;
-  background: #fff url('../images/close.png') center no-repeat;
+  background: var(--surface-bg) url('../images/close.png') center no-repeat;
   cursor: pointer;
 }
 
@@ -677,10 +744,10 @@ label, label + * {
 
 .ui-dialog {
   max-width: 90%;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   box-shadow: 0 0 2px rgba(0,0,0,0.15);
   overflow: hidden;
-  background-color: #fff;
+  background-color: var(--surface-bg);
   /*override jQuery UI styles, do not delete doubled properties*/
   border-radius: 0;
   padding: 0;
@@ -698,9 +765,9 @@ label, label + * {
 }
 
 .ui-dialog-titlebar {
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
   overflow: hidden;
-  background-color: #eee;
+  background-color: var(--surface-alt-bg);
   padding: 10px 15px;
   /*override jQuery UI styles, do not delete doubled properties*/
   border-width: 0 0 1px;
@@ -751,7 +818,7 @@ label, label + * {
   padding: 15px;
   line-height: 20px;
   /*override jQuery UI styles, do not delete doubled properties*/
-  background-color: #fff !important;
+  background-color: var(--surface-bg) !important;
   padding: 15px 15px 20px 15px !important;
   color: var(--gray-color);
 }
@@ -785,7 +852,7 @@ label, label + * {
   background-color: var(--accent-blue-color);
   padding: 10px 15px;
   font-size: 15px;
-  color: #fff;
+  color: var(--text-on-accent);
   text-transform: uppercase;
 }
 
@@ -802,9 +869,9 @@ label, label + * {
   width: 320px;
   height: auto;
   margin: -90px -160px 0 0;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color);
   box-shadow: 0 0 2px rgba(0,0,0,0.15);
-  background-color: #fff;
+  background-color: var(--surface-bg);
   padding: 20px;
   text-align: center;
 }
@@ -821,7 +888,7 @@ label, label + * {
   background-color: var(--accent-blue-color);
   padding: 8px 12px;
   font-size: 14px;
-  color: #fff;
+  color: var(--text-on-accent);
 }
 
 .eu-cookie-bar-notification button:hover,
@@ -847,7 +914,7 @@ label, label + * {
 .admin-header-links {
   background-color: var(--dark-gray-color);
   text-align: center;
-  color: #eee;
+  color: var(--text-on-accent);
 }
 
 .admin-header-links * {
@@ -883,11 +950,11 @@ label, label + * {
 .header-upper {
   position: relative;
   z-index: 1;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .header-selectors-wrapper {
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
   padding: 10px 0;
 }
 
@@ -965,11 +1032,15 @@ label, label + * {
   width: 70%;
   max-width: 400px;
   margin: 10px auto 0;
-  background-color: #f6f6f6;
+  background-color: var(--surface-alt-bg);
   padding: 0 20px;
 }
 
 #topcartlink a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
   background: url('../images/shopping-bag.png') right center no-repeat;
   padding: 0 20px 0 0;
 }
@@ -1021,7 +1092,7 @@ label, label + * {
   background-color: var(--accent-blue-color);
   padding: 0 15px;
   text-align: center;
-  color: #fff;
+  color: var(--text-on-accent);
   text-transform: uppercase;
 }
 
@@ -1031,7 +1102,7 @@ label, label + * {
 }
 
 .search-box .ui-autocomplete-loading {
-  background: #fff url('../images/ajax-loader-small.gif') left center no-repeat;
+  background: var(--surface-bg) url('../images/ajax-loader-small.gif') left center no-repeat;
 }
 
 .search-box-item {
@@ -1053,10 +1124,10 @@ label, label + * {
 
 .ui-autocomplete {
   width: 285px !important;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   border-top: none;
   overflow: hidden;
-  background-color: #fff;
+  background-color: var(--surface-bg);
   text-align: right;
   /*override jQuery UI styles, do not delete doubled properties*/
   border-radius: 0;
@@ -1065,7 +1136,7 @@ label, label + * {
 }
 
 .ui-autocomplete li {
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--border-color);
 }
 
 .ui-autocomplete li:first-child {
@@ -1089,7 +1160,7 @@ label, label + * {
 .ui-autocomplete a:hover,
 .ui-autocomplete a:focus,
 .ui-autocomplete a.ui-state-focus {
-  background-color: #f6f6f6 !important;
+  background-color: var(--surface-alt-bg) !important;
 }
 
 .ui-autocomplete img {
@@ -1105,14 +1176,14 @@ label, label + * {
 
 
 .footer {
-  background-color: #eee;
+  background-color: var(--surface-alt-bg);
   text-align: center;
 }
 
 .footer-upper {
   width: 95%;
   margin-inline: auto;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
   overflow: hidden;
   padding-block: 40px;
   display: flex;
@@ -1126,7 +1197,7 @@ label, label + * {
   background: var(--accent-blue-color) url('../images/toggle-white.png') left center no-repeat;
   padding: 10px 15px;
   font-size: 20px;
-  color: #fff;
+  color: var(--text-on-accent);
   cursor: pointer;
   font-weight: normal;
 }
@@ -1148,7 +1219,7 @@ label, label + * {
 
 .follow-us .social ul {
   margin: 0 0 30px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
   padding: 0 0 30px;
   font-size: 0;
 }
@@ -1225,7 +1296,7 @@ label, label + * {
   background-color: var(--accent-blue-color);
   padding: 0 15px;
   text-align: center;
-  color: #fff;
+  color: var(--text-on-accent);
   text-transform: uppercase;
 }
 
@@ -1318,7 +1389,7 @@ label, label + * {
   background: var(--accent-blue-color) url(../images/menu-icon.png) left center no-repeat;
   padding: 15px;
   font-weight: bold;
-  color: #fff;
+  color: var(--text-on-accent);
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -1328,12 +1399,12 @@ label, label + * {
   display: inline-block;
   margin-block: 1px;
   color: var(--dark-gray-color);
-  background-color: #fff;
+  background-color: var(--surface-bg);
   border-right: none;
 }
 
 .menu > .menu__item {
-  background-color: #f6f6f6;
+  background-color: var(--surface-alt-bg);
 }
 
 .menu__item:not(.menu-dropdown) {
@@ -1363,7 +1434,7 @@ label, label + * {
 .menu__grid-view, .menu__list-view {
   position: relative;
   padding: 0;
-  background-color: #fff;
+  background-color: var(--surface-bg);
   overflow: hidden;
 }
 
@@ -1424,7 +1495,7 @@ label, label + * {
   content: "";
   width: 5px;
   height: 5px;
-  background-color: #ddd;
+  background-color: var(--border-color);
 }
 
 /** Main menu END **/
@@ -1444,7 +1515,7 @@ label, label + * {
 
 .footer-menu__list {
   overflow: hidden;
-  background-color: #fff;
+  background-color: var(--surface-bg);
 }
 
 .footer-menu__item {
@@ -1465,7 +1536,7 @@ label, label + * {
   background: var(--accent-blue-color) url('../images/toggle-white.png') left center no-repeat;
   padding: 10px 15px;
   font-size: 20px;
-  color: #fff;
+  color: var(--text-on-accent);
   cursor: pointer;
   text-align: right;
   font-weight: 400;
@@ -1492,8 +1563,8 @@ label, label + * {
 .block .title {
   position: relative;
   margin: 0 0 10px;
-  border-bottom: 1px solid #ddd;
-  background: #f6f6f6 url('../images/toggle-gray.png') left 14px no-repeat;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--surface-alt-bg) url('../images/toggle-gray.png') left 14px no-repeat;
   padding: 12px 10px 12px 30px;
   font-size: 20px;
   color: var(--dark-gray-color);
@@ -1502,7 +1573,7 @@ label, label + * {
 
 .block .listbox {
   display: none;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
   padding: 10px 5px;
 }
 
@@ -1527,7 +1598,7 @@ label, label + * {
   right: -15px;
   width: 5px;
   height: 5px;
-  background-color: #ddd;
+  background-color: var(--border-color);
 }
 
 .block .list .active > a {
@@ -1613,7 +1684,7 @@ label, label + * {
 
 .breadcrumb {
   margin: 0 0 50px;
-  background-color: #f6f6f6;
+  background-color: var(--surface-alt-bg);
   padding: 5px 10px;
 }
 
@@ -1656,7 +1727,7 @@ label, label + * {
   background-color: var(--accent-blue-color);
   padding: 10px 15px;
   font-size: 14px;
-  color: #fff;
+  color: var(--text-on-accent);
   text-transform: uppercase;
 }
 
@@ -1667,8 +1738,8 @@ label, label + * {
 
 .product-selectors {
   margin: 0 0 20px;
-  border-top: 1px solid #ddd;
-  border-bottom: 1px solid #ddd;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
   padding: 20px 0;
 }
 
@@ -1708,7 +1779,7 @@ label, label + * {
 
 .product-filter .filter-title {
   margin: 0 0 10px;
-  background-color: #f6f6f6;
+  background-color: var(--surface-alt-bg);
   padding: 10px;
   font-size: 17px;
   color: var(--dark-gray-color);
@@ -1796,7 +1867,7 @@ label, label + * {
 
 .item-box .picture {
   z-index: 1;
-  background-color: #fff;
+  background-color: var(--surface-bg);
   margin: 0 0 20px;
 }
 
@@ -1941,7 +2012,7 @@ label, label + * {
   background-color: var(--accent-blue-color);
   text-align: center;
   font-size: 15px;
-  color: #fff;
+  color: var(--text-on-accent);
   text-transform: uppercase;
 }
 
@@ -1953,8 +2024,8 @@ label, label + * {
 .item-box .add-to-compare-list-button,
 .item-box .add-to-wishlist-button {
   width: 20%;
-  border-right: 1px solid #fff !important;
-  background-color: #eaeaea;
+  border-right: 1px solid var(--surface-bg) !important;
+  background-color: var(--surface-alt-bg);
   background-position: center;
   background-repeat: no-repeat;
   font-size: 0;
@@ -1972,7 +2043,7 @@ label, label + * {
 .item-box .add-to-compare-list-button:focus,
 .item-box .add-to-wishlist-button:hover,
 .item-box .add-to-wishlist-button:focus {
-  background-color: #ddd;
+  background-color: var(--border-color);
 }
 
 .home-page-category-grid,
@@ -2017,7 +2088,7 @@ label, label + * {
   z-index: 2;
   width: 100%;
   height: 100%;
-  background: #ffffffab url(../images/loading.gif) center no-repeat;
+  background: var(--surface-overlay) url(../images/loading.gif) center no-repeat;
 }
 
 .product-grid,
@@ -2027,7 +2098,7 @@ label, label + * {
 
 .product-grid .title {
   margin: 0 0 30px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
   padding: 0 0 15px;
   font-size: 28px;
   font-weight: normal;
@@ -2046,7 +2117,7 @@ label, label + * {
 }
 
 .manufacturer-grid .picture {
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
 }
 
 .vendor-grid .title {
@@ -2061,7 +2132,7 @@ label, label + * {
 }
 
 .vendor-grid .picture {
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
 }
 
 .pager {
@@ -2084,8 +2155,8 @@ label, label + * {
   display: block;
   min-width: 35px;
   height: 35px;
-  border: 1px solid #ddd;
-  background-color: #eee;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-alt-bg);
   padding: 8px;
   text-align: center;
   font-size: 14px; /*reset zeroing*/
@@ -2095,7 +2166,7 @@ label, label + * {
 .pager li span {
   border-color: transparent;
   background-color: var(--accent-blue-color);
-  color: #fff;
+  color: var(--text-on-accent);
 }
 
 .pager li.previous-page *,
@@ -2105,7 +2176,7 @@ label, label + * {
   background-position: center;
   background-repeat: no-repeat;
   font-size: 0;
-  color: #fff;
+  color: var(--text-on-accent);
 }
 
 .pager li.previous-page * {
@@ -2127,7 +2198,7 @@ label, label + * {
 .pager li a:hover,
 .pager li a:focus {
   border-color: transparent;
-  background-color: #ddd;
+  background-color: var(--border-color);
 }
 
 
@@ -2140,7 +2211,7 @@ label, label + * {
 
 .product-essential {
   margin: 0 0 40px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
   padding: 0 0 10px;
 }
 
@@ -3222,9 +3293,9 @@ label, label + * {
 }
 
 .product-review-item .review-item-head {
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--border-color);
   overflow: hidden;
-  background-color: #f6f6f6;
+  background-color: var(--surface-alt-bg);
   padding: 10px;
 }
 
@@ -3254,7 +3325,7 @@ label, label + * {
 
 .product-review-item .reply {
   margin: 15px 0;
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--border-color);
 }
 
 .product-review-item .reply-header {
@@ -3524,8 +3595,8 @@ label, label + * {
 
 .compare-products-table td {
   min-width: 150px;
-  border: 1px solid #ddd;
-  background-color: #fff;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-bg);
   padding: 20px;
   text-align: right;
   vertical-align: top;
@@ -3845,12 +3916,13 @@ label, label + * {
 .account-page .button-1,
 .return-request-page .button-1 {
   min-width: 140px;
+  min-height: 44px;
   border: none;
-  background-color: var(--accent-blue-color);
+  background: var(--primary-gradient);
   padding: 10px 30px;
   text-align: center;
   font-size: 15px;
-  color: #fff;
+  color: var(--surface-bg);
   text-transform: uppercase;
 }
 
@@ -3866,7 +3938,7 @@ label, label + * {
 .account-page .button-1:focus,
 .return-request-page .button-1:hover,
 .return-request-page .button-1:focus {
-  background-color: var(--accent-blue-active-color);
+  background: var(--primary-gradient-hover);
 }
 
 .return-request-page h1 a {
@@ -3929,8 +4001,8 @@ label, label + * {
 
 .login-page .new-wrapper .text {
   margin: 0 0 30px;
-  border-top: 1px solid #e6e6e6;
-  background-color: #f9f9f9;
+  border-top: 1px solid var(--border-soft);
+  background-color: var(--surface-subtle-bg);
   padding: 30px;
   line-height: 22px;
 }
@@ -3945,6 +4017,25 @@ label, label + * {
 
 .login-page .new-wrapper .button-1 {
   margin: 0 0 5px;
+}
+
+.login-page .otp-login-wrapper {
+  margin: 20px 0 28px;
+  text-align: center;
+  border: 1px solid var(--border-soft);
+  background: var(--surface-alt-bg);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.login-page .otp-login-wrapper .otp-login-description {
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+}
+
+.login-page .otp-login-wrapper .otp-login-link {
+  display: inline-block;
+  text-decoration: none;
 }
 
 .login-page .returning-wrapper {
@@ -4167,9 +4258,9 @@ label, label + * {
 }
 
 .order-filters__input {
-  background-color: #fff;
+  background-color: var(--surface-bg);
   height: 36px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   padding: 8px;
   vertical-align: middle;
 }
@@ -4503,8 +4594,8 @@ label, label + * {
 .checkout-attributes .option-list>li {
   display: inline-block;
   margin: 5px;
-  border: 1px solid #ddd;
-  background-color: #fff;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-bg);
   padding: 8px 10px;
   font-size: 14px; /*reset zeroing*/
 }
@@ -4533,7 +4624,7 @@ label, label + * {
 
 .cart-footer {
   margin: 0 0 50px;
-  border-top: 1px solid #ddd;
+  border-top: 1px solid var(--border-color);
 }
 
 .cart-footer:after {
@@ -4546,14 +4637,14 @@ label, label + * {
   width: 350px;
   max-width: 100%;
   margin: 0 auto 50px;
-  background-color: #f9f9f9;
+  background-color: var(--surface-subtle-bg);
   padding: 10px;
   color: var(--dark-gray-color);
 }
 
 .cart-footer .total-info {
   margin: 0 0 20px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
   padding: 5px 30px 15px;
 }
 
@@ -5942,8 +6033,8 @@ label, label + * {
 .comment-info .username {
   display: block;
   margin: 0 0 -1px;
-  border: 1px solid #ddd;
-  background-color: #f6f6f6;
+  border: 1px solid var(--border-color);
+  background-color: var(--surface-alt-bg);
   padding: 11px 0;
   font-weight: bold;
   color: var(--dark-gray-color);
@@ -5958,7 +6049,7 @@ label, label + * {
   position: relative;
   width: 150px;
   height: 150px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   overflow: hidden;
 }
 
@@ -6098,7 +6189,7 @@ label, label + * {
 
 .ui-tabs-nav {
   margin: 0 0 30px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border-color);
   overflow: hidden;
   font-size: 0;
   /*override jQuery UI styles, do not delete doubled properties*/
@@ -6125,7 +6216,7 @@ label, label + * {
 
 .ui-tabs-nav li a {
   display: block;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   padding: 12px 24px;
   text-align: center;
   font-size: 18px;
@@ -6371,7 +6462,7 @@ label, label + * {
     float: right;
     width: 100%;
     margin: 40px 0 0;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border-color);
   }
 
   .cart td {
@@ -6382,19 +6473,19 @@ label, label + * {
 
   .cart td.remove-from-cart {
     margin: 0 0 15px;
-    border-bottom: 1px solid #ddd;
-    background-color: #eee;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--surface-alt-bg);
     padding: 10px;
   }
 
   .cart td.product-picture {
-    border-top: 1px solid #ddd;
+    border-top: 1px solid var(--border-color);
     padding: 15px 10px 5px;
   }
 
   .cart td.product {
     min-width: 0;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--border-color);
     padding: 5px 10px 15px;
     text-align: center;
   }
@@ -6435,7 +6526,7 @@ label, label + * {
     float: right;
     width: 100%;
     margin: 40px 0 0;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border-color);
   }
 
   .order-details-page .data-table td {
@@ -6447,7 +6538,7 @@ label, label + * {
   .order-details-page .data-table td.product,
   .order-details-page .data-table td.tracking-number {
     min-width: 0;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--border-color);
     padding: 5px 10px 15px;
     text-align: center;
   }
@@ -6471,11 +6562,11 @@ label, label + * {
 
 
   .sublist .sublist li {
-    background-color: #f6f6f6;
+    background-color: var(--surface-alt-bg);
   }
 
   .sublist .sublist .sublist li {
-    background-color: #fff;
+    background-color: var(--surface-bg);
   }
 
   .block-category-navigation {
@@ -7017,13 +7108,13 @@ label, label + * {
   }
 
   .shipping-method .method-name {
-    background-color: #f6f6f6;
+    background-color: var(--surface-alt-bg);
     padding: 10px;
   }
 
   .payment-method .payment-logo {
     display: block;
-    background-color: #f6f6f6;
+    background-color: var(--surface-alt-bg);
     padding: 10px;
   }
 
@@ -7109,7 +7200,7 @@ label, label + * {
   }
 
   .comment-list .comment:last-child {
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--border-color);
   }
 
   .comment-info {
@@ -7138,7 +7229,7 @@ label, label + * {
   .comment-content {
     display: table-cell;
     width: 85%;
-    border-right: 1px solid #ddd;
+    border-right: 1px solid var(--border-color);
     vertical-align: top;
     text-align: right;
   }
@@ -7146,7 +7237,7 @@ label, label + * {
   .comment-time {
     min-height: 40px;
     margin: 0;
-    background-color: #f6f6f6;
+    background-color: var(--surface-alt-bg);
     padding: 10px 15px;
     font-size: 14px;
     font-weight: normal;

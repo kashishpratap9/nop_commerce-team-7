@@ -195,3 +195,55 @@ function addAntiForgeryToken(data) {
     }
     return data;
 };
+
+// Apply a shared processing state to form submit buttons.
+(function ($) {
+    var setSubmitButtonState = function ($buttons, processing) {
+        if (!$buttons || !$buttons.length) {
+            return;
+        }
+
+        if (processing) {
+            $buttons
+                .prop('disabled', true)
+                .addClass('disabled button-loading')
+                .attr('aria-busy', 'true');
+
+            return;
+        }
+
+        $buttons
+            .prop('disabled', false)
+            .removeClass('disabled button-loading')
+            .removeAttr('aria-busy');
+    };
+
+    $(document).on('submit', 'form', function () {
+        var $form = $(this);
+        var $active = $(document.activeElement);
+        var $buttons = $active.is(':submit') ? $active : $form.find(':submit');
+
+        $form.data('processingButtons', $buttons);
+        setSubmitButtonState($buttons, true);
+
+        // If submit is blocked by validation, reset quickly; otherwise keep processing state.
+        setTimeout(function () {
+            if (!$form.closest('html').length) {
+                return;
+            }
+
+            var formElement = $form.get(0);
+            var blockedByNativeValidation = formElement && typeof formElement.checkValidity === 'function' && !formElement.checkValidity();
+            var hasValidationErrors = $form.find('.input-validation-error, .field-validation-error').length > 0;
+
+            if (blockedByNativeValidation || hasValidationErrors) {
+                setSubmitButtonState($form.data('processingButtons'), false);
+            }
+        }, 150);
+    });
+
+    $(document).on('invalid-form.validate', 'form', function () {
+        var $form = $(this);
+        setSubmitButtonState($form.data('processingButtons'), false);
+    });
+})(jQuery);

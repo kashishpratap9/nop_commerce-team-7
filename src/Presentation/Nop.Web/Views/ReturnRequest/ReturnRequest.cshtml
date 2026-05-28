@@ -160,7 +160,7 @@
                                                     $("#@(controlId)").val(r.downloadGuid);
 
                                                     if (r.message) {
-                                                        alert(r.message);
+                                                        displayBarNotification(r.message, 'error', 0);
                                                     }
                                                 }
                                             },
