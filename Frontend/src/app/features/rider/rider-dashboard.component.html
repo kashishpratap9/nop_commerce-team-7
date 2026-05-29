@@ -13,17 +13,7 @@
       <div>
         <p class="eyebrow">Rider Profile</p>
         <h1>{{ dashboard.riderName }}</h1>
-        <div class="location-row">
-          <ng-container *ngIf="!isCityEditMode; else cityEditTpl">
-            <p class="location">{{ dashboard.currentLocation || 'Location not set' }}</p>
-            <button class="city-edit-btn" (click)="startCityEdit()" title="Edit city">✏️</button>
-          </ng-container>
-          <ng-template #cityEditTpl>
-            <input class="city-input" [(ngModel)]="cityInput" placeholder="e.g. Hyderabad" (keyup.enter)="saveCity()" />
-            <button class="city-save-btn" (click)="saveCity()" [disabled]="statusSaving">Save</button>
-            <button class="city-cancel-btn" (click)="cancelCityEdit()">✕</button>
-          </ng-template>
-        </div>
+        <p class="location">{{ displayLocation() }}</p>
       </div>
 
       <div class="status-cluster">

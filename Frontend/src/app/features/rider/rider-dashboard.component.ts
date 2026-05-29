@@ -1,7 +1,6 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { RiderNotificationService, IncomingOrder } from './rider-notification.service';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { RiderApiService } from './rider-api.service';
 import { RiderDashboardData } from './rider.models';
 import { Subscription } from 'rxjs';
@@ -16,7 +15,7 @@ import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-rider-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule],
   templateUrl: './rider-dashboard.component.html',
   styleUrl: './rider-dashboard.component.css'
 })
@@ -35,11 +34,8 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
   /** Incoming orders waiting for Accept/Reject */
   readonly pendingOrders = signal<IncomingOrder[]>([]);
 
-  /** City editing state */
-  readonly cityEditMode = signal(false);
-  cityInput = '';
-
-  get isCityEditMode(): boolean { return this.cityEditMode(); }
+  /** Resolved city name from GPS coordinates (reverse geocoded) */
+  readonly displayLocation = signal<string>('');
 
   get dashboard(): RiderDashboardData | null {
     return this.dashboardState();
@@ -155,6 +151,7 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
         const normalized = this.normalizeDashboard(result as unknown as Record<string, unknown>);
         this.dashboardState.set(normalized);
         this.syncSelectedOrder(normalized);
+        this.resolveLocation(normalized.currentLocation);
         this.loadingState.set(false);
         this.refreshingState.set(false);
         this.lastUpdatedState.set(new Date().toLocaleTimeString());
@@ -227,37 +224,32 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       });
   }
 
-  startCityEdit(): void {
-    this.cityInput = this.dashboardState()?.currentLocation ?? '';
-    this.cityEditMode.set(true);
-  }
+  /** Resolves GPS coords to city name via OpenStreetMap Nominatim. If not GPS, shows as-is. */
+  private resolveLocation(location: string): void {
+    if (!location) {
+      this.displayLocation.set('Location not set');
+      return;
+    }
 
-  cancelCityEdit(): void {
-    this.cityEditMode.set(false);
-  }
+    const gpsMatch = location.match(/^(-?\d+\.?\d*),(-?\d+\.?\d*)$/);
+    if (!gpsMatch) {
+      // Already a city name
+      this.displayLocation.set(location);
+      return;
+    }
 
-  saveCity(): void {
-    const city = this.cityInput.trim();
-    if (!city) return;
-    const dashboard = this.dashboardState();
-    if (!dashboard) return;
+    const lat = gpsMatch[1];
+    const lon = gpsMatch[2];
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`;
 
-    this.statusSavingState.set(true);
-    this.riderApi.updateStatus({
-      isOnline: dashboard.riderStatus === 'Online',
-      availability: dashboard.availability,
-      currentLocation: city
-    }).subscribe({
-      next: () => {
-        this.statusSavingState.set(false);
-        this.cityEditMode.set(false);
-        this.dashboardState.set({ ...dashboard, currentLocation: city });
-      },
-      error: () => {
-        this.statusSavingState.set(false);
-        this.errorMessageState.set('Unable to update city. Please retry.');
-      }
-    });
+    fetch(url, { headers: { 'Accept-Language': 'en' } })
+      .then(r => r.json())
+      .then((data: { address?: { city?: string; town?: string; village?: string; state_district?: string; state?: string } }) => {
+        const addr = data.address;
+        const city = addr?.city ?? addr?.town ?? addr?.village ?? addr?.state_district ?? addr?.state ?? location;
+        this.displayLocation.set(city);
+      })
+      .catch(() => this.displayLocation.set(location));
   }
 
   logout(): void {
