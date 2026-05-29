@@ -1,12 +1,12 @@
 {
   "/api": {
-    "target": "http://localhost:49173",
+    "target": "https://localhost:58903",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
   "/hubs": {
-    "target": "http://localhost:49173",
+    "target": "https://localhost:58903",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug",

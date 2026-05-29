@@ -2,13 +2,14 @@ import { Injectable, OnDestroy } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { Subject } from 'rxjs';
 
-/** Payload shape for the IncomingOrder SignalR event */
+/** Payload shape for the NewOrderAvailable SignalR event */
 export interface IncomingOrderPayload {
   notificationId: string;
   orderId: number;
   orderTotal: string;
   shippingAddress: string;
-  timeoutSeconds: number;
+  customerName: string;
+  customerPhone: string;
   sentAtUtc: string;
 }
 
@@ -40,7 +41,7 @@ export class RiderSignalRService implements OnDestroy {
     }
 
     this.hubConnection = new signalR.HubConnectionBuilder()
-      .withUrl('/rider-notifications', {
+      .withUrl('/hubs/rider-notifications', {
         withCredentials: true
       })
       .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
@@ -48,7 +49,7 @@ export class RiderSignalRService implements OnDestroy {
       .build();
 
     // Handle incoming order notification (targeted to this rider only)
-    this.hubConnection.on('IncomingOrder', (payload: IncomingOrderPayload) => {
+    this.hubConnection.on('NewOrderAvailable', (payload: IncomingOrderPayload) => {
       this.incomingOrder$.next(payload);
     });
 
