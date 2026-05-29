@@ -17,7 +17,7 @@
                     $('#eu-cookie-bar-notification').hide();
                 },
                 error: function (jqXHR, textStatus, errorThrown) {
-                    alert('Cannot store value');
+                    displayBarNotification('Cannot store value', 'error', 0);
                 }
             });
         });

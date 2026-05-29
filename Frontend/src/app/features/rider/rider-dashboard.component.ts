@@ -355,6 +355,10 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
     window.location.href = '/rider/accepted-orders';
   }
 
+  goToDeliveryHistory(): void {
+    window.location.href = '/rider/past-deliveries';
+  }
+
   openActiveDelivery(): void {
     const selectedOrderId = this.selectedActiveOrderIdState();
     if (selectedOrderId <= 0) {

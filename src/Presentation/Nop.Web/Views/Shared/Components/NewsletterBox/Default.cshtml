@@ -81,7 +81,7 @@
                     }
                 },
                 error: function (jqXHR, textStatus, errorThrown) {
-                    alert('Failed to subscribe.');
+                    displayBarNotification('Failed to subscribe.', 'error', 0);
                 },
                 complete: function (jqXHR, textStatus) {
                     subscribeProgress.hide();

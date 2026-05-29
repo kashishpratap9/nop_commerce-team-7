@@ -168,6 +168,12 @@ public partial record ProductDetailsModel : BaseNopEntityModel, IMetaTagsSupport
         public bool DisableBuyButton { get; set; }
         public bool DisableWishlistButton { get; set; }
 
+        // current quantity already in cart (0 = not in cart)
+        public int CartQuantity { get; set; }
+
+        // whether this product is already in the customer's wishlist
+        public bool IsInWishlist { get; set; }
+
         //rental
         public bool IsRental { get; set; }
 

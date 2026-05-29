@@ -40,4 +40,24 @@ public interface IDeliveryOrderService
     /// Gets a delivery order by its own Id.
     /// </summary>
     Task<DeliveryOrder> GetDeliveryOrderByIdAsync(int id);
+
+    /// <summary>
+    /// Advances the delivery status of an order along the allowed progression:
+    /// Assigned → PickedUp → InTransit → Delivered.
+    /// Validates rider ownership, prevents skipping or reversing states, and records timestamps.
+    /// </summary>
+    /// <returns>True when the transition was applied; false for any invalid input or transition.</returns>
+    Task<bool> UpdateDeliveryStatusAsync(int orderId, int riderId, DeliveryOrderStatus newStatus);
+
+    /// <summary>
+    /// Returns a paginated list of terminal-state (Delivered/Failed) delivery orders for a rider.
+    /// Optionally filtered by creation date range and/or a specific statusId.
+    /// </summary>
+    Task<(IList<DeliveryOrder> Items, int TotalCount)> GetPastDeliveriesAsync(
+        int riderId,
+        DateTime? dateFrom,
+        DateTime? dateTo,
+        int? statusId,
+        int pageIndex,
+        int pageSize);
 }

@@ -60,7 +60,7 @@
         $('#billingaddress-new-form .title-text').html(titleText);
       },
       error: function(err) {
-        alert(err);
+        displayBarNotification(err && err.message ? err.message : err, 'error', 0);
       }
     });
   },
@@ -75,12 +75,12 @@
         if (response.redirect)
           location.href = response.redirect;
         else if (response.error)
-          alert(response.message);
+          displayBarNotification(response.message, 'error', 0);
 
         return true;
       },
       error: function (err) {
-        alert(err);
+        displayBarNotification(err && err.message ? err.message : err, 'error', 0);
       }
     });
   },
@@ -98,7 +98,7 @@
         return true;
       },
       error: function(err) {
-        alert(err);
+        displayBarNotification(err && err.message ? err.message : err, 'error', 0);
       }
     });
   },

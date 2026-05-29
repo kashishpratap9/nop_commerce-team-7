@@ -122,7 +122,8 @@
 
       <article class="glass detail-card">
         <h2>Delivery History</h2>
-        <p>You have completed {{ dashboard.deliveredCount }} deliveries so far.</p>
+        <p>You have completed {{ dashboard.deliveredCount }} {{ dashboard.deliveredCount === 1 ? 'delivery' : 'deliveries' }} so far.</p>
+        <button class="detail-action" (click)="goToDeliveryHistory()">View History</button>
       </article>
     </section>
 
