@@ -16,13 +16,8 @@
       "Version": "1.0.0"
     },
     {
-    {
       "SystemName": "Misc.RiderManagement",
       "Version": "1.00"
-    },
-    {
-      "SystemName": "Widgets.BannerManagement",
-      "Version": "1.11"
     },
     {
       "SystemName": "Pickup.PickupInStore",

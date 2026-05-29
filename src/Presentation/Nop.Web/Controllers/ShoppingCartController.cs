@@ -785,57 +785,6 @@ public partial class ShoppingCartController : BasePublicController
         }
     }
 
-    //update (or remove) a cart item to an absolute quantity for a specific product. used on catalog pages. (AJAX)
-    [HttpPost]
-    public virtual async Task<IActionResult> UpdateCartItemQuantity(int productId, int quantity)
-    {
-        const int maxCartQty = 5;
-
-        var customer = await _workContext.GetCurrentCustomerAsync();
-        var store = await _storeContext.GetCurrentStoreAsync();
-        var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
-
-        var product = await _productService.GetProductByIdAsync(productId);
-        if (product == null)
-            return Json(new { success = false, message = "Product not found" });
-
-        var cartItem = await _shoppingCartService.FindShoppingCartItemInTheCartAsync(cart, ShoppingCartType.ShoppingCart, product);
-        if (cartItem == null)
-            return Json(new { success = false, message = "Item not found in cart" });
-
-        if (quantity <= 0)
-        {
-            await _shoppingCartService.DeleteShoppingCartItemAsync(cartItem);
-        }
-        else
-        {
-            quantity = Math.Min(quantity, maxCartQty);
-
-            var warnings = await _shoppingCartService.UpdateShoppingCartItemAsync(customer,
-                cartItem.Id, cartItem.AttributesXml, cartItem.CustomerEnteredPrice,
-                cartItem.RentalStartDateUtc, cartItem.RentalEndDateUtc, quantity);
-
-            if (warnings.Any())
-                return Json(new { success = false, message = warnings.ToArray() });
-        }
-
-        var updatedCart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
-
-        var updatetopcartsectionhtml = string.Format(await _localizationService.GetResourceAsync("ShoppingCart.HeaderQuantity"),
-            updatedCart.Sum(item => item.Quantity));
-
-        var updateflyoutcartsectionhtml = _shoppingCartSettings.MiniShoppingCartEnabled
-            ? await RenderViewComponentToStringAsync(typeof(FlyoutShoppingCartViewComponent))
-            : string.Empty;
-
-        return Json(new
-        {
-            success = true,
-            updatetopcartsectionhtml,
-            updateflyoutcartsectionhtml
-        });
-    }
-
     //add product to cart using AJAX
     //currently we use this method on the product details pages
     [HttpPost]
@@ -1308,8 +1257,6 @@ public partial class ShoppingCartController : BasePublicController
     [FormValueRequired("updatecart")]
     public virtual async Task<IActionResult> UpdateCart(IFormCollection form)
     {
-        const int maxCartQty = 5;
-
         if (!await _permissionService.AuthorizeAsync(StandardPermission.PublicStore.ENABLE_SHOPPING_CART))
             return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
 
@@ -1330,11 +1277,7 @@ public partial class ShoppingCartController : BasePublicController
         var itemsWithNewQuantity = cart.Select(item => new
         {
             //try to get a new quantity for the item, set 0 for items to remove
-            NewQuantity = itemIdsToRemove.Contains(item.Id)
-                ? 0
-                : int.TryParse(form[$"itemquantity{item.Id}"], out var quantity)
-                    ? Math.Min(quantity, maxCartQty)
-                    : item.Quantity,
+            NewQuantity = itemIdsToRemove.Contains(item.Id) ? 0 : int.TryParse(form[$"itemquantity{item.Id}"], out var quantity) ? quantity : item.Quantity,
             Item = item,
             Product = products.TryGetValue(item.ProductId, out var value) ? value : null
         }).Where(item => item.NewQuantity != item.Item.Quantity);
@@ -1595,54 +1538,6 @@ public partial class ShoppingCartController : BasePublicController
 
         model = await _shoppingCartModelFactory.PrepareShoppingCartModelAsync(model, cart);
         return View(model);
-    }
-
-    [HttpPost, ActionName("Cart")]
-    [FormValueRequired(FormValueRequirement.StartsWith, "removeitem-")]
-    public virtual async Task<IActionResult> RemoveCartItem(IFormCollection form)
-    {
-        var model = new ShoppingCartModel();
-
-        //get cart item identifier
-        var cartItemId = 0;
-        foreach (var formValue in form.Keys)
-        {
-            if (formValue.StartsWith("removeitem-", StringComparison.InvariantCultureIgnoreCase))
-            {
-                cartItemId = Convert.ToInt32(formValue["removeitem-".Length..]);
-                break;
-            }
-        }
-
-        var customer = await _workContext.GetCurrentCustomerAsync();
-        var store = await _storeContext.GetCurrentStoreAsync();
-        var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
-
-        var cartItem = cart.FirstOrDefault(item => item.Id == cartItemId);
-        if (cartItem != null)
-            await _shoppingCartService.DeleteShoppingCartItemAsync(cartItem);
-
-        cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
-        model = await _shoppingCartModelFactory.PrepareShoppingCartModelAsync(model, cart);
-
-        return View(model);
-    }
-
-    [HttpGet]
-    public virtual async Task<IActionResult> RemoveCartItemDirect(int itemId)
-    {
-        if (!await _permissionService.AuthorizeAsync(StandardPermission.PublicStore.ENABLE_SHOPPING_CART))
-            return RedirectToRoute(NopRouteNames.General.HOMEPAGE);
-
-        var customer = await _workContext.GetCurrentCustomerAsync();
-        var store = await _storeContext.GetCurrentStoreAsync();
-        var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
-
-        var cartItem = cart.FirstOrDefault(item => item.Id == itemId);
-        if (cartItem != null)
-            await _shoppingCartService.DeleteShoppingCartItemAsync(cartItem);
-
-        return RedirectToRoute(NopRouteNames.General.CART);
     }
 
     [HttpPost, ActionName("Cart")]

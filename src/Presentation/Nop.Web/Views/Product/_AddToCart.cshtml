@@ -30,7 +30,7 @@
                 <label asp-for="EnteredQuantity" asp-postfix=":" class="qty-label"></label>
                 @if (Model.AllowedQuantities.Count > 0)
                 {
-                    <select asp-for="EnteredQuantity" asp-items="Model.AllowedQuantities" id="product_enteredQuantity_@Model.ProductId" class="qty-dropdown details-entered-qty" aria-label=@T("Products.Qty.AriaLabel")></select>
+                    <select asp-for="EnteredQuantity" asp-items="Model.AllowedQuantities" id="product_enteredQuantity_@Model.ProductId" class="qty-dropdown" aria-label=@T("Products.Qty.AriaLabel")></select>
                     <script asp-location="Footer">
                         $(function() {
                             $("#product_enteredQuantity_@Model.ProductId").on("change", function () {
@@ -45,7 +45,7 @@
                 }
                 else
                 {
-                    <input asp-for="EnteredQuantity" id="product_enteredQuantity_@Model.ProductId" class="qty-input details-entered-qty" type="text" aria-label=@T("Products.Qty.AriaLabel")/>
+                    <input asp-for="EnteredQuantity" id="product_enteredQuantity_@Model.ProductId" class="qty-input" type="text" aria-label=@T("Products.Qty.AriaLabel")/>
                     <script asp-location="Footer">
                         //when a customer clicks 'Enter' button we submit the "add to cart" button (if visible)
                         $(function() {
@@ -84,27 +84,7 @@
                             addToCartText = T("ShoppingCart.PreOrder").Text;
                         }
                     }
-                    var detailsAddToCartUrl = Url.RouteUrl(NopRouteNames.Ajax.ADD_PRODUCT_TO_CART_DETAILS, new { productId = Model.ProductId, shoppingCartTypeId = (int)ShoppingCartType.ShoppingCart });
-                    var initialCartQty = Model.CartQuantity;
-                    var isMaxed = initialCartQty >= 5;
-                    NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/product-box-cart.js");
-                    <button type="button" id="add-to-cart-button-@Model.ProductId" class="button-1 add-to-cart-button" data-productid="@Model.ProductId" onclick="return productDetailsAddToCartWithCounter_@(Model.ProductId)('@detailsAddToCartUrl');" style="@(initialCartQty > 0 ? "display:none;" : "")">@addToCartText</button>
-                    <div id="details-qty-control-@Model.ProductId" class="qty-control details-qty-control" style="@(initialCartQty > 0 ? "" : "display:none;")">
-                        <button type="button" class="qty-btn qty-minus" aria-label="Decrease quantity">&#8722;</button>
-                        <span class="qty-display">@(initialCartQty > 0 ? initialCartQty : 1)</span>
-                        <button type="button" class="qty-btn qty-plus" aria-label="Increase quantity" @(isMaxed ? "disabled" : "")>&#43;</button>
-                    </div>
-                    <script asp-location="Footer">
-                        ProductBoxCart.initDetailsCounter({
-                            productId: @Model.ProductId,
-                            initialCartQty: @initialCartQty,
-                            addToCartUrl: '@detailsAddToCartUrl',
-                            formSelector: '#product-details-form',
-                            addButtonSelector: '#add-to-cart-button-@Model.ProductId',
-                            qtyControlSelector: '#details-qty-control-@Model.ProductId',
-                            enteredQtySelector: '#product_enteredQuantity_@Model.ProductId'
-                        });
-                    </script>
+                    <button type="button" id="add-to-cart-button-@Model.ProductId" class="button-1 add-to-cart-button" data-productid="@Model.ProductId" onclick="AjaxCart.addproducttocart_details('@Url.RouteUrl(NopRouteNames.Ajax.ADD_PRODUCT_TO_CART_DETAILS, new { productId = Model.ProductId, shoppingCartTypeId = (int)ShoppingCartType.ShoppingCart })', '#product-details-form');return false;">@addToCartText</button>
                 }
             </div>
             if (!string.IsNullOrEmpty(Model.PreOrderAvailabilityStartDateTimeUserTime))

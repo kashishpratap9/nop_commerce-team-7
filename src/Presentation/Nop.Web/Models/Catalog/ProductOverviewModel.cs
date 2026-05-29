@@ -36,9 +36,4 @@ public partial record ProductOverviewModel : BaseNopEntityModel
     public ProductReviewOverviewModel ReviewOverviewModel { get; set; }
 
     public ProductToWishlistModel ProductToWishlist { get; set; }
-
-    // whether this product is already in the customer's wishlist
-    public bool IsInWishlist { get; set; }
-
-    public int CartQuantity { get; set; }
 }

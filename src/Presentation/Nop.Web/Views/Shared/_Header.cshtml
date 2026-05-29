@@ -16,14 +16,6 @@
         <div class="header-links-wrapper">
             @await Component.InvokeAsync(typeof(HeaderLinksViewComponent))
             @await Component.InvokeAsync(typeof(FlyoutShoppingCartViewComponent))
-            <button id="theme-toggle-btn"
-                    class="theme-toggle-btn"
-                    type="button"
-                    onclick="nopToggleTheme()"
-                    aria-label="Switch to dark theme">
-                <span class="theme-icon" aria-hidden="true">&#127769;</span>
-                <span class="theme-label">Dark</span>
-            </button>
         </div>
     </div>
     @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HeaderMiddle })

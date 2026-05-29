@@ -548,11 +548,6 @@ public static partial class NopRouteNames
         public const string ADD_PRODUCT_TO_COMPARE = "AddProductToCompare";
 
         /// <summary>
-        /// Gets the update cart item quantity route name (AJAX, used on catalog pages)
-        /// </summary>
-        public const string UPDATE_CART_ITEM_QUANTITY = "UpdateCartItemQuantity";
-
-        /// <summary>
         /// Gets the add custom wishlist route name
         /// </summary>
         public const string ADD_WISHLIST = "AddWishlist";

@@ -1,13 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RiderApiService } from './rider-api.service';
-import { DeliveryStatusId, RiderActiveDelivery } from './rider.models';
-
-interface ConfirmingAction {
-  orderId: number;
-  status: DeliveryStatusId;
-  message: string;
-}
+import { RiderDashboardData } from './rider.models';
 
 @Component({
   selector: 'app-rider-accepted-orders',
@@ -19,15 +13,13 @@ interface ConfirmingAction {
 export class RiderAcceptedOrdersComponent implements OnInit {
   private static readonly selectedOrderStorageKey = 'rider_selected_active_order_id';
 
-  private readonly activeDeliveriesState = signal<RiderActiveDelivery[]>([]);
+  private readonly dashboardState = signal<RiderDashboardData | null>(null);
   private readonly loadingState = signal(true);
   private readonly errorState = signal('');
   private readonly selectedOrderIdState = signal<number>(0);
-  private readonly confirmingState = signal<ConfirmingAction | null>(null);
-  private readonly statusUpdatingState = signal(false);
 
-  get activeDeliveries(): RiderActiveDelivery[] {
-    return this.activeDeliveriesState();
+  get dashboard(): RiderDashboardData | null {
+    return this.dashboardState();
   }
 
   get loading(): boolean {
@@ -42,14 +34,6 @@ export class RiderAcceptedOrdersComponent implements OnInit {
     return this.selectedOrderIdState();
   }
 
-  get confirming(): ConfirmingAction | null {
-    return this.confirmingState();
-  }
-
-  get statusUpdating(): boolean {
-    return this.statusUpdatingState();
-  }
-
   constructor(private readonly riderApi: RiderApiService) {}
 
   ngOnInit(): void {
@@ -60,81 +44,16 @@ export class RiderAcceptedOrdersComponent implements OnInit {
     this.loadingState.set(true);
     this.errorState.set('');
 
-    this.riderApi.getActiveDeliveries().subscribe({
-      next: (deliveries) => {
-        this.activeDeliveriesState.set(deliveries);
-        this.syncSelection(deliveries.map(d => d.orderId));
+    this.riderApi.getDashboard().subscribe({
+      next: (result) => {
+        const normalized = this.normalizeDashboard(result as unknown as Record<string, unknown>);
+        this.dashboardState.set(normalized);
+        this.syncSelection(normalized.activeOrderIds, normalized.activeOrderId);
         this.loadingState.set(false);
       },
-      error: (err) => {
+      error: (error) => {
         this.loadingState.set(false);
-        this.errorState.set(err?.error?.error ?? 'Unable to load accepted orders.');
-      }
-    });
-  }
-
-  getNextAction(delivery: RiderActiveDelivery): { label: string; status: DeliveryStatusId; message: string } | null {
-    switch (delivery.deliveryStatusId) {
-      case DeliveryStatusId.Assigned:
-        return { label: 'Picked', status: DeliveryStatusId.PickedUp, message: 'Mark this order as Picked Up?' };
-      case DeliveryStatusId.PickedUp:
-        return { label: 'Out for Delivery', status: DeliveryStatusId.InTransit, message: 'Mark this order as Out for Delivery?' };
-      case DeliveryStatusId.InTransit:
-        return { label: 'Delivered', status: DeliveryStatusId.Delivered, message: 'Mark this order as Delivered?' };
-      default:
-        return null;
-    }
-  }
-
-  getStatusClass(statusId: number): string {
-    switch (statusId) {
-      case DeliveryStatusId.Assigned: return 'status-assigned';
-      case DeliveryStatusId.PickedUp: return 'status-pickedup';
-      case DeliveryStatusId.InTransit: return 'status-intransit';
-      case DeliveryStatusId.Delivered: return 'status-delivered';
-      default: return 'status-default';
-    }
-  }
-
-  promptStatusUpdate(delivery: RiderActiveDelivery, action: { label: string; status: DeliveryStatusId; message: string }): void {
-    this.confirmingState.set({ orderId: delivery.orderId, status: action.status, message: action.message });
-    this.errorState.set('');
-  }
-
-  cancelStatusUpdate(): void {
-    this.confirmingState.set(null);
-  }
-
-  confirmStatusUpdate(): void {
-    const confirming = this.confirmingState();
-    if (!confirming || this.statusUpdatingState()) {
-      return;
-    }
-
-    this.statusUpdatingState.set(true);
-    this.confirmingState.set(null);
-
-    this.riderApi.updateDeliveryStatus(confirming.orderId, confirming.status).subscribe({
-      next: (response) => {
-        this.statusUpdatingState.set(false);
-        if (response.success) {
-          // Instant UI update
-          this.activeDeliveriesState.set(
-            this.activeDeliveriesState()
-              .map(d => d.orderId === confirming.orderId
-                ? { ...d, deliveryStatusId: confirming.status, deliveryStatus: this.statusIdToLabel(confirming.status) }
-                : d
-              )
-              // Remove delivered orders from the active list
-              .filter(d => d.deliveryStatusId !== DeliveryStatusId.Delivered)
-          );
-        } else {
-          this.errorState.set(response.message || 'Unable to update delivery status.');
-        }
-      },
-      error: (err) => {
-        this.statusUpdatingState.set(false);
-        this.errorState.set(err?.error?.message ?? 'Failed to update delivery status. Please try again.');
+        this.errorState.set(error?.error?.error ?? 'Unable to load accepted orders.');
       }
     });
   }
@@ -153,17 +72,7 @@ export class RiderAcceptedOrdersComponent implements OnInit {
     window.location.href = '/rider/dashboard';
   }
 
-  private statusIdToLabel(status: DeliveryStatusId): string {
-    switch (status) {
-      case DeliveryStatusId.Assigned: return 'Assigned';
-      case DeliveryStatusId.PickedUp: return 'Picked Up';
-      case DeliveryStatusId.InTransit: return 'Out for Delivery';
-      case DeliveryStatusId.Delivered: return 'Delivered';
-      default: return 'Unknown';
-    }
-  }
-
-  private syncSelection(activeOrderIds: number[]): void {
+  private syncSelection(activeOrderIds: number[], fallbackOrderId: number): void {
     if (activeOrderIds.length === 0) {
       this.selectedOrderIdState.set(0);
       this.setStoredSelectedOrderId(0);
@@ -176,7 +85,7 @@ export class RiderAcceptedOrdersComponent implements OnInit {
       return;
     }
 
-    const fallback = activeOrderIds[0];
+    const fallback = fallbackOrderId > 0 ? fallbackOrderId : activeOrderIds[0];
     this.selectedOrderIdState.set(fallback);
     this.setStoredSelectedOrderId(fallback);
   }
@@ -186,6 +95,7 @@ export class RiderAcceptedOrdersComponent implements OnInit {
     if (!raw) {
       return 0;
     }
+
     const parsed = Number(raw);
     return Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
   }
@@ -195,6 +105,49 @@ export class RiderAcceptedOrdersComponent implements OnInit {
       window.localStorage.removeItem(RiderAcceptedOrdersComponent.selectedOrderStorageKey);
       return;
     }
+
     window.localStorage.setItem(RiderAcceptedOrdersComponent.selectedOrderStorageKey, String(orderId));
+  }
+
+  private getNumberArrayProp(raw: Record<string, unknown>, camel: string, pascal: string): number[] {
+    const value = raw[camel] ?? raw[pascal];
+    if (Array.isArray(value)) {
+      return value.filter((v): v is number => typeof v === 'number');
+    }
+    return [];
+  }
+
+  private getNumberProp(raw: Record<string, unknown>, camel: string, pascal: string, fallback: number): number {
+    const value = raw[camel] ?? raw[pascal];
+    if (typeof value === 'number') {
+      return value;
+    }
+
+    if (typeof value === 'string') {
+      const parsed = Number(value);
+      if (Number.isFinite(parsed)) {
+        return parsed;
+      }
+    }
+
+    return fallback;
+  }
+
+  private normalizeDashboard(raw: Record<string, unknown>): RiderDashboardData {
+    return {
+      riderId: this.getNumberProp(raw, 'riderId', 'RiderId', 0),
+      riderName: '',
+      riderStatus: '',
+      availability: false,
+      isApproved: false,
+      vehicleType: '',
+      currentLocation: '',
+      activeDeliveries: this.getNumberProp(raw, 'activeDeliveries', 'ActiveDeliveries', 0),
+      activeOrderId: this.getNumberProp(raw, 'activeOrderId', 'ActiveOrderId', 0),
+      activeOrderIds: this.getNumberArrayProp(raw, 'activeOrderIds', 'ActiveOrderIds'),
+      availableOrders: this.getNumberProp(raw, 'availableOrders', 'AvailableOrders', 0),
+      deliveredCount: this.getNumberProp(raw, 'deliveredCount', 'DeliveredCount', 0),
+      earnings: this.getNumberProp(raw, 'earnings', 'Earnings', 0)
+    };
   }
 }

@@ -1,18 +1,13 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  PastDeliveriesFilter,
-  PastDeliveriesResponse,
-  RiderActiveDelivery,
   RiderDashboardData,
   RiderOrderDetails,
   RiderOnboardRequest,
   RiderProfile,
   RiderSession,
-  RiderStatusRequest,
-  UpdateDeliveryStatusRequest,
-  UpdateDeliveryStatusResponse
+  RiderStatusRequest
 } from './rider.models';
 
 /**
@@ -73,27 +68,5 @@ export class RiderApiService {
 
   getOrderDetails(orderId: number): Observable<RiderOrderDetails> {
     return this.http.get<RiderOrderDetails>(`${this.baseUrl}/orders/${orderId}`, { withCredentials: true });
-  }
-
-  /** Returns active delivery orders (Assigned/PickedUp/InTransit) with per-order status for the current rider. */
-  getActiveDeliveries(): Observable<RiderActiveDelivery[]> {
-    return this.http.get<RiderActiveDelivery[]>(`${this.baseUrl}/active-deliveries`, { withCredentials: true });
-  }
-
-  /** Advances the delivery status of an order along the allowed progression. */
-  updateDeliveryStatus(orderId: number, status: number): Observable<UpdateDeliveryStatusResponse> {
-    const payload: UpdateDeliveryStatusRequest = { orderId, status };
-    return this.http.patch<UpdateDeliveryStatusResponse>(`${this.baseUrl}/delivery-status`, payload, { withCredentials: true });
-  }
-
-  /** Returns a paginated list of past (delivered/failed) delivery orders for the current rider. */
-  getPastDeliveries(filter: PastDeliveriesFilter): Observable<PastDeliveriesResponse> {
-    let params = new HttpParams()
-      .set('pageIndex', String(filter.pageIndex))
-      .set('pageSize', String(filter.pageSize));
-    if (filter.dateFrom) params = params.set('dateFrom', filter.dateFrom);
-    if (filter.dateTo) params = params.set('dateTo', filter.dateTo);
-    if (filter.statusId != null) params = params.set('statusId', String(filter.statusId));
-    return this.http.get<PastDeliveriesResponse>(`${this.baseUrl}/past-deliveries`, { params, withCredentials: true });
   }
 }

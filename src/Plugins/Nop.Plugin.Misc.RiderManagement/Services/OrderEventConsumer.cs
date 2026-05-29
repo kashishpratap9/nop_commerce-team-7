@@ -78,8 +78,7 @@ public class OrderEventConsumer : IConsumer<OrderPlacedEvent>
         await _deliveryOrderService.CreatePendingDeliveryOrderAsync(order.Id);
 
         // 3. Build notification payload
-        // Convert USD → INR at 1 USD = 83 INR for rider-facing display.
-        var orderTotal = "₹" + (order.OrderTotal * 83m).ToString("N2");
+        var orderTotal = order.OrderTotal.ToString("C");
         var address = order.ShippingAddressId.HasValue
             ? await _addressService.GetAddressByIdAsync(order.ShippingAddressId.Value)
             : null;

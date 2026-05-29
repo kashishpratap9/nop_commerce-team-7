@@ -22,7 +22,6 @@
         NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.filterlevelselect.js");
     }
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.fontsize.js");
-    NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.theme.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.countryselect.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.ajaxcart.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.common.js");
@@ -63,17 +62,6 @@
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@Html.GetUIDirection(!await Html.ShouldUseRtlThemeAsync())" class="@NopHtml.GeneratePageCssClasses()">
 <head>
     <title>@title</title>
-    @*Apply saved theme before first paint to prevent flash of wrong theme*@
-    <script>
-        (function () {
-            try {
-                var t = localStorage.getItem('nopTheme');
-                if (t === 'dark' || t === 'light') {
-                    document.documentElement.setAttribute('data-theme', t);
-                }
-            } catch (e) { }
-        }());
-    </script>
 
     <meta http-equiv="Content-type" content="text/html;charset=UTF-8" />
     <meta name="description" content="@description" />

@@ -212,4 +212,3 @@ shared/src/Presentation/Nop.Web/appsettings.json
 
 #run file
 start.ps1
-coverage/
