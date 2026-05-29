@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy } from '@angular/core';
+﻿import { Injectable, OnDestroy } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { Subject } from 'rxjs';
 
@@ -28,11 +28,11 @@ export class RiderNotificationService implements OnDestroy {
   /** Emits every time the server pushes a new order via SignalR */
   readonly newOrder$ = new Subject<IncomingOrder>();
 
-  // ─── SignalR Hub ─────────────────────────────────────────────────────────────
+  // ΓöÇΓöÇΓöÇ SignalR Hub ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   /**
    * Connect to the SignalR hub and register the rider in their group.
-   * Safe to call multiple times — skips if already connected.
+   * Safe to call multiple times ΓÇö skips if already connected.
    */
   connectToHub(customerId: number): void {
     if (this.hubConnection) return;
@@ -40,7 +40,7 @@ export class RiderNotificationService implements OnDestroy {
     this.hubConnection = new signalR.HubConnectionBuilder()
       .withUrl('/hubs/rider-notifications', { withCredentials: true })
       .withAutomaticReconnect({
-        // Never give up — retry indefinitely with capped backoff
+        // Never give up ΓÇö retry indefinitely with capped backoff
         nextRetryDelayInMilliseconds: ctx =>
           Math.min(1000 * Math.pow(2, ctx.previousRetryCount), 30000)
       })
@@ -52,15 +52,15 @@ export class RiderNotificationService implements OnDestroy {
       this.newOrder$.next(payload);
       this.notifyRider({
         id: payload.notificationId ?? `order-${payload.orderId}`,
-        title: '🛵 New Order Available!',
-        message: `Order #${payload.orderId} — ${payload.orderTotal}${payload.shippingAddress ? ' · ' + payload.shippingAddress : ''}`,
+        title: '≡ƒ¢╡ New Order Available!',
+        message: `Order #${payload.orderId} ΓÇö ${payload.orderTotal}${payload.shippingAddress ? ' ┬╖ ' + payload.shippingAddress : ''}`,
         data: payload
       });
     });
 
     // Re-register into the rider group after every reconnect (server restart clears groups)
     this.hubConnection.onreconnected(() => {
-      console.log('[SignalR] Reconnected — re-registering rider', customerId);
+      console.log('[SignalR] Reconnected ΓÇö re-registering rider', customerId);
       this.hubConnection!.invoke('RegisterRider', customerId)
         .catch(err => console.error('[SignalR] Re-registration error:', err));
     });
@@ -80,7 +80,7 @@ export class RiderNotificationService implements OnDestroy {
     this.hubConnection
       .start()
       .then(() => {
-        console.log('[SignalR] Connected — registering rider', customerId);
+        console.log('[SignalR] Connected ΓÇö registering rider', customerId);
         return this.hubConnection!.invoke('RegisterRider', customerId);
       })
       .catch(err => {
@@ -102,7 +102,7 @@ export class RiderNotificationService implements OnDestroy {
     this.newOrder$.complete();
   }
 
-  // ─── In-app Toast ────────────────────────────────────────────────────────────
+  // ΓöÇΓöÇΓöÇ In-app Toast ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 
   /**
    * Shows an in-app toast notification on the right side of the screen.
@@ -149,9 +149,9 @@ export class RiderNotificationService implements OnDestroy {
         }
       </style>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
-        <span style="font-size:1.4rem;">🛵</span>
+        <span style="font-size:1.4rem;">≡ƒ¢╡</span>
         <strong style="font-size:0.95rem;color:#f5a623;">${options.title}</strong>
-        <span style="margin-left:auto;font-size:1.1rem;opacity:0.6;" id="toast-close">✕</span>
+        <span style="margin-left:auto;font-size:1.1rem;opacity:0.6;" id="toast-close">Γ£ò</span>
       </div>
       <p style="font-size:0.85rem;opacity:0.9;margin:0;">${options.message}</p>
       <p style="font-size:0.75rem;opacity:0.5;margin-top:6px;">${new Date().toLocaleTimeString()}</p>

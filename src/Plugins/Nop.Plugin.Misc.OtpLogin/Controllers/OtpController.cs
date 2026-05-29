@@ -186,10 +186,16 @@ public class OtpController : Controller
         // ===== Path A: dedicated OTP SMTP from appsettings.json =====
         if (_otpEmailSender.IsConfigured)
         {
-            var (ok, err) = await _otpEmailSender.SendAsync(toEmail, subject, body);
-            if (ok) return ("sent", null);
-            _logger.LogWarning("[DEV MODE] OTP for {Email} is {Code} (SMTP error: {Err})", toEmail, code, err);
-            return ("failed", err);
+            // Fire-and-forget: don't block the HTTP request waiting for SMTP handshake.
+            // The OTP is already saved to DB — the user gets "sent" instantly and the
+            // email arrives within seconds once the background task completes.
+            _ = Task.Run(async () =>
+            {
+                var (ok, err) = await _otpEmailSender.SendAsync(toEmail, subject, body);
+                if (!ok)
+                    _logger.LogWarning("[BG] OTP email failed for {Email}: {Err}", toEmail, err);
+            });
+            return ("sent", null);
         }
 
         // ===== Path B: nopCommerce admin email account =====
