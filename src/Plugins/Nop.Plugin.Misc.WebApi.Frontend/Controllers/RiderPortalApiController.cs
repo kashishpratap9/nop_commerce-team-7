@@ -302,14 +302,14 @@ public class RiderPortalApiController : ControllerBase
 
         var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
         if (rider == null)
-            return Forbid();
+            return StatusCode(403, new { error = "Rider profile not found. Please complete onboarding." });
 
         var deliveryOrder = await _deliveryOrderService.GetDeliveryOrderByOrderIdAsync(orderId);
         if (deliveryOrder == null)
             return NotFound(new { error = $"No delivery order found for order id {orderId}." });
 
         if (!deliveryOrder.RiderId.HasValue || deliveryOrder.RiderId.Value != rider.Id)
-            return Forbid();
+            return StatusCode(403, new { error = "This order is not assigned to you." });
 
         var order = await _orderService.GetOrderByIdAsync(orderId);
         if (order == null)
