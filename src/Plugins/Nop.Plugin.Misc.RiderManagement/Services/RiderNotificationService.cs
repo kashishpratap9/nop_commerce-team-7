@@ -61,19 +61,21 @@ public class RiderNotificationService : IRiderNotificationService
         var riders = await _riderService.GetAllRidersAsync(statusId: (int)RiderStatus.Active);
         var availableRiders = riders.Where(r => r.IsAvailable).ToList();
 
-        // Filter by location: only notify riders whose CurrentLocation matches the delivery city.
-        // If the rider has no location set, or the city is unknown, include them as fallback.
+        // Filter by location: notify riders whose CurrentLocation matches the delivery city.
+        // Riders with an empty/null CurrentLocation are excluded from city match but used as fallback
+        // only when no city-matched riders exist (prevents them from "stealing" notifications from
+        // riders who actually have a matching city).
         if (!string.IsNullOrWhiteSpace(deliveryCity))
         {
-            var locationMatched = availableRiders
-                .Where(r => string.IsNullOrWhiteSpace(r.CurrentLocation) ||
-                            r.CurrentLocation.Contains(deliveryCity, StringComparison.OrdinalIgnoreCase) ||
-                            deliveryCity.Contains(r.CurrentLocation, StringComparison.OrdinalIgnoreCase))
+            var cityMatched = availableRiders
+                .Where(r => !string.IsNullOrWhiteSpace(r.CurrentLocation) &&
+                            (r.CurrentLocation.Contains(deliveryCity, StringComparison.OrdinalIgnoreCase) ||
+                             deliveryCity.Contains(r.CurrentLocation, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
 
-            // If at least one rider is in that city, use only them; otherwise fall back to all.
-            if (locationMatched.Count > 0)
-                availableRiders = locationMatched;
+            // Use city-matched riders; only fall back to all available if nobody matched.
+            if (cityMatched.Count > 0)
+                availableRiders = cityMatched;
         }
 
         if (availableRiders.Count == 0)

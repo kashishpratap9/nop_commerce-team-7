@@ -153,6 +153,7 @@ public class RiderService : IRiderService
         rider.IsOnline = isOnline;
         rider.RiderStatus = isOnline ? "Online" : "Offline";
         rider.IsAvailable = availability;
+        rider.Availability = availability;
         rider.UpdatedAtUtc = DateTime.UtcNow;
 
         await _riderRepository.UpdateAsync(rider);

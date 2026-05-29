@@ -93,6 +93,7 @@ public class DeliveryOrderService : IDeliveryOrderService
 
         // Mark rider as unavailable so they don't receive new orders while on a delivery
         rider.IsAvailable = false;
+        rider.Availability = false;
         await _riderRepository.UpdateAsync(rider);
 
         return deliveryOrder;
