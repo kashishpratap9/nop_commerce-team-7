@@ -54,6 +54,13 @@ export class RiderNotificationService implements OnDestroy {
       });
     });
 
+    // Re-register into the rider group after every reconnect (server restart clears groups)
+    this.hubConnection.onreconnected(() => {
+      console.log('[SignalR] Reconnected — re-registering rider', customerId);
+      this.hubConnection!.invoke('RegisterRider', customerId)
+        .catch(err => console.error('[SignalR] Re-registration error:', err));
+    });
+
     this.hubConnection
       .start()
       .then(() => {
