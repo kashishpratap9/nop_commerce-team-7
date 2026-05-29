@@ -190,9 +190,9 @@ public class OtpController : Controller
             // If SMTP fails/times out, fall through to "failed" so demoCode is shown on screen.
             try
             {
-                using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(5));
+                using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(12));
                 var sendTask = _otpEmailSender.SendAsync(toEmail, subject, body);
-                if (await Task.WhenAny(sendTask, Task.Delay(5000, cts.Token)) == sendTask)
+                if (await Task.WhenAny(sendTask, Task.Delay(12000, cts.Token)) == sendTask)
                 {
                     var (ok, err) = await sendTask;
                     if (ok) return ("sent", null);

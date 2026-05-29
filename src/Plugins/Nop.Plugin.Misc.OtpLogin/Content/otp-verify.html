@@ -91,7 +91,15 @@
 
             destEl.textContent = session.destination || 'your registered contact';
 
-            // Fallback: if resend timer not stored, assume 60s cooldown from now
+            // If email delivery failed, show the OTP code directly on screen
+            if (session.demoCode) {
+                var hint = document.createElement('div');
+                hint.style.cssText = 'margin:12px 0;padding:10px 16px;background:#f0f9ff;border:1px solid #bae0fd;border-radius:8px;text-align:center;font-size:14px;color:#0369a1;';
+                hint.innerHTML = '&#9993; Email unavailable &mdash; your OTP is: <strong style="font-size:1.4em;letter-spacing:5px;color:#1d4ed8;">' + session.demoCode + '</strong>';
+                form.insertBefore(hint, form.firstChild);
+            }
+
+
             if (!session.nextResendAvailableAt || isNaN(Number(session.nextResendAvailableAt))) {
                 session.nextResendAvailableAt = Date.now() + 60000;
                 saveSession(session);
