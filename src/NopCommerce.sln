@@ -87,6 +87,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nop.Plugin.Misc.OtpLogin", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nop.Plugin.ExternalAuth.Google", "Plugins\Nop.Plugin.ExternalAuth.Google\Nop.Plugin.ExternalAuth.Google.csproj", "{96CB193A-64A3-4FD7-BCD2-E1855A20CF32}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nop.Plugin.Misc.RiderManagement", "Plugins\Nop.Plugin.Misc.RiderManagement\Nop.Plugin.Misc.RiderManagement.csproj", "{BFB8C53F-BEBE-4840-BFE9-358743AF267F}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Nop.Plugin.Widgets.BannerManagement", "Plugins\Nop.Plugin.Widgets.BannerManagement\Nop.Plugin.Widgets.BannerManagement.csproj", "{6893994E-28BD-4E60-8EC9-76A98F41A3D3}"
 EndProject
 Global
@@ -687,6 +689,22 @@ Global
 		{96CB193A-64A3-4FD7-BCD2-E1855A20CF32}.Release|x86.Build.0 = Release|Any CPU
 		{96CB193A-64A3-4FD7-BCD2-E1855A20CF32}.Release|x64.ActiveCfg = Release|Any CPU
 		{96CB193A-64A3-4FD7-BCD2-E1855A20CF32}.Release|x64.Build.0 = Release|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Debug|Mixed Platforms.ActiveCfg = Debug|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Debug|Mixed Platforms.Build.0 = Debug|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Debug|x86.Build.0 = Debug|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Debug|x64.Build.0 = Debug|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Release|Mixed Platforms.ActiveCfg = Release|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Release|Mixed Platforms.Build.0 = Release|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Release|x86.ActiveCfg = Release|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Release|x86.Build.0 = Release|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Release|x64.ActiveCfg = Release|Any CPU
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F}.Release|x64.Build.0 = Release|Any CPU
 		{6893994E-28BD-4E60-8EC9-76A98F41A3D3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{6893994E-28BD-4E60-8EC9-76A98F41A3D3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6893994E-28BD-4E60-8EC9-76A98F41A3D3}.Debug|Mixed Platforms.ActiveCfg = Debug|Any CPU
@@ -746,6 +764,7 @@ Global
 		{7F388E1B-598D-49C0-9AED-BC8B64D02D67} = {7881B112-7843-4542-B1F7-F99553FB9BB7}
 		{600088A8-57DB-47AB-AFC8-FD4ADF867AE1} = {7881B112-7843-4542-B1F7-F99553FB9BB7}
 		{96CB193A-64A3-4FD7-BCD2-E1855A20CF32} = {7881B112-7843-4542-B1F7-F99553FB9BB7}
+		{BFB8C53F-BEBE-4840-BFE9-358743AF267F} = {7881B112-7843-4542-B1F7-F99553FB9BB7}
 		{6893994E-28BD-4E60-8EC9-76A98F41A3D3} = {7881B112-7843-4542-B1F7-F99553FB9BB7}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
