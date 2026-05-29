@@ -40,7 +40,7 @@ export class RiderNotificationService implements OnDestroy {
     this.hubConnection = new signalR.HubConnectionBuilder()
       .withUrl('/hubs/rider-notifications', { withCredentials: true })
       .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
-      .configureLogging(signalR.LogLevel.Warning)
+      .configureLogging(signalR.LogLevel.Information)
       .build();
 
     // Listen for new orders pushed by the server

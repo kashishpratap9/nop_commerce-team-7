@@ -476,7 +476,8 @@ public class RiderPortalApiController : ControllerBase
         if (!updated)
             return BadRequest(new { success = false, message = "Invalid status transition. The requested change is not allowed for this order." });
 
-        // When the order is delivered, close the corresponding nopCommerce order.
+        // When the order is delivered, close the corresponding nopCommerce order
+        // and auto-restore the rider's availability so they can receive new orders.
         if (newStatus == DeliveryOrderStatus.Delivered)
         {
             try
@@ -491,6 +492,17 @@ public class RiderPortalApiController : ControllerBase
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to mark nopCommerce order {OrderId} as Complete after delivery.", dto.OrderId);
+            }
+
+            // Auto-restore availability — rider is free to accept new orders
+            try
+            {
+                await _riderService.UpdateRiderStatusByCustomerIdAsync(customer.Id, rider.IsOnline, availability: true);
+                _logger.LogInformation("Rider {RiderId} availability restored after delivering order {OrderId}.", rider.Id, dto.OrderId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to restore availability for rider {RiderId} after delivery.", rider.Id);
             }
         }
 
