@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { RiderNotificationService, IncomingOrder } from './rider-notification.service';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RiderApiService } from './rider-api.service';
 import { RiderDashboardData } from './rider.models';
 import { Subscription } from 'rxjs';
@@ -15,7 +16,7 @@ import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-rider-dashboard',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './rider-dashboard.component.html',
   styleUrl: './rider-dashboard.component.css'
 })
@@ -33,6 +34,12 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
 
   /** Incoming orders waiting for Accept/Reject */
   readonly pendingOrders = signal<IncomingOrder[]>([]);
+
+  /** City editing state */
+  readonly cityEditMode = signal(false);
+  cityInput = '';
+
+  get isCityEditMode(): boolean { return this.cityEditMode(); }
 
   get dashboard(): RiderDashboardData | null {
     return this.dashboardState();
@@ -218,6 +225,39 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
           this.errorMessageState.set('Unable to update availability. Please retry.');
         }
       });
+  }
+
+  startCityEdit(): void {
+    this.cityInput = this.dashboardState()?.currentLocation ?? '';
+    this.cityEditMode.set(true);
+  }
+
+  cancelCityEdit(): void {
+    this.cityEditMode.set(false);
+  }
+
+  saveCity(): void {
+    const city = this.cityInput.trim();
+    if (!city) return;
+    const dashboard = this.dashboardState();
+    if (!dashboard) return;
+
+    this.statusSavingState.set(true);
+    this.riderApi.updateStatus({
+      isOnline: dashboard.riderStatus === 'Online',
+      availability: dashboard.availability,
+      currentLocation: city
+    }).subscribe({
+      next: () => {
+        this.statusSavingState.set(false);
+        this.cityEditMode.set(false);
+        this.dashboardState.set({ ...dashboard, currentLocation: city });
+      },
+      error: () => {
+        this.statusSavingState.set(false);
+        this.errorMessageState.set('Unable to update city. Please retry.');
+      }
+    });
   }
 
   logout(): void {

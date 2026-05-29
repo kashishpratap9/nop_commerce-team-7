@@ -79,6 +79,7 @@ export interface RiderOnboardRequest {
 export interface RiderStatusRequest {
   isOnline: boolean;
   availability: boolean;
+  currentLocation?: string;
 }
 
 export interface RiderOrderItemSummary {

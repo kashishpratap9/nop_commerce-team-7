@@ -112,6 +112,58 @@ h1 {
   color: var(--text-2);
 }
 
+.location-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.city-edit-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  opacity: 0.7;
+  padding: 0 0.2rem;
+  line-height: 1;
+}
+.city-edit-btn:hover { opacity: 1; }
+
+.city-input {
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.4);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 0.95rem;
+  padding: 4px 10px;
+  outline: none;
+  width: 160px;
+}
+.city-input::placeholder { color: rgba(255,255,255,0.5); }
+
+.city-save-btn {
+  background: #34a853;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 4px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.city-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.city-cancel-btn {
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.7);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 0 4px;
+}
+.city-cancel-btn:hover { color: #fff; }
+
 .status-cluster {
   display: flex;
   gap: 0.5rem;
