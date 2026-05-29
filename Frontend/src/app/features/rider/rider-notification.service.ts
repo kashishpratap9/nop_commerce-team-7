@@ -39,7 +39,11 @@ export class RiderNotificationService implements OnDestroy {
 
     this.hubConnection = new signalR.HubConnectionBuilder()
       .withUrl('/hubs/rider-notifications', { withCredentials: true })
-      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+      .withAutomaticReconnect({
+        // Never give up — retry indefinitely with capped backoff
+        nextRetryDelayInMilliseconds: ctx =>
+          Math.min(1000 * Math.pow(2, ctx.previousRetryCount), 30000)
+      })
       .configureLogging(signalR.LogLevel.Information)
       .build();
 
@@ -61,13 +65,29 @@ export class RiderNotificationService implements OnDestroy {
         .catch(err => console.error('[SignalR] Re-registration error:', err));
     });
 
+    this.hubConnection.onclose(err => {
+      console.warn('[SignalR] Connection closed', err);
+      // Manually restart if auto-reconnect is not active (edge case)
+      setTimeout(() => this.startConnection(customerId), 5000);
+    });
+
+    this.startConnection(customerId);
+  }
+
+  private startConnection(customerId: number): void {
+    if (!this.hubConnection || this.hubConnection.state !== signalR.HubConnectionState.Disconnected) return;
+
     this.hubConnection
       .start()
       .then(() => {
         console.log('[SignalR] Connected — registering rider', customerId);
         return this.hubConnection!.invoke('RegisterRider', customerId);
       })
-      .catch(err => console.error('[SignalR] Connection error:', err));
+      .catch(err => {
+        console.error('[SignalR] Connection error:', err);
+        // Retry after 5 s if start() itself fails (before auto-reconnect kicks in)
+        setTimeout(() => this.startConnection(customerId), 5000);
+      });
   }
 
   disconnectFromHub(): void {
