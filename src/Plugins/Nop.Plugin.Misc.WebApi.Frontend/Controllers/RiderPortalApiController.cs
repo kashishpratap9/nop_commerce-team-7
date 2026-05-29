@@ -1,10 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 using Nop.Core;
 using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Orders;
 using Nop.Plugin.Misc.RiderManagement.Domains;
+using Nop.Plugin.Misc.RiderManagement.Hubs;
 using Nop.Plugin.Misc.RiderManagement.Services;
 using Nop.Services.Catalog;
 using Nop.Services.Common;
@@ -28,6 +30,7 @@ public class RiderPortalApiController : ControllerBase
     private readonly IAddressService _addressService;
     private readonly ICountryService _countryService;
     private readonly IDeliveryOrderService _deliveryOrderService;
+    private readonly IHubContext<RiderNotificationHub> _hubContext;
     private readonly IOrderService _orderService;
     private readonly IProductService _productService;
     private readonly IRiderService _riderService;
@@ -40,6 +43,7 @@ public class RiderPortalApiController : ControllerBase
         IAddressService addressService,
         ICountryService countryService,
         IDeliveryOrderService deliveryOrderService,
+        IHubContext<RiderNotificationHub> hubContext,
         IOrderService orderService,
         IProductService productService,
         IRiderService riderService,
@@ -51,6 +55,7 @@ public class RiderPortalApiController : ControllerBase
         _addressService = addressService;
         _countryService = countryService;
         _deliveryOrderService = deliveryOrderService;
+        _hubContext = hubContext;
         _orderService = orderService;
         _productService = productService;
         _riderService = riderService;
@@ -82,6 +87,37 @@ public class RiderPortalApiController : ControllerBase
             isRider = rider != null,
             riderId = rider?.Id
         });
+    }
+
+    /// <summary>
+    /// POST api/rider/test-notification
+    /// Sends a test SignalR notification to the current rider.
+    /// Use this to verify the SignalR pipeline end-to-end.
+    /// </summary>
+    [HttpPost]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> TestNotification()
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { ok = false, error = "Customer login is required." });
+
+        var groupName = RiderNotificationHub.GetGroupName(customer.Id);
+        var payload = new
+        {
+            notificationId = $"test-{DateTime.UtcNow.Ticks}",
+            orderId = 0,
+            orderTotal = "₹TEST",
+            shippingAddress = "Test Address, Test City",
+            customerName = "Test Customer",
+            customerPhone = "9999999999",
+            sentAtUtc = DateTime.UtcNow
+        };
+
+        await _hubContext.Clients.Group(groupName).SendAsync("NewOrderAvailable", payload);
+        _logger.LogInformation("TestNotification: sent to group {Group} for customerId={CustomerId}", groupName, customer.Id);
+
+        return Ok(new { ok = true, group = groupName, customerId = customer.Id });
     }
 
     /// <summary>
