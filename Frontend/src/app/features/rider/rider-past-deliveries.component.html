@@ -1,0 +1,107 @@
+<section class="history-page">
+
+  <!-- Header -->
+  <header class="history-header glass">
+    <div class="header-title">
+      <p class="eyebrow">Rider Portal</p>
+      <h1>Delivery History</h1>
+    </div>
+    <button class="nav-chip" (click)="goToDashboard()">← Dashboard</button>
+  </header>
+
+  <!-- Filters -->
+  <section class="filters glass">
+    <div class="filter-group">
+      <label for="dateFrom">From</label>
+      <input id="dateFrom" type="date" [(ngModel)]="dateFrom" />
+    </div>
+    <div class="filter-group">
+      <label for="dateTo">To</label>
+      <input id="dateTo" type="date" [(ngModel)]="dateTo" />
+    </div>
+    <div class="filter-group">
+      <label for="statusFilter">Status</label>
+      <select id="statusFilter" [(ngModel)]="statusId">
+        <option value="">All</option>
+        <option value="4">Delivered</option>
+        <option value="5">Failed</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn-apply" (click)="applyFilters()">Apply</button>
+      <button class="btn-clear" (click)="clearFilters()">Clear</button>
+    </div>
+  </section>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-card glass">Loading delivery history...</div>
+
+  <!-- Error -->
+  <div *ngIf="!loading && errorMessage" class="error-card glass">{{ errorMessage }}</div>
+
+  <!-- Results summary -->
+  <div *ngIf="!loading && !errorMessage" class="results-summary">
+    {{ totalCount }} {{ totalCount === 1 ? 'delivery' : 'deliveries' }} found
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!loading && !errorMessage && items.length === 0" class="empty-card glass">
+    <p>No deliveries found for the selected filters.</p>
+    <p class="sub">Complete your first delivery to see history here.</p>
+  </div>
+
+  <!-- Delivery cards -->
+  <ul *ngIf="!loading && items.length > 0" class="delivery-list">
+    <li *ngFor="let item of items" class="delivery-card glass">
+      <div class="card-top">
+        <div class="order-id">
+          <span class="label">Order</span>
+          <span class="value">#{{ item.customOrderNumber || item.orderId }}</span>
+        </div>
+        <span class="status-badge" [class.delivered]="item.deliveryStatusId === 4" [class.failed]="item.deliveryStatusId === 5">
+          {{ item.deliveryStatus }}
+        </span>
+      </div>
+
+      <div class="card-row">
+        <span class="meta-label">Customer</span>
+        <span class="meta-value">{{ item.customerName || '—' }}</span>
+      </div>
+      <div class="card-row" *ngIf="item.deliveryAddress">
+        <span class="meta-label">Address</span>
+        <span class="meta-value">{{ item.deliveryAddress }}</span>
+      </div>
+      <div class="card-row">
+        <span class="meta-label">Earnings</span>
+        <span class="meta-value earnings">Rs {{ item.orderTotal | number:'1.0-0' }}</span>
+      </div>
+      <div class="card-row" *ngIf="item.deliveredOnUtc">
+        <span class="meta-label">Delivered</span>
+        <span class="meta-value">{{ item.deliveredOnUtc | date:'dd MMM yyyy, hh:mm a' }}</span>
+      </div>
+      <div class="card-row" *ngIf="!item.deliveredOnUtc && item.createdOnUtc">
+        <span class="meta-label">Created</span>
+        <span class="meta-value">{{ item.createdOnUtc | date:'dd MMM yyyy, hh:mm a' }}</span>
+      </div>
+
+      <!-- Timeline -->
+      <div class="timeline">
+        <span class="step" [class.done]="item.assignedAtUtc" title="Assigned">Assigned</span>
+        <span class="sep">›</span>
+        <span class="step" [class.done]="item.pickedUpOnUtc" title="Picked Up">Picked Up</span>
+        <span class="sep">›</span>
+        <span class="step" [class.done]="item.inTransitOnUtc" title="In Transit">In Transit</span>
+        <span class="sep">›</span>
+        <span class="step" [class.done]="item.deliveredOnUtc" title="Delivered">Delivered</span>
+      </div>
+    </li>
+  </ul>
+
+  <!-- Pagination -->
+  <nav *ngIf="!loading && totalPages > 1" class="pagination">
+    <button [disabled]="!hasPrev" (click)="prevPage()">← Prev</button>
+    <span class="page-info">Page {{ currentPage }} of {{ totalPages }}</span>
+    <button [disabled]="!hasNext" (click)="nextPage()">Next →</button>
+  </nav>
+
+</section>
