@@ -31,6 +31,7 @@ public class RiderPortalApiController : ControllerBase
     private readonly ICountryService _countryService;
     private readonly IDeliveryOrderService _deliveryOrderService;
     private readonly IHubContext<RiderNotificationHub> _hubContext;
+    private readonly IRiderNotificationService _notificationService;
     private readonly IOrderService _orderService;
     private readonly IProductService _productService;
     private readonly IRiderService _riderService;
@@ -44,6 +45,7 @@ public class RiderPortalApiController : ControllerBase
         ICountryService countryService,
         IDeliveryOrderService deliveryOrderService,
         IHubContext<RiderNotificationHub> hubContext,
+        IRiderNotificationService notificationService,
         IOrderService orderService,
         IProductService productService,
         IRiderService riderService,
@@ -56,6 +58,7 @@ public class RiderPortalApiController : ControllerBase
         _countryService = countryService;
         _deliveryOrderService = deliveryOrderService;
         _hubContext = hubContext;
+        _notificationService = notificationService;
         _orderService = orderService;
         _productService = productService;
         _riderService = riderService;
@@ -118,6 +121,70 @@ public class RiderPortalApiController : ControllerBase
         _logger.LogInformation("TestNotification: sent to group {Group} for customerId={CustomerId}", groupName, customer.Id);
 
         return Ok(new { ok = true, group = groupName, customerId = customer.Id });
+    }
+
+    /// <summary>
+    /// POST api/rider/simulate-order?orderId=X
+    /// Re-fires the full OrderEventConsumer notification pipeline using a real order's data.
+    /// Use this to prove end-to-end: real order data → city filter → SignalR → dashboard.
+    /// </summary>
+    [HttpPost]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> SimulateOrder([FromQuery] int orderId = 0)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { ok = false, error = "Customer login required." });
+
+        // If no orderId, pick the most recent order in the system
+        Order order = null;
+        if (orderId > 0)
+        {
+            order = await _orderService.GetOrderByIdAsync(orderId);
+        }
+        else
+        {
+            var recentOrders = await _orderService.SearchOrdersAsync(pageSize: 1);
+            order = recentOrders.FirstOrDefault();
+        }
+
+        if (order == null)
+            return NotFound(new { ok = false, error = "No orders found. Place at least one order first." });
+
+        // Build same payload as OrderEventConsumer
+        var orderTotal = "₹" + (order.OrderTotal * 83m).ToString("N2");
+        var address = order.ShippingAddressId.HasValue
+            ? await _addressService.GetAddressByIdAsync(order.ShippingAddressId.Value)
+            : null;
+        var shippingAddress = address != null ? $"{address.Address1}, {address.City}" : string.Empty;
+        var deliveryCity = address?.City ?? string.Empty;
+
+        var orderCustomer = await _customerService.GetCustomerByIdAsync(order.CustomerId);
+        var customerName = orderCustomer != null
+            ? $"{orderCustomer.FirstName} {orderCustomer.LastName}".Trim()
+            : string.Empty;
+        if (string.IsNullOrWhiteSpace(customerName))
+            customerName = orderCustomer?.Username ?? orderCustomer?.Email ?? string.Empty;
+        var customerPhone = address?.PhoneNumber ?? orderCustomer?.Phone ?? string.Empty;
+
+        // Fire the real notification service (city filter + available riders)
+        await _notificationService.SendNewOrderToAllAvailableRidersAsync(
+            order.Id, orderTotal, shippingAddress, deliveryCity, customerName, customerPhone);
+
+        _logger.LogInformation(
+            "SimulateOrder: fired notification for orderId={OrderId}, city='{City}', total={Total}",
+            order.Id, deliveryCity, orderTotal);
+
+        return Ok(new
+        {
+            ok = true,
+            orderId = order.Id,
+            orderTotal,
+            shippingAddress,
+            deliveryCity,
+            customerName,
+            customerPhone
+        });
     }
 
     /// <summary>

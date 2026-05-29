@@ -77,6 +77,11 @@ public class RouteProvider : IRouteProvider
             defaults: new { controller = "RiderPortalApi", action = "TestNotification" });
 
         endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.WebApi.Frontend.RiderApi.SimulateOrder",
+            pattern: "api/rider/simulate-order",
+            defaults: new { controller = "RiderPortalApi", action = "SimulateOrder" });
+
+        endpointRouteBuilder.MapControllerRoute(
             name: "Plugin.Misc.WebApi.Frontend.RiderApi.PastDeliveries",
             pattern: "api/rider/past-deliveries",
             defaults: new { controller = "RiderPortalApi", action = "PastDeliveries" });
