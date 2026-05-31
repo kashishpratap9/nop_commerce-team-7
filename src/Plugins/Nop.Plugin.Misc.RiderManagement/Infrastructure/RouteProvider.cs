@@ -62,6 +62,23 @@ public class RouteProvider : IRouteProvider
             pattern: "Admin/DeliveryOrder/ByRider/{riderId:int}",
             defaults: new { controller = "DeliveryOrder", action = "ByRider", area = AreaNames.ADMIN });
 
+        // Rider dashboard
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.RiderDashboardRouteName,
+            pattern: "rider/dashboard",
+            defaults: new { controller = "RiderDashboard", action = "Index" });
+
+        // Rider order accept / reject API (non-admin, authenticated riders only)
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.RiderOrderAcceptRouteName,
+            pattern: "RiderOrder/Accept",
+            defaults: new { controller = "RiderOrder", action = "Accept" });
+
+        endpointRouteBuilder.MapControllerRoute(
+            name: RiderManagementDefaults.RiderOrderRejectRouteName,
+            pattern: "RiderOrder/Reject",
+            defaults: new { controller = "RiderOrder", action = "Reject" });
+
         // SignalR hub
         endpointRouteBuilder.MapHub<RiderNotificationHub>(RiderManagementDefaults.RiderNotificationHubPath);
     }

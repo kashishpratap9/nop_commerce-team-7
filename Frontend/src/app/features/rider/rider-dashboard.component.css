@@ -10,6 +10,191 @@
   display: block;
 }
 
+/* ── Countdown timer row ─────────────────────────────────────────────────── */
+
+.countdown-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0 4px;
+}
+
+.countdown-circle {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid #f5a623;
+  background: rgba(245, 166, 35, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.3s, background 0.3s;
+  animation: ring-pulse 1s infinite alternate;
+}
+
+.countdown-circle.warn {
+  border-color: #fb923c;
+  background: rgba(251, 146, 60, 0.2);
+}
+
+.countdown-circle.urgent {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.25);
+  animation: ring-urgent 0.4s infinite alternate;
+}
+
+@keyframes ring-pulse {
+  from { box-shadow: 0 0 0 0 rgba(245, 166, 35, 0.4); }
+  to   { box-shadow: 0 0 0 8px rgba(245, 166, 35, 0); }
+}
+
+@keyframes ring-urgent {
+  from { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+  to   { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+}
+
+.countdown-number {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1;
+}
+
+.countdown-unit {
+  font-size: 0.65rem;
+  color: rgba(255,255,255,0.7);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.countdown-bar-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.countdown-label-text {
+  font-size: 0.82rem;
+  color: rgba(255,255,255,0.8);
+}
+
+.countdown-label-text strong {
+  color: #f5a623;
+}
+
+.countdown-bar-track {
+  height: 8px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.countdown-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f5a623, #ffd700);
+  border-radius: 999px;
+  transition: width 1s linear, background 0.3s;
+}
+
+.countdown-bar-fill.warn {
+  background: linear-gradient(90deg, #fb923c, #f97316);
+}
+
+.countdown-bar-fill.urgent {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+  animation: bar-flash 0.5s infinite alternate;
+}
+
+@keyframes bar-flash {
+  from { opacity: 1; }
+  to   { opacity: 0.6; }
+}
+
+/* ── Incoming Orders ──────────────────────────────────────────── */
+.incoming-orders {
+  margin-bottom: 24px;
+  padding: 20px;
+  border-left: 4px solid #f5a623;
+  animation: pulse-border 1.5s infinite alternate;
+}
+
+@keyframes pulse-border {
+  from { border-left-color: #f5a623; }
+  to   { border-left-color: #ff6b35; }
+}
+
+.order-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.08);
+  flex-wrap: wrap;
+}
+
+.order-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-card-info strong {
+  font-size: 1rem;
+  color: #fff;
+}
+
+.order-total {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #f5a623;
+}
+
+.order-address {
+  font-size: 0.82rem;
+  opacity: 0.75;
+}
+
+.order-card-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-accept {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn-accept:hover { opacity: 0.88; }
+
+.btn-reject {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.btn-reject:hover { opacity: 0.88; }
+
+
 .dashboard-page {
   min-height: 100vh;
   display: grid;
