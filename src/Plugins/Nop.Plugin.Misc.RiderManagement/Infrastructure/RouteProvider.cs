@@ -62,11 +62,12 @@ public class RouteProvider : IRouteProvider
             pattern: "Admin/DeliveryOrder/ByRider/{riderId:int}",
             defaults: new { controller = "DeliveryOrder", action = "ByRider", area = AreaNames.ADMIN });
 
-        // Rider dashboard
-        endpointRouteBuilder.MapControllerRoute(
-            name: RiderManagementDefaults.RiderDashboardRouteName,
-            pattern: "rider/dashboard",
-            defaults: new { controller = "RiderDashboard", action = "Index" });
+        // Rider SPA: serve the Angular index.html for all /rider/* routes.
+        // The Angular router handles sub-routes (dashboard, login, onboarding, etc.)
+        // internally. Static assets under /rider/browser/ are served by the static
+        // files middleware before routing, so they are never caught by these rules.
+        endpointRouteBuilder.MapFallbackToFile("rider/{*path}", "rider/browser/index.html");
+        endpointRouteBuilder.MapFallbackToFile("rider", "rider/browser/index.html");
 
         // Rider order accept / reject API (non-admin, authenticated riders only)
         endpointRouteBuilder.MapControllerRoute(
