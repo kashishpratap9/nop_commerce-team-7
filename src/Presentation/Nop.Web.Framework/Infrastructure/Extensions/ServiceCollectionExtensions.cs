@@ -171,7 +171,7 @@ public static class ServiceCollectionExtensions
             options.Cookie.Name = $"{NopCookieDefaults.Prefix}{NopCookieDefaults.SessionCookie}";
             options.Cookie.HttpOnly = true;
             options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-            options.IdleTimeout = TimeSpan.FromMinutes(1);
+            options.IdleTimeout = TimeSpan.FromHours(3);
         });
     }
 
@@ -272,9 +272,9 @@ public static class ServiceCollectionExtensions
             options.LoginPath = NopAuthenticationDefaults.LoginPath;
             options.AccessDeniedPath = NopAuthenticationDefaults.AccessDeniedPath;
             options.ReturnUrlParameter = NopAuthenticationDefaults.ReturnUrlParameter;
-            // Session expires after 1 minute of inactivity; each request resets the timer
+            // Session expires after 1 hour of inactivity; each request resets the timer
             options.SlidingExpiration = true;
-            options.ExpireTimeSpan = TimeSpan.FromMinutes(1);
+            options.ExpireTimeSpan = TimeSpan.FromHours(1);
             // For AJAX/API requests: return JSON 401 instead of HTML redirect
             options.Events.OnRedirectToLogin = ctx =>
             {
@@ -293,6 +293,22 @@ public static class ServiceCollectionExtensions
                 if (!redirectUri.Contains("sessionExpired"))
                     redirectUri = redirectUri + (redirectUri.Contains('?') ? "&" : "?") + "sessionExpired=true";
                 ctx.Response.Redirect(redirectUri);
+                return Task.CompletedTask;
+            };
+            // For AJAX/API requests: return JSON 403 instead of HTML redirect to /page-not-found
+            options.Events.OnRedirectToAccessDenied = ctx =>
+            {
+                var isApiRequest = ctx.Request.Headers["Accept"].ToString().Contains("application/json")
+                    || ctx.Request.Headers["X-Requested-With"] == "XMLHttpRequest"
+                    || ctx.Request.Path.StartsWithSegments("/api");
+                if (isApiRequest)
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    ctx.Response.ContentType = "application/json";
+                    return ctx.Response.WriteAsync(
+                        "{\"ok\":false,\"error\":\"You do not have permission to access this resource.\"}");
+                }
+                ctx.Response.Redirect(ctx.RedirectUri);
                 return Task.CompletedTask;
             };
         });

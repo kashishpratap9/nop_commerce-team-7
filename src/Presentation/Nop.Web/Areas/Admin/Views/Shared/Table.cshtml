@@ -322,7 +322,7 @@
                          $('#@Model.Name').DataTable().draw(false);
                     },
                     error: function (jqXHR, textStatus, errorThrown) {
-                        alert(errorThrown);
+                        displayBarNotification(errorThrown, 1, 0);
                     }
                 });
             }

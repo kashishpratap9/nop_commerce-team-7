@@ -39,7 +39,7 @@
                     $('#helpfulness-vote-result-@(Model.ProductReviewId)').fadeIn("slow").delay(1000).fadeOut("slow");
                 },
                 error: function (jqXHR, textStatus, errorThrown) {
-                    alert('Failed to vote. Please refresh the page and try one more time.');
+                    displayBarNotification('Failed to vote. Please refresh the page and try one more time.', 'error', 0);
                 }  
             });
         }

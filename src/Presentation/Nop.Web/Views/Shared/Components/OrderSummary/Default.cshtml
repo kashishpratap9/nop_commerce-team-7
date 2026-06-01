@@ -186,10 +186,16 @@
                                             </div>
                                             <script asp-location="Footer">
                                                 $(function() {
+                                                    const maxCartQty_@(item.Id) = 5;
+
                                                     $('#quantity-up-@(item.Id)').on('click', () => changeQuantity_@(item.Id)(1, true));
                                                     $('#quantity-down-@(item.Id)').on('click', () => changeQuantity_@(item.Id)(-1, true));
                                                     $('#itemquantity@(item.Id)').on('keydown', (e) => {
                                                         switch (e.key) {
+                                                            case 'Enter':
+                                                                e.preventDefault();
+                                                                clampQuantity_@(item.Id)(true);
+                                                                break;
                                                             case 'ArrowUp':
                                                                 changeQuantity_@(item.Id)(1)
                                                                 break;
@@ -199,16 +205,36 @@
                                                             default:
                                                                 break;
                                                         }
-                                                    })
+
+                                                    });
+
+                                                    $('#itemquantity@(item.Id)').on('blur', () => clampQuantity_@(item.Id)(true));
 
                                                 });
+
+                                                function clampQuantity_@(item.Id)(triggerChange) {
+                                                    var input = $(document).find('#itemquantity@(item.Id)');
+                                                    var value = parseInt(input.val());
+                                                    if (isNaN(value))
+                                                        value = 0;
+
+                                                    value = Math.max(0, Math.min(value, 5));
+                                                    input.val(value.toString());
+
+                                                    if (triggerChange)
+                                                        input.trigger("change");
+                                                }
 
                                                 function changeQuantity_@(item.Id)(amount, triggerChange) {
                                                     var input = $(document).find('#itemquantity@(item.Id)');
                                                     var oldValue = parseInt(input.val());
+                                                    if (isNaN(oldValue))
+                                                        oldValue = 0;
+
                                                     var amountValue = parseInt(amount);
                                                     var newVal = oldValue + amountValue;
-                                                    input.val(newVal > 0 ? newVal.toString() : '0');
+                                                    newVal = Math.max(0, Math.min(newVal, 5));
+                                                    input.val(newVal.toString());
 
                                                     if(triggerChange)
                                                         input.trigger("change");
@@ -247,7 +273,7 @@
                                         else
                                         {
                                             <input type="checkbox" name="removefromcart" id="removefromcart@(item.Id)" value="@(item.Id)" aria-label="@T("ShoppingCart.Remove")" />
-                                            <button type="button" name="updatecart" class="remove-btn" aria-labelledby="removefromcart@(item.Id)" onclick="$('#removefromcart@(item.Id)').attr('checked', true); $('#updatecart').trigger('click');"></button>
+                                            <button type="button" class="remove-btn" aria-labelledby="removefromcart@(item.Id)" onclick="setLocation('@Url.Action("RemoveCartItemDirect", "ShoppingCart", new { itemId = item.Id })')"></button>
                                         }
                                     </td>
                                 }
@@ -345,19 +371,25 @@
                             {
                                 <script asp-location="Footer">
                                     $(function() {
-                                        $('#checkout').on('click', function () {
+                                        $('#checkout').on('click', function (e) {
+                                            e.preventDefault();
                                             //terms of service
                                             var termOfServiceOk = true;
                                             if ($('#termsofservice').length > 0) {
                                                 //terms of service element exists
                                                 if (!$('#termsofservice').is(':checked')) {
-                                                    $("#terms-of-service-warning-box").dialog();
+                                                    if (typeof $("#terms-of-service-warning-box").dialog === 'function') {
+                                                        $("#terms-of-service-warning-box").dialog();
+                                                    } else {
+                                                        alert($('#terms-of-service-warning-box').text());
+                                                    }
                                                     termOfServiceOk = false;
-                                                } else {
-                                                    termOfServiceOk = true;
                                                 }
                                             }
-                                            return termOfServiceOk;
+                                            if (termOfServiceOk) {
+                                                window.location.href = '@Url.RouteUrl(NopRouteNames.Standard.CHECKOUT)';
+                                            }
+                                            return false;
                                         });
                                     });
                                 </script>

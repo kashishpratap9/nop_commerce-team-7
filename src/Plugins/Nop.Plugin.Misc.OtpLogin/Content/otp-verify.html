@@ -333,10 +333,13 @@
                     body: JSON.stringify({ sessionId: session.sessionId, code: code })
                 }).then(function (res) { return res.json().then(function (b) { return { res: res, body: b }; }); })
                   .then(function (r) {
-                      verifyBtn.textContent = 'Verify & continue';
-                      updateVerifyEnabled(); var b = r.body || {};
+                      var b = r.body || {};
                       if (handleSessionExpiry(b)) return;
                       if (b.ok) {
+                          // Lock the entire form so no second submission can fire during redirect
+                          boxes.forEach(function (bx) { bx.disabled = true; });
+                          verifyBtn.disabled = true;
+                          verifyBtn.textContent = 'Signing in...';
                           if (b.isNewUser && b.registrationToken) {
                               // New user — save destination for registration page then redirect
                               try { localStorage.setItem('nop_otp_reg_dest', session.destination || ''); } catch (e) {}
@@ -348,6 +351,8 @@
                               setTimeout(function () { window.location.href = b.redirectUrl || '/'; }, 1200);
                           }
                        } else {
+                          verifyBtn.textContent = 'Verify & continue';
+                          updateVerifyEnabled();
                            if (b.locked) {
                                flashError();
                                lockInputs('Too many attempts. Please try again later.');

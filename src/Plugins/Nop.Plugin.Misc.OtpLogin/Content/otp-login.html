@@ -13,7 +13,7 @@
     <main class="otp-card">
         <div class="logo-wrap">
             <div class="logo">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M12 2L3 7v5c0 5.25 3.75 10.15 9 11.35C17.25 22.15 21 17.25 21 12V7L12 2z"/>
                     <path d="M9 12l2 2 4-4"/>
                 </svg>
@@ -241,9 +241,15 @@
                           serverMsg.className = 'server-msg success';
                           html = '&#10003; OTP sent to <strong>' + session.destination + '</strong>.';
                       } else {
-                          // demo or failed — show generic success, OTP is in server logs only
+                          // demo or failed — show OTP code directly on screen
                           serverMsg.className = 'server-msg success';
-                          html = '&#10003; OTP sent to <strong>' + session.destination + '</strong>.';
+                          if (b.demoCode) {
+                              html = '&#10003; OTP (email unavailable): <strong style="font-size:1.3em;letter-spacing:4px;">' + b.demoCode + '</strong>';
+                              session.demoCode = b.demoCode;
+                              try { localStorage.setItem('nop_otp_session', JSON.stringify(session)); } catch (e) {}
+                          } else {
+                              html = '&#10003; OTP sent to <strong>' + session.destination + '</strong>.';
+                          }
                       }
                       serverMsg.innerHTML = html;
 

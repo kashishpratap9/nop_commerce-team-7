@@ -181,7 +181,7 @@
                                             },
                                             onprocessfiles: (error) => {
                                                 if (error) {
-                                                    alert(error);
+                                                    displayBarNotification(error, 'error', 0);
                                                 }
                                             },
                                             labelIdle: '@T("Common.FileUploader.DropFiles") / <span class="filepond--label-action">@T("Common.FileUploader.Browse")</span>',
