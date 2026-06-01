@@ -2,7 +2,13 @@ import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { RiderApiService } from './rider-api.service';
-import { RiderDeliveryAddress, RiderOrderDetails, RiderOrderItemSummary } from './rider.models';
+import { DeliveryStatusId, RiderDeliveryAddress, RiderOrderDetails, RiderOrderItemSummary } from './rider.models';
+
+interface PendingStatusAction {
+  status: DeliveryStatusId;
+  label: string;
+  confirmMessage: string;
+}
 
 @Component({
   selector: 'app-rider-order-details',
@@ -17,6 +23,8 @@ export class RiderOrderDetailsComponent implements OnInit {
   private readonly orderDetailsState = signal<RiderOrderDetails | null>(null);
   private readonly errorMessageState = signal('');
   private readonly showFullPhoneState = signal(false);
+  private readonly statusUpdatingState = signal(false);
+  private readonly pendingStatusActionState = signal<PendingStatusAction | null>(null);
   private currentOrderId = 0;
 
   get loading(): boolean {
@@ -33,6 +41,14 @@ export class RiderOrderDetailsComponent implements OnInit {
 
   get showFullPhone(): boolean {
     return this.showFullPhoneState();
+  }
+
+  get statusUpdating(): boolean {
+    return this.statusUpdatingState();
+  }
+
+  get pendingStatusAction(): PendingStatusAction | null {
+    return this.pendingStatusActionState();
   }
 
   constructor(
@@ -66,6 +82,74 @@ export class RiderOrderDetailsComponent implements OnInit {
 
   togglePhoneMask(): void {
     this.showFullPhoneState.set(!this.showFullPhoneState());
+  }
+
+  /** Returns the next valid status action for the current order, or null when no action is available. */
+  getNextStatusAction(details: RiderOrderDetails): PendingStatusAction | null {
+    switch (details.deliveryStatusId) {
+      case DeliveryStatusId.Assigned:
+        return { status: DeliveryStatusId.PickedUp, label: 'Picked', confirmMessage: 'Mark this order as Picked Up?' };
+      case DeliveryStatusId.PickedUp:
+        return { status: DeliveryStatusId.InTransit, label: 'Out for Delivery', confirmMessage: 'Mark this order as Out for Delivery?' };
+      case DeliveryStatusId.InTransit:
+        return { status: DeliveryStatusId.Delivered, label: 'Delivered', confirmMessage: 'Mark this order as Delivered?' };
+      default:
+        return null;
+    }
+  }
+
+  /** Opens the confirmation dialog for a status update. */
+  promptStatusUpdate(action: PendingStatusAction): void {
+    this.pendingStatusActionState.set(action);
+    this.errorMessageState.set('');
+  }
+
+  /** Dismisses the confirmation dialog without making changes. */
+  cancelStatusUpdate(): void {
+    this.pendingStatusActionState.set(null);
+  }
+
+  /** Confirms and executes the pending status update. */
+  confirmStatusUpdate(): void {
+    const pending = this.pendingStatusActionState();
+    const details = this.orderDetailsState();
+    if (!pending || !details || this.statusUpdatingState()) {
+      return;
+    }
+
+    this.statusUpdatingState.set(true);
+    this.pendingStatusActionState.set(null);
+    this.errorMessageState.set('');
+
+    this.riderApi.updateDeliveryStatus(details.orderId, pending.status).subscribe({
+      next: (response) => {
+        this.statusUpdatingState.set(false);
+        if (response.success) {
+          // Instant UI update — no reload required
+          this.orderDetailsState.set({
+            ...details,
+            deliveryStatusId: pending.status,
+            deliveryStatus: this.statusIdToLabel(pending.status)
+          });
+        } else {
+          this.errorMessageState.set(response.message || 'Unable to update delivery status.');
+        }
+      },
+      error: (err) => {
+        this.statusUpdatingState.set(false);
+        this.errorMessageState.set(err?.error?.message ?? 'Failed to update delivery status. Please try again.');
+      }
+    });
+  }
+
+  private statusIdToLabel(status: DeliveryStatusId): string {
+    switch (status) {
+      case DeliveryStatusId.Assigned: return 'Assigned';
+      case DeliveryStatusId.PickedUp: return 'Picked Up';
+      case DeliveryStatusId.InTransit: return 'Out for Delivery';
+      case DeliveryStatusId.Delivered: return 'Delivered';
+      default: return 'Unknown';
+    }
   }
 
   openMapNavigation(): void {
@@ -194,6 +278,7 @@ export class RiderOrderDetailsComponent implements OnInit {
       orderTotal: this.getNumber(raw, 'orderTotal', 'OrderTotal', 0),
       currencyCode: this.getString(raw, 'currencyCode', 'CurrencyCode', 'INR'),
       deliveryStatus: this.getString(raw, 'deliveryStatus', 'DeliveryStatus', 'Pending'),
+      deliveryStatusId: this.getNumber(raw, 'deliveryStatusId', 'DeliveryStatusId', 0),
       assignedAtUtc: this.getString(raw, 'assignedAtUtc', 'AssignedAtUtc', ''),
       createdOnUtc: this.getString(raw, 'createdOnUtc', 'CreatedOnUtc', ''),
       deliveryInstructions: this.getString(raw, 'deliveryInstructions', 'DeliveryInstructions', ''),

@@ -57,11 +57,7 @@ public class Rider : BaseEntity
     /// Availability alias — always mirrors IsAvailable.
     /// Kept for API/ORM compatibility; set via IsAvailable.
     /// </summary>
-    public bool Availability
-    {
-        get => IsAvailable;
-        set => IsAvailable = value;
-    }
+    public bool Availability { get; set; }
 
     /// <summary>
     /// Gets or sets the rider's vehicle type (Bike, Scooter, Car, etc).

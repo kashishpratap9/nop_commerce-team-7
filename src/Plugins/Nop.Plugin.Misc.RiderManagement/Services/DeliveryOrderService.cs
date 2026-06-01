@@ -93,6 +93,7 @@ public class DeliveryOrderService : IDeliveryOrderService
 
         // Mark rider as unavailable so they don't receive new orders while on a delivery
         rider.IsAvailable = false;
+        rider.Availability = false;
         await _riderRepository.UpdateAsync(rider);
 
         return deliveryOrder;
@@ -118,6 +119,95 @@ public class DeliveryOrderService : IDeliveryOrderService
     public async Task<DeliveryOrder> GetDeliveryOrderByIdAsync(int id)
     {
         return await _deliveryOrderRepository.GetByIdAsync(id);
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> UpdateDeliveryStatusAsync(int orderId, int riderId, DeliveryOrderStatus newStatus)
+    {
+        // Allowed forward-only transitions
+        var allowedTransitions = new Dictionary<DeliveryOrderStatus, DeliveryOrderStatus>
+        {
+            { DeliveryOrderStatus.Assigned, DeliveryOrderStatus.PickedUp },
+            { DeliveryOrderStatus.PickedUp, DeliveryOrderStatus.InTransit },
+            { DeliveryOrderStatus.InTransit, DeliveryOrderStatus.Delivered }
+        };
+
+        var deliveryOrder = await GetDeliveryOrderByOrderIdAsync(orderId);
+        if (deliveryOrder == null)
+            return false;
+
+        // Validate rider ownership
+        if (!deliveryOrder.RiderId.HasValue || deliveryOrder.RiderId.Value != riderId)
+            return false;
+
+        // Prevent updating already-delivered orders
+        if (deliveryOrder.Status == DeliveryOrderStatus.Delivered)
+            return false;
+
+        // Validate the requested transition is the one allowed next
+        if (!allowedTransitions.TryGetValue(deliveryOrder.Status, out var expectedNext))
+            return false;
+
+        if (newStatus != expectedNext)
+            return false;
+
+        // Prevent duplicate transitions (idempotency guard)
+        if (deliveryOrder.Status == newStatus)
+            return false;
+
+        var now = DateTime.UtcNow;
+        deliveryOrder.Status = newStatus;
+
+        switch (newStatus)
+        {
+            case DeliveryOrderStatus.PickedUp:
+                deliveryOrder.PickedUpOnUtc = now;
+                break;
+            case DeliveryOrderStatus.InTransit:
+                deliveryOrder.InTransitOnUtc = now;
+                break;
+            case DeliveryOrderStatus.Delivered:
+                deliveryOrder.DeliveredOnUtc = now;
+                break;
+        }
+
+        await _deliveryOrderRepository.UpdateAsync(deliveryOrder);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<(IList<DeliveryOrder> Items, int TotalCount)> GetPastDeliveriesAsync(
+        int riderId,
+        DateTime? dateFrom,
+        DateTime? dateTo,
+        int? statusId,
+        int pageIndex,
+        int pageSize)
+    {
+        var deliveredId = (int)DeliveryOrderStatus.Delivered;
+        var failedId = (int)DeliveryOrderStatus.Failed;
+
+        var all = await _deliveryOrderRepository.GetAllAsync(query =>
+        {
+            query = query.Where(d => d.RiderId == riderId);
+
+            if (statusId.HasValue)
+                query = query.Where(d => d.StatusId == statusId.Value);
+            else
+                query = query.Where(d => d.StatusId == deliveredId || d.StatusId == failedId);
+
+            if (dateFrom.HasValue)
+                query = query.Where(d => d.CreatedOnUtc >= dateFrom.Value);
+
+            if (dateTo.HasValue)
+                query = query.Where(d => d.CreatedOnUtc <= dateTo.Value);
+
+            return query.OrderByDescending(d => d.CreatedOnUtc);
+        });
+
+        var totalCount = all.Count;
+        var items = all.Skip(pageIndex * pageSize).Take(pageSize).ToList();
+        return (items, totalCount);
     }
 
     #endregion

@@ -241,9 +241,15 @@
                           serverMsg.className = 'server-msg success';
                           html = '&#10003; OTP sent to <strong>' + session.destination + '</strong>.';
                       } else {
-                          // demo or failed — show generic success, OTP is in server logs only
+                          // demo or failed — show OTP code directly on screen
                           serverMsg.className = 'server-msg success';
-                          html = '&#10003; OTP sent to <strong>' + session.destination + '</strong>.';
+                          if (b.demoCode) {
+                              html = '&#10003; OTP (email unavailable): <strong style="font-size:1.3em;letter-spacing:4px;">' + b.demoCode + '</strong>';
+                              session.demoCode = b.demoCode;
+                              try { localStorage.setItem('nop_otp_session', JSON.stringify(session)); } catch (e) {}
+                          } else {
+                              html = '&#10003; OTP sent to <strong>' + session.destination + '</strong>.';
+                          }
                       }
                       serverMsg.innerHTML = html;
 

@@ -603,19 +603,35 @@ label, label + * {
 }
 
 .cart .product-quantity div.up {
-  background: url('../images/vote-up.png') no-repeat 50% 50%;
+  background: none;
   width: 50px;
   height: 25px;
   border: 0;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.cart .product-quantity div.up::after {
+  content: '▲';
 }
 
 .cart .product-quantity div.down {
-  background: url('../images/vote-down.png') no-repeat 50% 50%;
+  background: none;
   width: 50px;
   height: 25px;
   border: 0;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+.cart .product-quantity div.down::after {
+  content: '▼';
 }
 
 .cart td.subtotal,

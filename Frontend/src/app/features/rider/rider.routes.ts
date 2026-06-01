@@ -7,6 +7,7 @@ import { RiderEntryComponent } from './rider-entry.component';
 import { RiderOnboardingComponent } from './rider-onboarding.component';
 import { RiderOrderDetailsComponent } from './rider-order-details.component';
 import { RiderAcceptedOrdersComponent } from './rider-accepted-orders.component';
+import { RiderPastDeliveriesComponent } from './rider-past-deliveries.component';
 
 /**
  * Rider feature routes.
@@ -31,6 +32,11 @@ export const RIDER_ROUTES: Routes = [
   {
     path: 'accepted-orders',
     component: RiderAcceptedOrdersComponent,
+    canActivate: [customerAuthGuard, riderOnlyGuard]
+  },
+  {
+    path: 'past-deliveries',
+    component: RiderPastDeliveriesComponent,
     canActivate: [customerAuthGuard, riderOnlyGuard]
   },
   {

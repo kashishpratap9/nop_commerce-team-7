@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Nop.Core;
@@ -8,6 +9,7 @@ using Nop.Core.Domain.Customers;
 using Nop.Core.Domain.Directory;
 using Nop.Core.Domain.Orders;
 using Nop.Plugin.Misc.RiderManagement.Domains;
+using Nop.Plugin.Misc.RiderManagement.Hubs;
 using Nop.Plugin.Misc.RiderManagement.Services;
 using Nop.Plugin.Misc.WebApi.Frontend.Controllers;
 using Nop.Services.Catalog;
@@ -32,6 +34,8 @@ public class RiderLoginApiControllerTests
     private Mock<IAddressService> _addressServiceMock;
     private Mock<ICountryService> _countryServiceMock;
     private Mock<IDeliveryOrderService> _deliveryOrderServiceMock;
+    private Mock<IHubContext<RiderNotificationHub>> _hubContextMock;
+    private Mock<IRiderNotificationService> _notificationServiceMock;
     private Mock<IOrderService> _orderServiceMock;
     private Mock<IProductService> _productServiceMock;
     private Mock<IRiderService> _riderServiceMock;
@@ -52,6 +56,8 @@ public class RiderLoginApiControllerTests
         _addressServiceMock = new Mock<IAddressService>();
         _countryServiceMock = new Mock<ICountryService>();
         _deliveryOrderServiceMock = new Mock<IDeliveryOrderService>();
+        _hubContextMock = new Mock<IHubContext<RiderNotificationHub>>();
+        _notificationServiceMock = new Mock<IRiderNotificationService>();
         _orderServiceMock = new Mock<IOrderService>();
         _productServiceMock = new Mock<IProductService>();
         _riderServiceMock = new Mock<IRiderService>();
@@ -64,6 +70,8 @@ public class RiderLoginApiControllerTests
             _addressServiceMock.Object,
             _countryServiceMock.Object,
             _deliveryOrderServiceMock.Object,
+            _hubContextMock.Object,
+            _notificationServiceMock.Object,
             _orderServiceMock.Object,
             _productServiceMock.Object,
             _riderServiceMock.Object,

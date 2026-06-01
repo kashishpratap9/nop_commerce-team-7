@@ -20,6 +20,10 @@
       "Version": "1.00"
     },
     {
+      "SystemName": "Widgets.BannerManagement",
+      "Version": "1.11"
+    },
+    {
       "SystemName": "Pickup.PickupInStore",
       "Version": "5.00.7"
     },

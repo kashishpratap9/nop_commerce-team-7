@@ -1,9 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Logging;
 using Nop.Core;
 using Nop.Core.Domain.Customers;
+using Nop.Core.Domain.Orders;
 using Nop.Plugin.Misc.RiderManagement.Domains;
+using Nop.Plugin.Misc.RiderManagement.Hubs;
 using Nop.Plugin.Misc.RiderManagement.Services;
 using Nop.Services.Catalog;
 using Nop.Services.Common;
@@ -27,6 +30,8 @@ public class RiderPortalApiController : ControllerBase
     private readonly IAddressService _addressService;
     private readonly ICountryService _countryService;
     private readonly IDeliveryOrderService _deliveryOrderService;
+    private readonly IHubContext<RiderNotificationHub> _hubContext;
+    private readonly IRiderNotificationService _notificationService;
     private readonly IOrderService _orderService;
     private readonly IProductService _productService;
     private readonly IRiderService _riderService;
@@ -39,6 +44,8 @@ public class RiderPortalApiController : ControllerBase
         IAddressService addressService,
         ICountryService countryService,
         IDeliveryOrderService deliveryOrderService,
+        IHubContext<RiderNotificationHub> hubContext,
+        IRiderNotificationService notificationService,
         IOrderService orderService,
         IProductService productService,
         IRiderService riderService,
@@ -50,6 +57,8 @@ public class RiderPortalApiController : ControllerBase
         _addressService = addressService;
         _countryService = countryService;
         _deliveryOrderService = deliveryOrderService;
+        _hubContext = hubContext;
+        _notificationService = notificationService;
         _orderService = orderService;
         _productService = productService;
         _riderService = riderService;
@@ -80,6 +89,101 @@ public class RiderPortalApiController : ControllerBase
             email = customer.Email,
             isRider = rider != null,
             riderId = rider?.Id
+        });
+    }
+
+    /// <summary>
+    /// POST api/rider/test-notification
+    /// Sends a test SignalR notification to the current rider.
+    /// Use this to verify the SignalR pipeline end-to-end.
+    /// </summary>
+    [HttpPost]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> TestNotification()
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { ok = false, error = "Customer login is required." });
+
+        var groupName = RiderNotificationHub.GetGroupName(customer.Id);
+        var payload = new
+        {
+            notificationId = $"test-{DateTime.UtcNow.Ticks}",
+            orderId = 0,
+            orderTotal = "₹TEST",
+            shippingAddress = "Test Address, Test City",
+            customerName = "Test Customer",
+            customerPhone = "9999999999",
+            sentAtUtc = DateTime.UtcNow
+        };
+
+        await _hubContext.Clients.Group(groupName).SendAsync("NewOrderAvailable", payload);
+        _logger.LogInformation("TestNotification: sent to group {Group} for customerId={CustomerId}", groupName, customer.Id);
+
+        return Ok(new { ok = true, group = groupName, customerId = customer.Id });
+    }
+
+    /// <summary>
+    /// POST api/rider/simulate-order?orderId=X
+    /// Re-fires the full OrderEventConsumer notification pipeline using a real order's data.
+    /// Use this to prove end-to-end: real order data → city filter → SignalR → dashboard.
+    /// </summary>
+    [HttpPost]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> SimulateOrder([FromQuery] int orderId = 0)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { ok = false, error = "Customer login required." });
+
+        // If no orderId, pick the most recent order in the system
+        Order order = null;
+        if (orderId > 0)
+        {
+            order = await _orderService.GetOrderByIdAsync(orderId);
+        }
+        else
+        {
+            var recentOrders = await _orderService.SearchOrdersAsync(pageSize: 1);
+            order = recentOrders.FirstOrDefault();
+        }
+
+        if (order == null)
+            return NotFound(new { ok = false, error = "No orders found. Place at least one order first." });
+
+        // Build same payload as OrderEventConsumer
+        var orderTotal = "₹" + (order.OrderTotal * 83m).ToString("N2");
+        var address = order.ShippingAddressId.HasValue
+            ? await _addressService.GetAddressByIdAsync(order.ShippingAddressId.Value)
+            : null;
+        var shippingAddress = address != null ? $"{address.Address1}, {address.City}" : string.Empty;
+        var deliveryCity = address?.City ?? string.Empty;
+
+        var orderCustomer = await _customerService.GetCustomerByIdAsync(order.CustomerId);
+        var customerName = orderCustomer != null
+            ? $"{orderCustomer.FirstName} {orderCustomer.LastName}".Trim()
+            : string.Empty;
+        if (string.IsNullOrWhiteSpace(customerName))
+            customerName = orderCustomer?.Username ?? orderCustomer?.Email ?? string.Empty;
+        var customerPhone = address?.PhoneNumber ?? orderCustomer?.Phone ?? string.Empty;
+
+        // Fire the real notification service (city filter + available riders)
+        await _notificationService.SendNewOrderToAllAvailableRidersAsync(
+            order.Id, orderTotal, shippingAddress, deliveryCity, customerName, customerPhone);
+
+        _logger.LogInformation(
+            "SimulateOrder: fired notification for orderId={OrderId}, city='{City}', total={Total}",
+            order.Id, deliveryCity, orderTotal);
+
+        return Ok(new
+        {
+            ok = true,
+            orderId = order.Id,
+            orderTotal,
+            shippingAddress,
+            deliveryCity,
+            customerName,
+            customerPhone
         });
     }
 
@@ -301,14 +405,14 @@ public class RiderPortalApiController : ControllerBase
 
         var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
         if (rider == null)
-            return Forbid();
+            return StatusCode(403, new { error = "Rider profile not found. Please complete onboarding." });
 
         var deliveryOrder = await _deliveryOrderService.GetDeliveryOrderByOrderIdAsync(orderId);
         if (deliveryOrder == null)
             return NotFound(new { error = $"No delivery order found for order id {orderId}." });
 
         if (!deliveryOrder.RiderId.HasValue || deliveryOrder.RiderId.Value != rider.Id)
-            return Forbid();
+            return StatusCode(403, new { error = "This order is not assigned to you." });
 
         var order = await _orderService.GetOrderByIdAsync(orderId);
         if (order == null)
@@ -332,13 +436,14 @@ public class RiderPortalApiController : ControllerBase
         {
             var product = await _productService.GetProductByIdAsync(orderItem.ProductId);
 
+            // Convert USD → INR at 1 USD = 83 INR.
             items.Add(new
             {
                 productId = orderItem.ProductId,
                 itemName = product?.Name ?? $"Product #{orderItem.ProductId}",
                 quantity = orderItem.Quantity,
-                unitPrice = orderItem.UnitPriceInclTax,
-                totalPrice = orderItem.PriceInclTax
+                unitPrice = orderItem.UnitPriceInclTax * 83m,
+                totalPrice = orderItem.PriceInclTax * 83m
             });
         }
 
@@ -358,9 +463,10 @@ public class RiderPortalApiController : ControllerBase
             orderId = order.Id,
             deliveryOrderId = deliveryOrder.Id,
             customOrderNumber = order.CustomOrderNumber,
-            orderTotal = order.OrderTotal,
-            currencyCode = order.CustomerCurrencyCode,
+            orderTotal = order.OrderTotal * 83m, // Convert USD → INR at 1 USD = 83 INR
+            currencyCode = "INR",
             deliveryStatus = MapDeliveryStatus(deliveryOrder.Status),
+            deliveryStatusId = (int)deliveryOrder.Status,
             assignedAtUtc = deliveryOrder.AssignedAtUtc,
             createdOnUtc = deliveryOrder.CreatedOnUtc,
             customer = new
@@ -390,13 +496,220 @@ public class RiderPortalApiController : ControllerBase
         });
     }
 
-    private static string MapDeliveryStatus(DeliveryOrderStatus status)
+    /// <summary>
+    /// Returns a summary list of active delivery orders (Assigned, PickedUp, InTransit) for the current rider.
+    /// Used by the Accepted Orders page to show per-order status badges and action buttons.
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> ActiveDeliveries()
     {
-        return status switch
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { error = "Customer login is required." });
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        if (rider == null)
+            return NotFound(new { error = "Rider profile not found." });
+
+        var deliveryOrders = await _deliveryOrderService.GetDeliveryOrdersByRiderIdAsync(rider.Id);
+        var activeStatuses = new HashSet<DeliveryOrderStatus>
+        {
+            DeliveryOrderStatus.Assigned,
+            DeliveryOrderStatus.PickedUp,
+            DeliveryOrderStatus.InTransit
+        };
+
+        var results = new List<object>();
+        foreach (var deliveryOrder in deliveryOrders.Where(d => activeStatuses.Contains(d.Status)))
+        {
+            var order = await _orderService.GetOrderByIdAsync(deliveryOrder.OrderId);
+            if (order == null)
+                continue;
+
+            var addressId = (order.PickupInStore ? order.PickupAddressId : order.ShippingAddressId) ?? order.BillingAddressId;
+            var deliveryAddress = await _addressService.GetAddressByIdAsync(addressId);
+
+            var customerName = string.Join(" ", new[] { deliveryAddress?.FirstName, deliveryAddress?.LastName }
+                .Where(part => !string.IsNullOrWhiteSpace(part)));
+
+            if (string.IsNullOrWhiteSpace(customerName))
+                customerName = order.BillingAddressId > 0
+                    ? (await _addressService.GetAddressByIdAsync(order.BillingAddressId))?.Email ?? string.Empty
+                    : string.Empty;
+
+            results.Add(new
+            {
+                orderId = deliveryOrder.OrderId,
+                deliveryStatusId = (int)deliveryOrder.Status,
+                deliveryStatus = MapDeliveryStatus(deliveryOrder.Status),
+                customerName
+            });
+        }
+
+        return Ok(results);
+    }
+
+    /// <summary>
+    /// PATCH api/rider/delivery-status
+    /// Advances a delivery order along the allowed progression:
+    /// Assigned → PickedUp → InTransit → Delivered.
+    /// When Delivered, the nopCommerce order is also marked as Complete.
+    /// </summary>
+    [HttpPatch]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> UpdateDeliveryStatus([FromBody] UpdateDeliveryStatusRequestDto dto)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { success = false, message = "Customer login is required." });
+
+        if (!ModelState.IsValid)
+            return BadRequest(new { success = false, message = "Invalid request payload." });
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        if (rider == null)
+            return NotFound(new { success = false, message = "Rider profile not found." });
+
+        if (!Enum.IsDefined(typeof(DeliveryOrderStatus), dto.Status))
+            return BadRequest(new { success = false, message = "Invalid delivery status value." });
+
+        var newStatus = (DeliveryOrderStatus)dto.Status;
+        var updated = await _deliveryOrderService.UpdateDeliveryStatusAsync(dto.OrderId, rider.Id, newStatus);
+
+        if (!updated)
+            return BadRequest(new { success = false, message = "Invalid status transition. The requested change is not allowed for this order." });
+
+        // When the order is delivered, close the corresponding nopCommerce order
+        // and auto-restore the rider's availability so they can receive new orders.
+        if (newStatus == DeliveryOrderStatus.Delivered)
+        {
+            try
+            {
+                var order = await _orderService.GetOrderByIdAsync(dto.OrderId);
+                if (order != null && order.OrderStatusId != (int)OrderStatus.Complete)
+                {
+                    order.OrderStatusId = (int)OrderStatus.Complete;
+                    await _orderService.UpdateOrderAsync(order);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to mark nopCommerce order {OrderId} as Complete after delivery.", dto.OrderId);
+            }
+
+            // Auto-restore availability — rider is free to accept new orders
+            try
+            {
+                await _riderService.UpdateRiderStatusByCustomerIdAsync(customer.Id, rider.IsOnline, availability: true);
+                _logger.LogInformation("Rider {RiderId} availability restored after delivering order {OrderId}.", rider.Id, dto.OrderId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to restore availability for rider {RiderId} after delivery.", rider.Id);
+            }
+        }
+
+        var statusLabel = newStatus switch
+        {
+            DeliveryOrderStatus.PickedUp => "Picked Up",
+            DeliveryOrderStatus.InTransit => "Out for Delivery",
+            DeliveryOrderStatus.Delivered => "Delivered",
+            _ => newStatus.ToString()
+        };
+
+        return Ok(new { success = true, message = $"Order marked as {statusLabel}" });
+    }
+
+    /// <summary>
+    /// GET api/rider/past-deliveries
+    /// Returns paginated past deliveries (Delivered/Failed) for the current rider.
+    /// Query params: pageIndex (0-based), pageSize (max 50), dateFrom (yyyy-MM-dd), dateTo (yyyy-MM-dd), statusId
+    /// </summary>
+    [HttpGet]
+    public async Task<IActionResult> PastDeliveries(
+        int pageIndex = 0,
+        int pageSize = 10,
+        string dateFrom = null,
+        string dateTo = null,
+        int? statusId = null)
+    {
+        var customer = await GetAuthenticatedCustomerAsync();
+        if (customer == null)
+            return Unauthorized(new { error = "Customer login is required." });
+
+        var rider = await _riderService.GetRiderByCustomerIdAsync(customer.Id);
+        if (rider == null)
+            return NotFound(new { error = "Rider profile not found." });
+
+        pageSize = Math.Clamp(pageSize, 1, 50);
+        pageIndex = Math.Max(0, pageIndex);
+
+        DateTime? parsedDateFrom = null;
+        DateTime? parsedDateTo = null;
+
+        if (!string.IsNullOrWhiteSpace(dateFrom) && DateTime.TryParse(dateFrom, out var df))
+            parsedDateFrom = DateTime.SpecifyKind(df.Date, DateTimeKind.Utc);
+
+        if (!string.IsNullOrWhiteSpace(dateTo) && DateTime.TryParse(dateTo, out var dt))
+            parsedDateTo = DateTime.SpecifyKind(dt.Date.AddDays(1).AddSeconds(-1), DateTimeKind.Utc);
+
+        var (deliveryOrders, totalCount) = await _deliveryOrderService.GetPastDeliveriesAsync(
+            rider.Id, parsedDateFrom, parsedDateTo, statusId, pageIndex, pageSize);
+
+        var items = new List<object>(deliveryOrders.Count);
+        foreach (var deliveryOrder in deliveryOrders)
+        {
+            var order = await _orderService.GetOrderByIdAsync(deliveryOrder.OrderId);
+            if (order == null)
+                continue;
+
+            var addressId = (order.PickupInStore ? order.PickupAddressId : order.ShippingAddressId) ?? order.BillingAddressId;
+            var deliveryAddress = await _addressService.GetAddressByIdAsync(addressId);
+
+            var customerName = string.Join(" ", new[] { deliveryAddress?.FirstName, deliveryAddress?.LastName }
+                .Where(p => !string.IsNullOrWhiteSpace(p)));
+
+            if (string.IsNullOrWhiteSpace(customerName))
+                customerName = deliveryAddress?.Email ?? string.Empty;
+
+            var addressLine = string.Join(", ", new[] { deliveryAddress?.Address1, deliveryAddress?.City }
+                .Where(p => !string.IsNullOrWhiteSpace(p)));
+
+            items.Add(new
+            {
+                orderId = deliveryOrder.OrderId,
+                deliveryOrderId = deliveryOrder.Id,
+                customOrderNumber = order.CustomOrderNumber,
+                orderTotal = order.OrderTotal * 83m,
+                currencyCode = "INR",
+                deliveryStatus = MapDeliveryStatus(deliveryOrder.Status),
+                deliveryStatusId = (int)deliveryOrder.Status,
+                customerName,
+                deliveryAddress = addressLine,
+                assignedAtUtc = deliveryOrder.AssignedAtUtc,
+                pickedUpOnUtc = deliveryOrder.PickedUpOnUtc,
+                inTransitOnUtc = deliveryOrder.InTransitOnUtc,
+                deliveredOnUtc = deliveryOrder.DeliveredOnUtc,
+                createdOnUtc = deliveryOrder.CreatedOnUtc
+            });
+        }
+
+        return Ok(new
+        {
+            items,
+            totalCount,
+            pageIndex,
+            pageSize,
+            totalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
+        });
+    }
+
+    private static string MapDeliveryStatus(DeliveryOrderStatus status)
+    {        return status switch
         {
             DeliveryOrderStatus.Pending => "Pending",
             DeliveryOrderStatus.Assigned => "Assigned",
-            DeliveryOrderStatus.PickedUp => "Out for Delivery",
+            DeliveryOrderStatus.PickedUp => "Picked Up",
             DeliveryOrderStatus.InTransit => "Out for Delivery",
             DeliveryOrderStatus.Delivered => "Delivered",
             _ => status.ToString()
@@ -497,5 +810,24 @@ public class RiderPortalApiController : ControllerBase
         public bool IsOnline { get; set; }
 
         public bool Availability { get; set; }
+    }
+
+    /// <summary>
+    /// DTO for the PATCH api/rider/delivery-status endpoint.
+    /// </summary>
+    public class UpdateDeliveryStatusRequestDto
+    {
+        /// <summary>The nopCommerce Order ID to update.</summary>
+        [Required]
+        [Range(1, int.MaxValue, ErrorMessage = "OrderId must be a positive integer.")]
+        public int OrderId { get; set; }
+
+        /// <summary>
+        /// The target DeliveryOrderStatus value (numeric).
+        /// Allowed: PickedUp=2, InTransit=3, Delivered=4.
+        /// </summary>
+        [Required]
+        [Range(1, 5, ErrorMessage = "Status must be a valid DeliveryOrderStatus value.")]
+        public int Status { get; set; }
     }
 }

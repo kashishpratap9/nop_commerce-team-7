@@ -295,6 +295,22 @@ public static class ServiceCollectionExtensions
                 ctx.Response.Redirect(redirectUri);
                 return Task.CompletedTask;
             };
+            // For AJAX/API requests: return JSON 403 instead of HTML redirect to /page-not-found
+            options.Events.OnRedirectToAccessDenied = ctx =>
+            {
+                var isApiRequest = ctx.Request.Headers["Accept"].ToString().Contains("application/json")
+                    || ctx.Request.Headers["X-Requested-With"] == "XMLHttpRequest"
+                    || ctx.Request.Path.StartsWithSegments("/api");
+                if (isApiRequest)
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    ctx.Response.ContentType = "application/json";
+                    return ctx.Response.WriteAsync(
+                        "{\"ok\":false,\"error\":\"You do not have permission to access this resource.\"}");
+                }
+                ctx.Response.Redirect(ctx.RedirectUri);
+                return Task.CompletedTask;
+            };
         });
 
         //add external authentication

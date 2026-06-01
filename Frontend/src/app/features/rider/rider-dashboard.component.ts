@@ -44,6 +44,9 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
   /** Incoming orders waiting for Accept/Reject */
   readonly pendingOrders = signal<IncomingOrder[]>([]);
 
+  /** Resolved city name from GPS coordinates (reverse geocoded) */
+  readonly displayLocation = signal<string>('');
+
   /** Remaining seconds per orderId — updated by a setInterval tick */
   readonly orderCountdowns = signal<Partial<Record<number, number>>>({});
 
@@ -271,6 +274,7 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
         const normalized = this.normalizeDashboard(result as unknown as Record<string, unknown>);
         this.dashboardState.set(normalized);
         this.syncSelectedOrder(normalized);
+        this.resolveLocation(normalized.currentLocation);
         this.loadingState.set(false);
         this.refreshingState.set(false);
         this.lastUpdatedState.set(new Date().toLocaleTimeString());
@@ -343,6 +347,34 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Resolves GPS coords to city name via OpenStreetMap Nominatim. If not GPS, shows as-is. */
+  private resolveLocation(location: string): void {
+    if (!location) {
+      this.displayLocation.set('Location not set');
+      return;
+    }
+
+    const gpsMatch = location.match(/^(-?\d+\.?\d*),(-?\d+\.?\d*)$/);
+    if (!gpsMatch) {
+      // Already a city name
+      this.displayLocation.set(location);
+      return;
+    }
+
+    const lat = gpsMatch[1];
+    const lon = gpsMatch[2];
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`;
+
+    fetch(url, { headers: { 'Accept-Language': 'en' } })
+      .then(r => r.json())
+      .then((data: { address?: { city?: string; town?: string; village?: string; state_district?: string; state?: string } }) => {
+        const addr = data.address;
+        const city = addr?.city ?? addr?.town ?? addr?.village ?? addr?.state_district ?? addr?.state ?? location;
+        this.displayLocation.set(city);
+      })
+      .catch(() => this.displayLocation.set(location));
+  }
+
   logout(): void {
     window.location.href = '/logout?returnUrl=%2Frider';
   }
@@ -353,6 +385,10 @@ export class RiderDashboardComponent implements OnInit, OnDestroy {
 
   goToAcceptedOrders(): void {
     window.location.href = '/rider/accepted-orders';
+  }
+
+  goToDeliveryHistory(): void {
+    window.location.href = '/rider/past-deliveries';
   }
 
   openActiveDelivery(): void {

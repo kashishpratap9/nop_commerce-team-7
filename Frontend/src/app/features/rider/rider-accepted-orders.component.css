@@ -171,3 +171,103 @@ h1 {
     justify-content: flex-start;
   }
 }
+
+/* ── Status badges ───────────────────────────────────── */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.28rem 0.75rem;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: #fff;
+  margin-top: 0.3rem;
+}
+
+.status-assigned  { background: #60a5fa; }
+.status-pickedup  { background: #c084fc; }
+.status-intransit { background: #f97316; }
+.status-delivered { background: #4ade80; color: #1a3324; }
+.status-default   { background: #4f6477; }
+
+.order-customer {
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.78);
+  margin-top: 0.2rem;
+}
+
+/* ── Action (status update) button ──────────────────── */
+.action-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: linear-gradient(120deg, #e879f9, #ff4ca5);
+  color: #fff;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.action-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+/* ── Confirmation overlay ────────────────────────────── */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 6, 35, 0.72);
+  display: grid;
+  place-items: center;
+  z-index: 999;
+  backdrop-filter: blur(4px);
+}
+
+.confirm-card {
+  background: rgba(60, 15, 90, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 20px;
+  padding: 1.6rem 1.8rem;
+  max-width: 360px;
+  width: 90%;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.confirm-message {
+  margin: 0 0 1.2rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+  text-align: center;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.confirm-yes,
+.confirm-no {
+  flex: 1;
+  border: none;
+  border-radius: 999px;
+  padding: 0.65rem 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm-yes {
+  background: linear-gradient(120deg, #e879f9, #ff4ca5);
+  color: #fff;
+}
+
+.confirm-no {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
