@@ -4,6 +4,10 @@
   ],
   "InstalledPlugins": [
     {
+      "SystemName": "Misc.SearchBot",
+      "Version": "1.00"
+    },
+    {
       "SystemName": "Misc.OtpLogin",
       "Version": "1.0.0"
     },
