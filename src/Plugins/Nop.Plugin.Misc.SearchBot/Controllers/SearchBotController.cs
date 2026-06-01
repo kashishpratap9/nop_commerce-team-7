@@ -9,6 +9,8 @@ namespace Nop.Plugin.Misc.SearchBot.Controllers;
 /// Called by the storefront chat bot widget.
 /// POST /api/search-bot/search  { "prompt": "red running shoes under $100" }
 /// </summary>
+[Route("api/search-bot")]
+[IgnoreAntiforgeryToken]
 public class SearchBotController : ControllerBase
 {
     private readonly IProductSearchBotService _searchBotService;
@@ -22,7 +24,7 @@ public class SearchBotController : ControllerBase
         _logger           = logger;
     }
 
-    [HttpPost]
+    [HttpPost("search")]
     public async Task<IActionResult> Search([FromBody] SearchBotRequest request)
     {
         if (string.IsNullOrWhiteSpace(request?.Prompt))

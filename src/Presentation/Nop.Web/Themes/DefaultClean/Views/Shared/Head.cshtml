@@ -22,6 +22,9 @@
     //add jQuery UI css file
     NopHtml.AppendCssFileParts("~/lib_npm/jquery-ui-dist/jquery-ui.min.css");
 
+    //load cart/wishlist quantity control styles
+    NopHtml.AppendCssFileParts($"~/Themes/{themeName}/Content/css/wishlist-cart-shared.css");
+
     //load storefront-only token-driven overrides after base theme files
     NopHtml.AddCssFileParts($"~/Themes/{themeName}/Content/css/zepto-overrides.css");
 

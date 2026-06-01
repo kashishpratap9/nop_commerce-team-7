@@ -1,26 +1,24 @@
 /**
  * Product Search Bot Widget
  * Floating chat-style search widget for the storefront.
+ * Calls POST /api/search-bot/search and renders up to 5 product results.
  * Hidden automatically on /rider/* pages.
  */
 (function () {
     'use strict';
 
-    // Do not render on rider dashboard pages
-    if (window.location.pathname.toLowerCase().startsWith('/rider')) {
-        return;
-    }
+    if (window.location.pathname.toLowerCase().startsWith('/rider')) return;
 
-    var widget = document.getElementById('search-bot-widget');
-    var toggle = document.getElementById('search-bot-toggle');
-    var panel  = document.getElementById('search-bot-panel');
-    var close  = document.getElementById('search-bot-close');
-    var input  = document.getElementById('search-bot-input');
-    var submit = document.getElementById('search-bot-submit');
+    var widget  = document.getElementById('search-bot-widget');
+    var toggle  = document.getElementById('search-bot-toggle');
+    var panel   = document.getElementById('search-bot-panel');
+    var close   = document.getElementById('search-bot-close');
+    var input   = document.getElementById('search-bot-input');
+    var submit  = document.getElementById('search-bot-submit');
+    var results = document.getElementById('search-bot-results');
 
     if (!widget) return;
 
-    // Show widget (hidden via CSS until JS runs)
     widget.style.display = 'flex';
 
     function openPanel() {
@@ -35,35 +33,125 @@
     }
 
     toggle.addEventListener('click', function () {
-        var isOpen = panel.classList.contains('search-bot-panel--open');
-        isOpen ? closePanel() : openPanel();
+        panel.classList.contains('search-bot-panel--open') ? closePanel() : openPanel();
     });
 
     close.addEventListener('click', closePanel);
 
-    // Close on Escape key
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') closePanel();
     });
 
-    // Perform search: redirect to /search?q=<query>
+    document.addEventListener('click', function (e) {
+        if (!widget.contains(e.target)) closePanel();
+    });
+
+    // ── Rendering helpers ────────────────────────────────────────────────────
+
+    function showLoading() {
+        results.innerHTML =
+            '<div class="search-bot-loading">' +
+                '<span class="search-bot-spinner" aria-hidden="true"></span>' +
+                '<span>Searching…</span>' +
+            '</div>';
+    }
+
+    function showFallback() {
+        results.innerHTML =
+            '<p class="search-bot-fallback">I couldn\'t find anything matching that. Try different words!</p>';
+    }
+
+    function showError(msg) {
+        results.innerHTML =
+            '<p class="search-bot-fallback search-bot-fallback--error">' +
+                (msg || 'Something went wrong. Please try again.') +
+            '</p>';
+    }
+
+    function renderProducts(products) {
+        if (!products || products.length === 0) { showFallback(); return; }
+
+        var html = '<ul class="search-bot-product-list">';
+        products.forEach(function (p) {
+            var name       = p.name       || p.Name       || '';
+            var imageUrl   = p.imageUrl   || p.ImageUrl   || '';
+            var price      = p.price      || p.Price      || '';
+            var productUrl = p.productUrl || p.ProductUrl || '#';
+            html +=
+                '<li class="search-bot-product">' +
+                    '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '">' +
+                        '<img class="search-bot-product-img" src="' + escapeHtml(imageUrl) +
+                            '" alt="' + escapeHtml(name) + '" loading="lazy" />' +
+                        '<div class="search-bot-product-info">' +
+                            '<span class="search-bot-product-name">' + escapeHtml(name) + '</span>' +
+                            '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
+                        '</div>' +
+                    '</a>' +
+                '</li>';
+        });
+        html += '</ul>';
+        results.innerHTML = html;
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // ── Search ───────────────────────────────────────────────────────────────
+
     function doSearch() {
         var query = input.value.trim();
-        if (!query) {
-            input.focus();
-            return;
-        }
-        window.location.href = '/search?q=' + encodeURIComponent(query);
+        if (!query) { input.focus(); return; }
+
+        submit.disabled = true;
+        showLoading();
+
+        var timeout = setTimeout(function () {
+            showError('Search is taking too long. Please try again.');
+            submit.disabled = false;
+        }, 3000);
+
+        // Get antiforgery token if available (nopCommerce standard)
+        var headers = { 'Content-Type': 'application/json' };
+        var tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
+        if (tokenEl) headers['RequestVerificationToken'] = tokenEl.value;
+
+        fetch('/api/search-bot/search', {
+            method: 'POST',
+            headers: headers,
+            body: JSON.stringify({ prompt: query })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            clearTimeout(timeout);
+            var products = data.products || data.Products;
+            var success  = data.success  !== undefined ? data.success  : data.Success;
+            if (success === false) {
+                showFallback();
+            } else if (!products || products.length === 0) {
+                showFallback();
+            } else {
+                renderProducts(products);
+            }
+        })
+        .catch(function () {
+            clearTimeout(timeout);
+            showError('Something went wrong. Please try again.');
+        })
+        .finally(function () {
+            submit.disabled = false;
+        });
     }
 
     submit.addEventListener('click', doSearch);
-
     input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') doSearch();
     });
 
-    // Close panel when clicking outside
-    document.addEventListener('click', function (e) {
-        if (!widget.contains(e.target)) closePanel();
-    });
 }());
+

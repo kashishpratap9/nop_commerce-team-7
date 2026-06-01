@@ -8,11 +8,7 @@ public class RouteProvider : IRouteProvider
 {
     public void RegisterRoutes(IEndpointRouteBuilder endpointRouteBuilder)
     {
-        // NLP product search bot endpoint — called by the storefront chat bot widget
-        endpointRouteBuilder.MapControllerRoute(
-            name: "Plugin.Misc.SearchBot.Search",
-            pattern: "api/search-bot/search",
-            defaults: new { controller = "SearchBot", action = "Search" });
+        // Routes are handled via attribute routing on SearchBotController ([Route("api/search-bot")])
     }
 
     public int Priority => 99;

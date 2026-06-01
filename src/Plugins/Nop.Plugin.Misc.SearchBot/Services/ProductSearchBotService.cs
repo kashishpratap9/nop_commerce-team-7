@@ -46,6 +46,7 @@ public class ProductSearchBotService : IProductSearchBotService
     private readonly IHttpClientFactory               _httpClientFactory;
     private readonly IProductService                  _productService;
     private readonly ICategoryService                 _categoryService;
+    private readonly IProductTagService               _productTagService;
     private readonly IPictureService                  _pictureService;
     private readonly IUrlRecordService                _urlRecordService;
     private readonly IStoreContext                    _storeContext;
@@ -56,20 +57,22 @@ public class ProductSearchBotService : IProductSearchBotService
         IHttpClientFactory httpClientFactory,
         IProductService productService,
         ICategoryService categoryService,
+        IProductTagService productTagService,
         IPictureService pictureService,
         IUrlRecordService urlRecordService,
         IStoreContext storeContext,
         IConfiguration configuration,
         ILogger<ProductSearchBotService> logger)
     {
-        _httpClientFactory = httpClientFactory;
-        _productService    = productService;
-        _categoryService   = categoryService;
-        _pictureService    = pictureService;
-        _urlRecordService  = urlRecordService;
-        _storeContext      = storeContext;
-        _configuration     = configuration;
-        _logger            = logger;
+        _httpClientFactory  = httpClientFactory;
+        _productService     = productService;
+        _categoryService    = categoryService;
+        _productTagService  = productTagService;
+        _pictureService     = pictureService;
+        _urlRecordService   = urlRecordService;
+        _storeContext       = storeContext;
+        _configuration      = configuration;
+        _logger             = logger;
     }
 
     // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -101,11 +104,32 @@ public class ProductSearchBotService : IProductSearchBotService
             string.IsNullOrWhiteSpace(attrs.Category) &&
             string.IsNullOrWhiteSpace(attrs.Color)    &&
             attrs.PriceMin is null && attrs.PriceMax is null)
-            return Fail(SearchBotDefaults.FallbackMessage);
+        {
+            // Groq returned nothing useful — fall back to raw prompt as keyword search
+            attrs.Keywords = StripFillerWords(prompt);
+            _logger.LogInformation("[SearchBot] Groq returned all-null → using raw prompt as keywords: '{K}'", attrs.Keywords);
+            if (string.IsNullOrWhiteSpace(attrs.Keywords))
+                return Fail(SearchBotDefaults.FallbackMessage);
+        }
+
+        // Prompt expansion: map generic words to specific DB-searchable keywords
+        if (!string.IsNullOrWhiteSpace(attrs.Keywords))
+        {
+            var words = attrs.Keywords.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var word in words)
+            {
+                if (_promptExpansion.TryGetValue(word, out var expanded))
+                {
+                    _logger.LogInformation("[SearchBot] Prompt expansion: '{Word}' → '{Expanded}'", word, expanded);
+                    attrs.Keywords = expanded;
+                    break;
+                }
+            }
+        }
 
         var store = await _storeContext.GetCurrentStoreAsync();
 
-        // Step 2 â€” Resolve category â†’ IDs
+        // Step 2 — Resolve category → IDs
         // Groq sometimes puts product types in "keywords" instead of "category" so try both
         var categoryIds = await ResolveCategoryIdsAsync(attrs.Category);
         if (categoryIds.Count == 0 && !string.IsNullOrWhiteSpace(attrs.Keywords))
@@ -119,21 +143,53 @@ public class ProductSearchBotService : IProductSearchBotService
             }
         }
 
-        // Step 3 â€” DB query: category + price range
+        // Step 2b — Resolve product tag → tag ID (covers tag words: apparel, jeans, shoes, book, etc.)
+        var tagSearchTerm = attrs.Keywords ?? attrs.Category ?? "";
+        var tagId = await ResolveProductTagIdAsync(tagSearchTerm);
+
+        // If a tag was matched, clear keywords so the in-memory filter doesn't
+        // incorrectly discard products whose names don't contain the tag word.
+        // BUT keep the original term so we can prioritise name-matched results later.
+        string tagOriginalTerm = null;
+        if (tagId > 0)
+        {
+            _logger.LogInformation("[SearchBot] Tag matched (Id={Id}) — suppressing keyword filter", tagId);
+            tagOriginalTerm = tagSearchTerm; // saved for name-priority step
+            attrs.Keywords  = null;
+        }
+
+        // Step 3 — DB query: category + tag + price range
         var rawProducts = await _productService.SearchProductsAsync(
             pageIndex: 0, pageSize: 200,
             categoryIds: categoryIds.Count > 0 ? categoryIds : null,
+            productTagId: tagId,
             storeId: store.Id,
             visibleIndividuallyOnly: true,
             priceMin: attrs.PriceMin,
             priceMax: attrs.PriceMax,
             showHidden: false);
 
-        _logger.LogInformation("[SearchBot] DB (category pass) â†’ {Count} products", rawProducts.Count);
+        _logger.LogInformation("[SearchBot] DB (category+tag pass) → {Count} products", rawProducts.Count);
 
-        // Step 4 â€” Fallback: category matched nothing in the catalog
-        //          e.g. Groq said "apparel" but the store has no category with that name
-        //          â†’ fetch all products and rely on keyword in-memory filter
+        // Step 3b — Name-priority: if tag search returned results but some products
+        // actually contain the search word in their name (e.g. "Levi's 511 Jeans" for "jeans"),
+        // prefer those over products that only matched via tag (e.g. Nike shoe tagged "jeans").
+        if (tagId > 0 && rawProducts.Count > 0 && !string.IsNullOrWhiteSpace(tagOriginalTerm))
+        {
+            var nameMatches = rawProducts
+                .Where(p => ContainsWord(p.Name, tagOriginalTerm) ||
+                            ContainsWord(p.ShortDescription ?? "", tagOriginalTerm))
+                .ToList();
+            if (nameMatches.Count > 0)
+            {
+                _logger.LogInformation("[SearchBot] Name-priority filter: {0} → {1} products", rawProducts.Count, nameMatches.Count);
+                rawProducts = new PagedList<Core.Domain.Catalog.Product>(nameMatches, 0, nameMatches.Count);
+            }
+        }
+
+        // Step 4 — Fallback: category/tag matched nothing
+        //   First try DB-level keyword search (handles "computer", "desktop", etc.)
+        //   Then fall back to fetching all products + in-memory filter
         if (rawProducts.Count == 0)
         {
             var fallbackKw = !string.IsNullOrWhiteSpace(attrs.Keywords)
@@ -142,24 +198,44 @@ public class ProductSearchBotService : IProductSearchBotService
 
             if (!string.IsNullOrWhiteSpace(fallbackKw))
             {
-                _logger.LogInformation(
-                    "[SearchBot] Category pass empty â€” retrying all products with keyword '{K}'", fallbackKw);
-                attrs.Keywords = fallbackKw;
-                attrs.Category = null;
-
+                // 4a — DB keyword search: searches product name, SKU, description
+                _logger.LogInformation("[SearchBot] Trying DB keyword search for '{K}'", fallbackKw);
                 rawProducts = await _productService.SearchProductsAsync(
-                    pageIndex: 0, pageSize: 200,
+                    pageIndex: 0, pageSize: 50,
+                    keywords: fallbackKw,
                     storeId: store.Id,
                     visibleIndividuallyOnly: true,
                     priceMin: attrs.PriceMin,
                     priceMax: attrs.PriceMax,
                     showHidden: false);
 
-                _logger.LogInformation("[SearchBot] All-products pool â†’ {Count}", rawProducts.Count);
+                _logger.LogInformation("[SearchBot] DB keyword search → {Count} products", rawProducts.Count);
+
+                if (rawProducts.Count > 0)
+                {
+                    // DB search already filtered — skip in-memory keyword filter
+                    attrs.Keywords = null;
+                }
+                else
+                {
+                    // 4b — Last resort: all products + in-memory filter
+                    attrs.Keywords = fallbackKw;
+                    attrs.Category = null;
+
+                    rawProducts = await _productService.SearchProductsAsync(
+                        pageIndex: 0, pageSize: 200,
+                        storeId: store.Id,
+                        visibleIndividuallyOnly: true,
+                        priceMin: attrs.PriceMin,
+                        priceMax: attrs.PriceMax,
+                        showHidden: false);
+
+                    _logger.LogInformation("[SearchBot] All-products pool → {Count}", rawProducts.Count);
+                }
             }
         }
 
-        // Step 5 â€” In-memory keyword filter
+        // Step 5 — In-memory keyword filter
         IEnumerable<Core.Domain.Catalog.Product> filtered = rawProducts;
 
         if (!string.IsNullOrWhiteSpace(attrs.Keywords))
@@ -167,21 +243,21 @@ public class ProductSearchBotService : IProductSearchBotService
             var kwWords = attrs.Keywords.Trim()
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            // AND: all words must appear somewhere in name/description
+            // AND: all words must appear as whole words in name/description
             var andPass = rawProducts.Where(p =>
                 kwWords.All(w =>
-                    p.Name.Contains(w, StringComparison.OrdinalIgnoreCase) ||
-                    (p.ShortDescription ?? "").Contains(w, StringComparison.OrdinalIgnoreCase) ||
-                    (p.FullDescription  ?? "").Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
+                    ContainsWord(p.Name, w) ||
+                    ContainsWord(p.ShortDescription ?? "", w) ||
+                    ContainsWord(p.FullDescription  ?? "", w))).ToList();
 
             filtered = andPass.Count > 0
                 ? andPass
-                // OR fallback: any word matches
+                // OR fallback: any word matches (whole word)
                 : rawProducts.Where(p =>
                     kwWords.Any(w =>
-                        p.Name.Contains(w, StringComparison.OrdinalIgnoreCase) ||
-                        (p.ShortDescription ?? "").Contains(w, StringComparison.OrdinalIgnoreCase) ||
-                        (p.FullDescription  ?? "").Contains(w, StringComparison.OrdinalIgnoreCase)));
+                        ContainsWord(p.Name, w) ||
+                        ContainsWord(p.ShortDescription ?? "", w) ||
+                        ContainsWord(p.FullDescription  ?? "", w)));
         }
 
         // Step 5b â€” Soft color filter (skip if it eliminates all results)
@@ -255,21 +331,43 @@ public class ProductSearchBotService : IProductSearchBotService
 
         const string systemPrompt = """
             You are a product search assistant for an e-commerce store.
-            Analyze the user query and return ONLY valid JSON â€” no markdown, no explanation.
+            Analyze the user query and return ONLY valid JSON — no markdown, no explanation.
             JSON fields:
             {
-              "keywords": "specific product name or brand â€” null if the query is a generic category",
-              "category": "generic product type (books, phones, laptops, shoes, cameras, jewelry, clothing, computers, tablets, accessories) â€” null if a specific product is named",
-              "color":    "exact color word only if the user mentioned one â€” null otherwise",
-              "priceMin": numeric lower price bound â€” null if not stated,
-              "priceMax": numeric upper price bound â€” null if not stated
+              "keywords": "specific product name, brand, or tag word — null if query is a generic category",
+              "category": "generic product type — null if a specific product or tag is named",
+              "color":    "exact color word only if the user mentioned one — null otherwise",
+              "priceMin": numeric lower price bound — null if not stated,
+              "priceMax": numeric upper price bound — null if not stated
             }
+
+            This store has the following product tags — if the query matches, output the tag as "keywords":
+              apparel   → clothing, fashion, wearables (shirts, jeans, shoes, jackets)
+              book      → books, novels, publications, reading
+              camera    → cameras, photography equipment
+              cell      → cell phones, mobile phones, smartphones
+              compact   → compact cameras, compact devices
+              computer  → computers, PCs, desktops
+              cool      → trendy/popular products
+              digital   → digital cameras, digital products
+              game      → video games, board games, gaming
+              gift      → gifts, gift cards, gift items
+              jeans     → denim, jeans, pants, trousers
+              jewelry   → jewelry, necklace, ring, bracelet, earrings
+              shirt     → shirts, t-shirts, tops, blouses
+              shoes     → shoes, boots, footwear, sneakers, sandals
+
             Rules:
             - Strip filler words: show, me, find, get, all, some, any, please, i, want, looking, for, give, need, best, top, cheap, good, latest, new, old, available, a, an, the, of, with, under, over, between, and.
-            - Generic types â†’ "category": books, phones, laptops, cameras, shoes, clothing, jewelry, computers, tablets.
-            - Named/brand products â†’ "keywords": "Nike running shoes", "Samsung Galaxy S24", "Harry Potter".
-            - Both can be set: "red Nike shoes" â†’ keywords="Nike shoes", color="red", category=null.
-            - Price: "under $50"â†’priceMax=50; "between $20 and $100"â†’priceMin=20,priceMax=100; "over $200"â†’priceMin=200.
+            - If query matches a tag above → output that EXACT tag word as "keywords" (e.g. "shoes" → keywords="shoes", "earrings" → keywords="jewelry", "necklace" → keywords="jewelry", "ring" → keywords="jewelry", "bracelet" → keywords="jewelry").
+            - Jewelry-related words (earrings, necklace, ring, bracelet, pendant, chain) → ALWAYS output keywords="jewelry".
+            - Generic category types → "category": books, phones, laptops, cameras, shoes, clothing, jewelry, computers, tablets, food, grocery, bakery, dairy, fruits, vegetables, beverages, electronics, accessories, furniture, toys, sports, beauty.
+            - Named/brand products → "keywords": "Nike running shoes", "Samsung Galaxy", "Harry Potter".
+            - "computer", "desktop", "PC", "desktop computer", "gaming PC" → set category="laptops" (computers are listed under laptops in this store).
+            - Food/grocery items (bread, milk, eggs, rice, etc.) → set "keywords" to the item name.
+            - Fruit queries ("fruit", "fruits", "fresh fruit") → set keywords="mango" (or the specific fruit if named).
+            - Both can be set: "red Nike shoes" → keywords="Nike shoes", color="red", category=null.
+            - Price: "under $50"→priceMax=50; "between $20 and $100"→priceMin=20,priceMax=100; "over $200"→priceMin=200.
             - If nothing is identifiable, return all fields as null.
             - NEVER invent product names or data not present in the user query.
             """;
@@ -364,20 +462,131 @@ public class ProductSearchBotService : IProductSearchBotService
 
         if (match is not null)
         {
-            _logger.LogInformation("[SearchBot] '{Term}' â†’ category '{Name}' (Id={Id})", term, match.Name, match.Id);
+            _logger.LogInformation("[SearchBot] '{Term}' → category '{Name}' (Id={Id})", term, match.Name, match.Id);
             ids.Add(match.Id);
         }
         else
         {
-            _logger.LogInformation("[SearchBot] '{Term}' â†’ no category match", term);
+            _logger.LogInformation("[SearchBot] '{Term}' → no category match", term);
         }
 
         return ids;
     }
 
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─────────────────────────────────────────────────────────────────
+    // Product tag resolver — matches query words against store tags
+    // Tags: apparel, book, camera, cell, compact, computer, digital,
+    //       game, gift, jeans, jewelry, shirt, shoes, etc.
+    // ─────────────────────────────────────────────────────────────────
+
+    // Prompt expansion: generic/conceptual words → specific product keywords
+    private static readonly Dictionary<string, string> _promptExpansion =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            { "fruit",       "mango"    }, { "fruits",      "mango"    },
+            { "vegetable",   "spinach"  }, { "vegetables",  "spinach"  },
+            { "dairy",       "milk"     },
+            { "bakery",      "bread"    }, { "baked",       "bread"    },
+            { "grocery",     "milk"     }, { "groceries",   "milk"     },
+            { "beverage",    "juice"    }, { "beverages",   "juice"    }, { "drink", "juice" },
+        };
+
+    // Synonym map: words that should resolve to a specific tag
+    private static readonly Dictionary<string, string> _tagSynonyms =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            // Jewelry synonyms → "jewelry" tag
+            { "earrings",  "jewelry" }, { "earring",   "jewelry" },
+            { "necklace",  "jewelry" }, { "necklaces", "jewelry" },
+            { "bracelet",  "jewelry" }, { "bracelets", "jewelry" },
+            { "ring",      "jewelry" }, { "rings",     "jewelry" },
+            { "pendant",   "jewelry" }, { "chain",     "jewelry" },
+            // Shirt synonyms → "shirt" tag
+            { "t-shirt",   "shirt"   }, { "tshirt",    "shirt"   }, { "top",     "shirt" },
+            // Shoes synonyms → "shoes" tag
+            { "sneakers",  "shoes"   }, { "boots",     "shoes"   }, { "footwear","shoes" }, { "sandals", "shoes" },
+            // Jeans synonyms → "jeans" tag
+            { "denim",     "jeans"   }, { "trousers",  "jeans"   }, { "pants",   "jeans" },
+            // Phone synonyms → "cell" tag
+            { "mobile",    "cell"    }, { "smartphone","cell"    }, { "iphone",  "cell"  },
+            // Apparel synonyms → "apparel" tag
+            { "clothing",  "apparel" }, { "fashion",   "apparel" }, { "wearable","apparel" },
+        };
+
+    private async Task<int> ResolveProductTagIdAsync(string searchTerm)
+    {
+        if (string.IsNullOrWhiteSpace(searchTerm)) return 0;
+
+        var tags = await _productTagService.GetAllProductTagsAsync();
+        if (tags.Count == 0) return 0;
+
+        var words = searchTerm.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+        // 0. Synonym map — resolve known alternate words to their canonical tag
+        foreach (var word in words)
+        {
+            if (_tagSynonyms.TryGetValue(word, out var canonical))
+            {
+                var synTag = tags.FirstOrDefault(t =>
+                    string.Equals(t.Name, canonical, StringComparison.OrdinalIgnoreCase));
+                if (synTag is not null)
+                {
+                    _logger.LogInformation("[SearchBot] '{Word}' synonym → tag '{Tag}' (Id={Id})", word, synTag.Name, synTag.Id);
+                    return synTag.Id;
+                }
+            }
+        }
+
+        // 1. Exact word match against any tag name
+        foreach (var word in words)
+        {
+            var tag = tags.FirstOrDefault(t =>
+                string.Equals(t.Name, word, StringComparison.OrdinalIgnoreCase));
+            if (tag is not null)
+            {
+                _logger.LogInformation("[SearchBot] '{Word}' → tag '{Tag}' (Id={Id})", word, tag.Name, tag.Id);
+                return tag.Id;
+            }
+        }
+
+        // 2. Contains match (e.g. "apparel" contains "apparel", "cameras" contains "camera")
+        foreach (var word in words)
+        {
+            var tag = tags.FirstOrDefault(t =>
+                t.Name.Contains(word, StringComparison.OrdinalIgnoreCase) ||
+                word.Contains(t.Name, StringComparison.OrdinalIgnoreCase));
+            if (tag is not null)
+            {
+                _logger.LogInformation("[SearchBot] '{Word}' → tag '{Tag}' (Id={Id})", word, tag.Name, tag.Id);
+                return tag.Id;
+            }
+        }
+
+        return 0;
+    }
+
+    // ─────────────────────────────────────────────────────────────────
     // Utilities
-    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Whole-word case-insensitive match — prevents "book" matching "MacBook".
+    /// A word boundary is a non-letter/digit character or the start/end of string.
+    /// </summary>
+    private static bool ContainsWord(string text, string word)
+    {
+        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(word)) return false;
+        var idx = 0;
+        while (true)
+        {
+            idx = text.IndexOf(word, idx, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return false;
+            var before = idx == 0              || !char.IsLetterOrDigit(text[idx - 1]);
+            var after  = idx + word.Length >= text.Length || !char.IsLetterOrDigit(text[idx + word.Length]);
+            if (before && after) return true;
+            idx += word.Length;
+        }
+    }
 
     private static SearchBotResponse Fail(string message) =>
         new() { Success = false, Message = message, Products = [] };
