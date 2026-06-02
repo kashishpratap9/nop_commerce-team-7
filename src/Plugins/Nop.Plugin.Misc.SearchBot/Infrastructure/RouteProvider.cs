@@ -8,7 +8,10 @@ public class RouteProvider : IRouteProvider
 {
     public void RegisterRoutes(IEndpointRouteBuilder endpointRouteBuilder)
     {
-        // Routes are handled via attribute routing on SearchBotController ([Route("api/search-bot")])
+        endpointRouteBuilder.MapControllerRoute(
+            name: "Plugin.Misc.SearchBot.Search",
+            pattern: "api/search-bot/search",
+            defaults: new { controller = "SearchBot", action = "Search" });
     }
 
     public int Priority => 99;
