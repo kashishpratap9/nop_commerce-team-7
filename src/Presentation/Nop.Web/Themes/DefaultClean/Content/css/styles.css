@@ -8788,6 +8788,7 @@ html.font-large body { zoom: 1.143; }
 /* Chat panel */
 .search-bot-panel {
   width: 320px;
+  max-width: calc(100vw - 32px);
   background: var(--surface-bg, #fff);
   border: 1px solid var(--border-color, #dcd1ef);
   border-radius: 16px;
@@ -8832,8 +8833,12 @@ html.font-large body { zoom: 1.143; }
   height: 18px;
 }
 
-.search-bot-header-title {
+.search-bot-header-text {
   flex: 1;
+  min-width: 0;
+}
+
+.search-bot-header-title {
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
@@ -8853,6 +8858,8 @@ html.font-large body { zoom: 1.143; }
   padding: 4px;
   border-radius: 6px;
   line-height: 1;
+  margin-left: auto;
+  flex-shrink: 0;
   transition: color 0.15s, background 0.15s;
 }
 
