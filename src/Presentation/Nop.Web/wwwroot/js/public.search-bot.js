@@ -73,18 +73,20 @@
 
         var html = '<ul class="search-bot-product-list">';
         products.forEach(function (p) {
-            var name       = p.name       || p.Name       || '';
-            var imageUrl   = p.imageUrl   || p.ImageUrl   || '';
-            var price      = p.price      || p.Price      || '';
-            var productUrl = p.productUrl || p.ProductUrl || '#';
+            var name        = p.name        || p.Name        || '';
+            var imageUrl    = p.imageUrl    || p.ImageUrl    || '';
+            var price       = p.price       || p.Price       || '';
+            var description = p.description || p.Description || '';
+            var productUrl  = p.productUrl  || p.ProductUrl  || '#';
             html +=
                 '<li class="search-bot-product">' +
-                    '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '">' +
+                    '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '" target="_blank" rel="noopener noreferrer">' +
                         '<img class="search-bot-product-img" src="' + escapeHtml(imageUrl) +
                             '" alt="' + escapeHtml(name) + '" loading="lazy" />' +
                         '<div class="search-bot-product-info">' +
                             '<span class="search-bot-product-name">' + escapeHtml(name) + '</span>' +
                             '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
+                            (description ? '<span class="search-bot-product-description">' + escapeHtml(description) + '</span>' : '') +
                         '</div>' +
                     '</a>' +
                 '</li>';

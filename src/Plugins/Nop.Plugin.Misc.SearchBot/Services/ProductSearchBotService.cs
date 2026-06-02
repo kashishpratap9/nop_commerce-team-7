@@ -303,13 +303,26 @@ public class ProductSearchBotService : IProductSearchBotService
             }
 
             var seName = await _urlRecordService.GetSeNameAsync(p);
+            var description = p.ShortDescription ?? "";
+            if (description.Length > 100)
+                description = description.Substring(0, 100) + "...";
+            
+            // Build product URL: include product ID for guaranteed routing resolution
+            string productUrl = $"/p?productId={p.Id}";
+            if (!string.IsNullOrEmpty(seName))
+            {
+                // Include SEO-friendly name with product ID for better URLs and reliable routing
+                productUrl = $"/{seName}?productId={p.Id}";
+            }
+            
             results.Add(new BotProductResult
             {
-                Id         = p.Id,
-                Name       = p.Name,
-                ImageUrl   = imageUrl,
-                Price      = p.Price.ToString("C"),
-                ProductUrl = $"/product/{(string.IsNullOrEmpty(seName) ? p.Id.ToString() : seName)}"
+                Id           = p.Id,
+                Name         = p.Name,
+                ImageUrl     = imageUrl,
+                Price        = p.Price.ToString("C"),
+                Description  = description,
+                ProductUrl   = productUrl
             });
         }
 

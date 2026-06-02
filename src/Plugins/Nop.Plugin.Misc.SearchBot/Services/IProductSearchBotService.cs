@@ -3,11 +3,12 @@ namespace Nop.Plugin.Misc.SearchBot.Services;
 /// <summary>Result item for each matched product.</summary>
 public sealed class BotProductResult
 {
-    public int    Id         { get; init; }
-    public string Name       { get; init; }
-    public string ImageUrl   { get; init; }
-    public string Price      { get; init; }
-    public string ProductUrl { get; init; }
+    public int    Id           { get; init; }
+    public string Name         { get; init; }
+    public string ImageUrl     { get; init; }
+    public string Price        { get; init; }
+    public string Description  { get; init; }
+    public string ProductUrl   { get; init; }
 }
 
 /// <summary>Overall response from the search bot.</summary>
