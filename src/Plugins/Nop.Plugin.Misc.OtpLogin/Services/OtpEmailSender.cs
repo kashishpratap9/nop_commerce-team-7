@@ -60,7 +60,7 @@ public class OtpEmailSender : IOtpEmailSender
             message.Subject = subject;
             message.Body = new TextPart("html") { Text = htmlBody };
 
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             using var smtp = new SmtpClient();
 
             // Port 587 → STARTTLS, Port 465 → SSL, anything else → auto

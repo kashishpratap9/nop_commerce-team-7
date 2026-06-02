@@ -204,6 +204,11 @@ public partial class RouteProvider : BaseRouteProvider, IRouteProvider
             pattern: $"addproducttocart/catalog/{{productId:min(0)}}/{{shoppingCartTypeId:min(0)}}/{{quantity:min(0)}}",
             defaults: new { controller = "ShoppingCart", action = "AddProductToCart_Catalog" });
 
+        //update (or remove) cart item quantity for a specific product. used on catalog pages. (AJAX)
+        endpointRouteBuilder.MapControllerRoute(name: NopRouteNames.Ajax.UPDATE_CART_ITEM_QUANTITY,
+            pattern: $"cart/updateitemqty/{{productId:min(0)}}/{{quantity:min(0)}}",
+            defaults: new { controller = "ShoppingCart", action = "UpdateCartItemQuantity" });
+
         //add product to cart (with attributes and options). used on the product details pages. (AJAX)
         endpointRouteBuilder.MapControllerRoute(name: NopRouteNames.Ajax.ADD_PRODUCT_TO_CART_DETAILS,
             pattern: $"addproducttocart/details/{{productId:min(0)}}/{{shoppingCartTypeId:min(0)}}",

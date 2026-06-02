@@ -99,13 +99,17 @@
                 </form>
             </div>
         </div>
-        <div class="otp-login-wrapper" style="text-align:center; margin:20px 0;">
+        <div class="otp-login-wrapper">
             <h2 class="title">Login with OTP</h2>
-            <div class="text" style="margin-bottom:12px;">
+            <div class="text otp-login-description">
                 Sign in using a one-time password sent to your mobile or email.
             </div>
             <div class="buttons">
-                <a href="/otp/login?v=@DateTime.UtcNow.Ticks" class="button-1 login-button" style="display:inline-block; text-decoration:none;">Login with OTP</a>
+                <a href="/otp/login?v=@DateTime.UtcNow.Ticks" class="button-1 login-button otp-login-link">Login with OTP</a>
+            </div>
+            <div class="text" style="margin:14px 0 8px;">Want to deliver with us?</div>
+            <div class="buttons">
+                <a href="/rider" class="button-1 register-button rider-cta-link" style="display:inline-block; text-decoration:none;">Become a Rider</a>
             </div>
         </div>
         <div class="external-authentication">
@@ -128,5 +132,35 @@
             // toggle the icon
             $(this).toggleClass("password-eye-open");
         });
+    });
+
+    $(async function () {
+        const riderLinks = $('.rider-cta-link');
+        if (!riderLinks.length) {
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/rider/session', {
+                credentials: 'include'
+            });
+
+            if (!response.ok) {
+                return;
+            }
+
+            const session = await response.json();
+            if (!session?.authenticated || !session?.isRider) {
+                return;
+            }
+
+            riderLinks.each(function () {
+                this.textContent = 'Rider Dashboard';
+                this.setAttribute('href', '/rider/dashboard');
+            });
+        }
+        catch {
+            // Keep default CTA when session endpoint is unavailable.
+        }
     });
 </script>

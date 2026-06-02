@@ -345,19 +345,25 @@
                             {
                                 <script asp-location="Footer">
                                     $(function() {
-                                        $('#checkout').on('click', function () {
+                                        $('#checkout').on('click', function (e) {
+                                            e.preventDefault();
                                             //terms of service
                                             var termOfServiceOk = true;
                                             if ($('#termsofservice').length > 0) {
                                                 //terms of service element exists
                                                 if (!$('#termsofservice').is(':checked')) {
-                                                    $("#terms-of-service-warning-box").dialog();
+                                                    if (typeof $("#terms-of-service-warning-box").dialog === 'function') {
+                                                        $("#terms-of-service-warning-box").dialog();
+                                                    } else {
+                                                        alert($('#terms-of-service-warning-box').text());
+                                                    }
                                                     termOfServiceOk = false;
-                                                } else {
-                                                    termOfServiceOk = true;
                                                 }
                                             }
-                                            return termOfServiceOk;
+                                            if (termOfServiceOk) {
+                                                window.location.href = '@Url.RouteUrl(NopRouteNames.Standard.CHECKOUT)';
+                                            }
+                                            return false;
                                         });
                                     });
                                 </script>

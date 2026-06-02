@@ -186,10 +186,16 @@ public class OtpController : Controller
         // ===== Path A: dedicated OTP SMTP from appsettings.json =====
         if (_otpEmailSender.IsConfigured)
         {
-            var (ok, err) = await _otpEmailSender.SendAsync(toEmail, subject, body);
-            if (ok) return ("sent", null);
-            _logger.LogWarning("[DEV MODE] OTP for {Email} is {Code} (SMTP error: {Err})", toEmail, code, err);
-            return ("failed", err);
+            // Fire-and-forget: don't block the HTTP request waiting for SMTP handshake.
+            // The OTP is already saved to DB — the user gets "sent" instantly and the
+            // email arrives within seconds once the background task completes.
+            _ = Task.Run(async () =>
+            {
+                var (ok, err) = await _otpEmailSender.SendAsync(toEmail, subject, body);
+                if (!ok)
+                    _logger.LogWarning("[BG] OTP email failed for {Email}: {Err}", toEmail, err);
+            });
+            return ("sent", null);
         }
 
         // ===== Path B: nopCommerce admin email account =====
@@ -343,6 +349,15 @@ public class OtpController : Controller
         if (!System.IO.File.Exists(path)) return NotFound("OTP login page not found.");
         Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
         return PhysicalFile(path, "text/html; charset=utf-8");
+    }
+
+    [HttpGet("theme.css")]
+    public IActionResult ThemeCss()
+    {
+        var path = GetPluginContentPath("otp-theme.css");
+        if (!System.IO.File.Exists(path)) return NotFound("OTP theme stylesheet not found.");
+        Response.Headers["Cache-Control"] = "public, max-age=300";
+        return PhysicalFile(path, "text/css; charset=utf-8");
     }
 
     [HttpGet("verify-page")]

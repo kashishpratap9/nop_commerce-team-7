@@ -21,7 +21,9 @@
     {
         NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.filterlevelselect.js");
     }
+    NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.search-bot.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.fontsize.js");
+    NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.theme.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.countryselect.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.ajaxcart.js");
     NopHtml.AppendScriptParts(ResourceLocation.Footer, "~/js/public.common.js");
@@ -62,6 +64,26 @@
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" dir="@Html.GetUIDirection(!await Html.ShouldUseRtlThemeAsync())" class="@NopHtml.GeneratePageCssClasses()">
 <head>
     <title>@title</title>
+    @*Apply saved theme mode before first paint to prevent flash of wrong theme*@
+    <script>
+        (function () {
+            try {
+                var mode = localStorage.getItem('nopTheme');
+                if (mode !== 'light' && mode !== 'dark' && mode !== 'system') {
+                    mode = 'system';
+                }
+
+                var prefersDark = false;
+                if (window.matchMedia) {
+                    prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                }
+
+                var theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.setAttribute('data-theme-mode', mode);
+            } catch (e) { }
+        }());
+    </script>
 
     <meta http-equiv="Content-type" content="text/html;charset=UTF-8" />
     <meta name="description" content="@description" />

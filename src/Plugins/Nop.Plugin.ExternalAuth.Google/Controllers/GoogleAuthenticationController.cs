@@ -138,11 +138,11 @@ public class GoogleAuthenticationController : BasePluginController
             .IsPluginActiveAsync(GoogleAuthenticationDefaults.SystemName, customer, store.Id);
 
         if (!methodIsAvailable)
-            throw new NopException("Google authentication module cannot be loaded");
+            throw new NopException(await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
 
         if (string.IsNullOrEmpty(_googleExternalAuthSettings.ClientId) ||
             string.IsNullOrEmpty(_googleExternalAuthSettings.ClientSecret))
-            throw new NopException("Google authentication module is not configured");
+            throw new NopException(await _localizationService.GetResourceAsync("Plugins.ExternalAuth.Google.Login.Error"));
 
         var authenticationProperties = new AuthenticationProperties
         {
