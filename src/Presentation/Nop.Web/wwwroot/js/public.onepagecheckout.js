@@ -105,14 +105,6 @@ var Checkout = {
     }
 };
 
-  function showCheckoutError(message) {
-    if (!message) {
-      return;
-    }
-
-    displayBarNotification(message, 'error', 0);
-  }
-
 
 var Billing = {
   form: false,
@@ -198,7 +190,11 @@ var Billing = {
 
 
     if (response.error) {
-      showCheckoutError(response.message);
+      if (typeof response.message === 'string') {
+        alert(response.message);
+      } else {
+        alert(response.message.join("\n"));
+      }
 
       return false;
     }
@@ -282,7 +278,7 @@ var Billing = {
       type: "POST",
       success: function (response) {
         if (response.error) {
-          showCheckoutError(response.message);
+          alert(response.message);
           return false;
         } else {
           selectedId = response.selected_id;
@@ -440,7 +436,7 @@ var Shipping = {
         type: "POST",
         success: function (response) {
           if (response.error) {
-            showCheckoutError(response.message);
+            alert(response.message);
             return false;
           } else {
             selectedId = response.selected_id;
@@ -497,7 +493,11 @@ var Shipping = {
 
     nextStep: function (response) {
         if (response.error) {
-        showCheckoutError(response.message);
+            if (typeof response.message === 'string') {
+                alert(response.message);
+            } else {
+                alert(response.message.join("\n"));
+            }
 
             return false;
         }
@@ -540,7 +540,7 @@ var ShippingMethod = {
     validate: function () {
         var methods = document.getElementsByName('shippingoption');
         if (methods.length === 0) {
-        showCheckoutError(this.localized_data.NotAvailableMethodsError);
+            alert(this.localized_data.NotAvailableMethodsError);
             return false;
         }
 
@@ -549,7 +549,7 @@ var ShippingMethod = {
                 return true;
             }
         }
-        showCheckoutError(this.localized_data.SpecifyMethodError);
+        alert(this.localized_data.SpecifyMethodError);
         return false;
     },
 
@@ -577,7 +577,11 @@ var ShippingMethod = {
 
     nextStep: function (response) {
         if (response.error) {
-        showCheckoutError(response.message);
+            if (typeof response.message === 'string') {
+                alert(response.message);
+            } else {
+                alert(response.message.join("\n"));
+            }
 
             return false;
         }
@@ -611,7 +615,7 @@ var PaymentMethod = {
     validate: function () {
         var methods = document.getElementsByName('paymentmethod');
         if (methods.length === 0) {
-        showCheckoutError(this.localized_data.NotAvailableMethodsError);
+            alert(this.localized_data.NotAvailableMethodsError);
             return false;
         }
 
@@ -620,7 +624,7 @@ var PaymentMethod = {
                 return true;
             }
         }
-        showCheckoutError(this.localized_data.SpecifyMethodError);
+        alert(this.localized_data.SpecifyMethodError);
         return false;
     },
 
@@ -647,7 +651,11 @@ var PaymentMethod = {
 
     nextStep: function (response) {
         if (response.error) {
-        showCheckoutError(response.message);
+            if (typeof response.message === 'string') {
+                alert(response.message);
+            } else {
+                alert(response.message.join("\n"));
+            }
 
             return false;
         }
@@ -688,7 +696,11 @@ var PaymentInfo = {
 
     nextStep: function (response) {
         if (response.error) {
-        showCheckoutError(response.message);
+            if (typeof response.message === 'string') {
+                alert(response.message);
+            } else {
+                alert(response.message.join("\n"));
+            }
 
             return false;
         }
@@ -779,7 +791,11 @@ var ConfirmOrder = {
 
     nextStep: function (response) {
         if (response.error) {
-        showCheckoutError(response.message);
+            if (typeof response.message === 'string') {
+                alert(response.message);
+            } else {
+                alert(response.message.join("\n"));
+            }
 
             return false;
         }

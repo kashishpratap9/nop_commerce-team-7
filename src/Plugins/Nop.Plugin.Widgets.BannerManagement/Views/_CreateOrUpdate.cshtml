@@ -45,52 +45,14 @@
                         </div>
                         <div class="form-group row">
                             <div class="col-md-3">
-                                <nop-label asp-for="LinkType" />
-                            </div>
-                            <div class="col-md-9">
-                                <nop-select asp-for="LinkType" asp-items="Model.AvailableLinkTypes" />
-                                <span asp-validation-for="LinkType"></span>
-                            </div>
-                        </div>
-                        <div class="form-group row" id="bm-custom-url-row">
-                            <div class="col-md-3">
                                 <nop-label asp-for="RedirectUrl" />
                             </div>
                             <div class="col-md-9">
                                 <nop-editor asp-for="RedirectUrl" />
-                                <small class="form-text text-muted">Enter a full URL (e.g. https://example.com) or a relative path (e.g. /electronics).</small>
+                                <small class="form-text text-muted">Enter a full URL (e.g. https://example.com) or a relative path (e.g. /electronics). Leave empty for no redirect.</small>
                                 <span asp-validation-for="RedirectUrl"></span>
                             </div>
                         </div>
-                        <div class="form-group row" id="bm-link-category-row">
-                            <div class="col-md-3">
-                                <label class="col-form-label" for="LinkCategoryId">Link category</label>
-                            </div>
-                            <div class="col-md-9">
-                                <select id="LinkCategoryId" class="form-control">
-                                    <option value="0">--- Select category ---</option>
-                                    @foreach (var category in Model.AvailableCategories.Where(item => item.Value != "0"))
-                                    {
-                                        <option value="@category.Value" selected="@(category.Selected ? "selected" : null)">@category.Text</option>
-                                    }
-                                </select>
-                            </div>
-                        </div>
-                        <div class="form-group row" id="bm-link-product-row">
-                            <div class="col-md-3">
-                                <label class="col-form-label" for="LinkProductId">Link product</label>
-                            </div>
-                            <div class="col-md-9">
-                                <select id="LinkProductId" class="form-control">
-                                    <option value="0">--- Select product ---</option>
-                                    @foreach (var product in Model.AvailableProducts.Where(item => item.Value != "0"))
-                                    {
-                                        <option value="@product.Value" selected="@(product.Selected ? "selected" : null)">@product.Text</option>
-                                    }
-                                </select>
-                            </div>
-                        </div>
-                        <input asp-for="LinkEntityId" type="hidden" />
                         <div class="form-group row">
                             <div class="col-md-3">
                                 <nop-label asp-for="DisplayOrder" />
@@ -111,31 +73,22 @@
                         </div>
                         <div class="form-group row">
                             <div class="col-md-3">
-                                <nop-label asp-for="PageName" />
+                                <nop-label asp-for="ShowOnHomePage" />
                             </div>
                             <div class="col-md-9">
-                                <nop-select asp-for="PageName" asp-items="Model.AvailablePageNames" />
-                                <span asp-validation-for="PageName"></span>
+                                <nop-editor asp-for="ShowOnHomePage" />
+                                <small class="form-text text-muted">Check to display this banner on the home page.</small>
+                                <span asp-validation-for="ShowOnHomePage"></span>
                             </div>
                         </div>
-                        <div class="form-group row" id="bm-page-category-row">
+                        <div class="form-group row">
                             <div class="col-md-3">
                                 <nop-label asp-for="CategoryId" />
                             </div>
                             <div class="col-md-9">
                                 <nop-select asp-for="CategoryId" asp-items="Model.AvailableCategories" />
-                                <small class="form-text text-muted">Select a category to show this banner on that category page.</small>
+                                <small class="form-text text-muted">Select a category to show this banner only on that category's page. Leave as "None" to not target a specific category.</small>
                                 <span asp-validation-for="CategoryId"></span>
-                            </div>
-                        </div>
-                        <div class="form-group row" id="bm-page-product-row">
-                            <div class="col-md-3">
-                                <nop-label asp-for="ProductId" />
-                            </div>
-                            <div class="col-md-9">
-                                <nop-select asp-for="ProductId" asp-items="Model.AvailableProducts" />
-                                <small class="form-text text-muted">Select a product to show this banner on that product page.</small>
-                                <span asp-validation-for="ProductId"></span>
                             </div>
                         </div>
                         @if (Model.Id > 0)
@@ -186,37 +139,3 @@
         </div>
     </div>
 </section>
-
-<script>
-    (function () {
-        function updateLinkTypeUi() {
-            var linkType = parseInt(document.getElementById('LinkType').value || '0', 10);
-            document.getElementById('bm-custom-url-row').style.display = linkType === 0 ? '' : 'none';
-            document.getElementById('bm-link-product-row').style.display = linkType === 1 ? '' : 'none';
-            document.getElementById('bm-link-category-row').style.display = linkType === 2 ? '' : 'none';
-
-            var linkEntity = document.getElementById('LinkEntityId');
-            if (linkType === 1) {
-                linkEntity.value = document.getElementById('LinkProductId').value;
-            } else if (linkType === 2) {
-                linkEntity.value = document.getElementById('LinkCategoryId').value;
-            } else {
-                linkEntity.value = '0';
-            }
-        }
-
-        function updatePageUi() {
-            var pageName = parseInt(document.getElementById('PageName').value || '0', 10);
-            document.getElementById('bm-page-category-row').style.display = pageName === 1 ? '' : 'none';
-            document.getElementById('bm-page-product-row').style.display = pageName === 2 ? '' : 'none';
-        }
-
-        document.getElementById('LinkType').addEventListener('change', updateLinkTypeUi);
-        document.getElementById('LinkProductId').addEventListener('change', updateLinkTypeUi);
-        document.getElementById('LinkCategoryId').addEventListener('change', updateLinkTypeUi);
-        document.getElementById('PageName').addEventListener('change', updatePageUi);
-
-        updateLinkTypeUi();
-        updatePageUi();
-    })();
-</script>

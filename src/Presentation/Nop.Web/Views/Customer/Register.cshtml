@@ -388,7 +388,7 @@
                                             return true;
                                         } else {
                                             //just show validation errors, don't post
-                                            displayBarNotification('@Html.Raw(JavaScriptEncoder.Default.Encode(T("Account.Fields.AcceptPrivacyPolicy.Required").Text))', 'error', 0);
+                                            alert('@Html.Raw(JavaScriptEncoder.Default.Encode(T("Account.Fields.AcceptPrivacyPolicy.Required").Text))');
                                             return false;
                                         }
                                     });
@@ -432,7 +432,7 @@
                                                     return true;
                                                 } else {
                                                     //just show validation errors, don't post
-                                               displayBarNotification('@Html.Raw(JavaScriptEncoder.Default.Encode(consent.RequiredMessage))', 'error', 0);
+                                               alert('@Html.Raw(JavaScriptEncoder.Default.Encode(consent.RequiredMessage))');
                                                     return false;
                                                 }
                                             });

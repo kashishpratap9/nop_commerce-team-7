@@ -19,7 +19,7 @@
     function renameWishlist(wishlistId) {
         const wishlistName = document.getElementById('wishlistName_' + wishlistId).value;
         if (!wishlistName) {
-            displayBarNotification('@T("Wishlist.NameRequired")', 'error', 0);
+            alert('@T("Wishlist.NameRequired")');
             return;
         }
 

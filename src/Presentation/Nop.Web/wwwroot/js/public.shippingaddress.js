@@ -60,7 +60,7 @@
         $('#shippingaddress-new-form .title-text').html(titleText);
       },
       error: function(err) {
-        displayBarNotification(err && err.message ? err.message : err, 'error', 0);
+        alert(err);
       }
     });
   },
@@ -76,7 +76,7 @@
         return true;
       },
       error: function (err) {
-        displayBarNotification(err && err.message ? err.message : err, 'error', 0);
+        alert(err);
       }
     });
   },
@@ -94,7 +94,7 @@
         return true;
       },
       error: function(err) {
-        displayBarNotification(err && err.message ? err.message : err, 'error', 0);
+        alert(err);
       }
     });
   },

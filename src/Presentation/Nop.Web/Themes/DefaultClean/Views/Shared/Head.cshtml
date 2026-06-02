@@ -10,9 +10,8 @@
     var supportRtl = await Html.ShouldUseRtlThemeAsync();
     var enableScopedPluginTheme = false;
 
-    //add main CSS files
+    //add main CSS file
     NopHtml.AppendCssFileParts($"~/Themes/{themeName}/Content/css/styles{(supportRtl ? ".rtl" : "")}.css");
-    NopHtml.AppendCssFileParts($"~/Themes/{themeName}/Content/css/wishlist-cart-shared.css");
     
     //add swiper css file
     if (catalogSettings.DisplayAllPicturesOnCatalogPages)
@@ -22,6 +21,9 @@
 
     //add jQuery UI css file
     NopHtml.AppendCssFileParts("~/lib_npm/jquery-ui-dist/jquery-ui.min.css");
+
+    //load cart/wishlist quantity control styles
+    NopHtml.AppendCssFileParts($"~/Themes/{themeName}/Content/css/wishlist-cart-shared.css");
 
     //load storefront-only token-driven overrides after base theme files
     NopHtml.AddCssFileParts($"~/Themes/{themeName}/Content/css/zepto-overrides.css");
