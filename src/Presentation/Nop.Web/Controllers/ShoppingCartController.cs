@@ -789,8 +789,6 @@ public partial class ShoppingCartController : BasePublicController
     [HttpPost]
     public virtual async Task<IActionResult> UpdateCartItemQuantity(int productId, int quantity)
     {
-        const int maxCartQty = 5;
-
         var customer = await _workContext.GetCurrentCustomerAsync();
         var store = await _storeContext.GetCurrentStoreAsync();
         var cart = await _shoppingCartService.GetShoppingCartAsync(customer, ShoppingCartType.ShoppingCart, store.Id);
@@ -803,14 +801,19 @@ public partial class ShoppingCartController : BasePublicController
         if (cartItem == null)
             return Json(new { success = false, message = "Item not found in cart" });
 
+        // Use product's OrderMaximumQuantity as the cap (backend service will also validate stock)
+        if (product.OrderMaximumQuantity > 0)
+            quantity = Math.Min(quantity, product.OrderMaximumQuantity);
+
+        const int maxCartQty = 5;
+        quantity = Math.Min(quantity, maxCartQty);
+
         if (quantity <= 0)
         {
             await _shoppingCartService.DeleteShoppingCartItemAsync(cartItem);
         }
         else
         {
-            quantity = Math.Min(quantity, maxCartQty);
-
             var warnings = await _shoppingCartService.UpdateShoppingCartItemAsync(customer,
                 cartItem.Id, cartItem.AttributesXml, cartItem.CustomerEnteredPrice,
                 cartItem.RentalStartDateUtc, cartItem.RentalEndDateUtc, quantity);
