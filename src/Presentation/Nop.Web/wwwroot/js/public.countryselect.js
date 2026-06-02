@@ -32,7 +32,7 @@
                     });
             },
             error: function (jqXHR, textStatus, errorThrown) {
-                displayBarNotification('Failed to retrieve states.', 'error', 0);
+                alert('Failed to retrieve states.');
             },
             complete: function(jqXHR, textStatus) {
               var stateId = (typeof Billing !== "undefined") ? Billing.selectedStateId : (typeof CheckoutBilling !== "undefined") ? CheckoutBilling.selectedStateId : 0;

@@ -1,0 +1,32 @@
+namespace Nop.Plugin.Misc.SearchBot.Services;
+
+/// <summary>Result item for each matched product.</summary>
+public sealed class BotProductResult
+{
+    public int    Id         { get; init; }
+    public string Name       { get; init; }
+    public string ImageUrl   { get; init; }
+    public string Price      { get; init; }
+    public string ProductUrl { get; init; }
+}
+
+/// <summary>Overall response from the search bot.</summary>
+public sealed class SearchBotResponse
+{
+    public bool                           Success  { get; init; }
+    public string                         Message  { get; init; }
+    public IReadOnlyList<BotProductResult> Products { get; init; } = [];
+}
+
+/// <summary>
+/// Processes a natural-language prompt, extracts product attributes via OpenAI,
+/// and queries the nopCommerce catalog.
+/// </summary>
+public interface IProductSearchBotService
+{
+    /// <summary>
+    /// Searches the product catalog based on a user's natural-language prompt.
+    /// Returns up to 5 matching products, or a fallback message.
+    /// </summary>
+    Task<SearchBotResponse> SearchAsync(string prompt);
+}

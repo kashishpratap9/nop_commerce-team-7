@@ -25,26 +25,6 @@
         <button type="submit" class="button-1 search-box-button">@T("Search.Button")</button>
 
         <script asp-location="Footer">
-            function syncSmallSearchButtonState() {
-                var searchInput = $("#@searchBoxId");
-                var hasSearchTerm = (searchInput.val() || "").trim().length > 0;
-                var searchButton = $("#small-search-box-form .search-box-button");
-
-                searchButton
-                    .prop("disabled", !hasSearchTerm)
-                    .toggleClass("disabled", !hasSearchTerm)
-                    .removeClass("button-loading")
-                    .removeAttr("aria-busy");
-            }
-
-            $(function () {
-                syncSmallSearchButtonState();
-
-                $("#@searchBoxId").on("input keyup change paste propertychange compositionend", function () {
-                    syncSmallSearchButtonState();
-                });
-            });
-
             $("#small-search-box-form").on("submit", function (event) {
 
                 event.preventDefault();
@@ -53,8 +33,7 @@
                 {
                     <text>
                     if ($("#@searchBoxId").val() == "") {
-                        syncSmallSearchButtonState();
-                        displayBarNotification('@Html.Raw(JavaScriptEncoder.Default.Encode(T("Search.EnterSearchTerms").Text))', 'error', 0);
+                        alert('@Html.Raw(JavaScriptEncoder.Default.Encode(T("Search.EnterSearchTerms").Text))');
                         $("#@searchBoxId").focus();
                         return;
                     }

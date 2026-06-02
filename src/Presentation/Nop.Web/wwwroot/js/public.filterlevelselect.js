@@ -44,7 +44,7 @@
                 filterLevel3.append($('<option></option>').val('0').html(''));
             },
             error: function (jqXHR, textStatus, errorThrown) {
-                displayBarNotification('Failed to retrieve filter level 2 values.', 'error', 0);
+                alert('Failed to retrieve filter level 2 values.');
             },
             complete: function (jqXHR, textStatus) {
                 loading.hide();
@@ -84,7 +84,7 @@
                 });
             },
             error: function (jqXHR, textStatus, errorThrown) {
-                displayBarNotification('Failed to retrieve filter level 3 values.', 'error', 0);
+                alert('Failed to retrieve filter level 3 values.');
             },
             complete: function (jqXHR, textStatus) {
                 loading.hide();

@@ -395,11 +395,7 @@ public partial class PluginModelFactory : IPluginModelFactory
                 {
                     FriendlyName = plugin.FriendlyName,
                     ConfigurationUrl = plugin.Instance<IPlugin>().GetConfigurationPageUrl()
-                })
-                .Where(model => !string.IsNullOrWhiteSpace(model.ConfigurationUrl)
-                    && !string.Equals(model.ConfigurationUrl, "null", StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(model.ConfigurationUrl, "undefined", StringComparison.OrdinalIgnoreCase))
-                .ToListAsync();
+                }).Where(model => !string.IsNullOrEmpty(model.ConfigurationUrl)).ToListAsync();
         });
     }
 

@@ -260,7 +260,7 @@ public class AvalaraTaxProvider : BasePlugin, ITaxProvider, IWidgetPlugin
             ["Plugins.Tax.Avalara.ExemptionCertificates.None"] = "No downloaded certificates yet",
             ["Plugins.Tax.Avalara.ExemptionCertificates.OrderReview"] = "Tax",
             ["Plugins.Tax.Avalara.ExemptionCertificates.OrderReview.Applied"] = "Exemption certificate applied",
-            ["Plugins.Tax.Avalara.ExemptionCertificates.OrderReview.None"] = @"You have no valid certificates in the selected region. You can add them in your account on <a href=""{0}"" target=""_blank"" style=""color: #7c3aed;"">this page</a>.",
+            ["Plugins.Tax.Avalara.ExemptionCertificates.OrderReview.None"] = @"You have no valid certificates in the selected region. You can add them in your account on <a href=""{0}"" target=""_blank"" style=""color: #4ab2f1;"">this page</a>.",
             ["Plugins.Tax.Avalara.ExemptionCertificates.SignedDate"] = "Signed date",
             ["Plugins.Tax.Avalara.ExemptionCertificates.Status"] = "Status",
             ["Plugins.Tax.Avalara.ExemptionCertificates.View"] = "View",

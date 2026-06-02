@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Nop.Plugin.Widgets.BannerManagement.Domain;
 using Nop.Web.Framework.Models;
 using Nop.Web.Framework.Mvc.ModelBinding;
 
@@ -11,9 +10,6 @@ public record BannerModel : BaseNopEntityModel
     public BannerModel()
     {
         AvailableCategories = new List<SelectListItem>();
-        AvailableProducts = new List<SelectListItem>();
-        AvailableLinkTypes = new List<SelectListItem>();
-        AvailablePageNames = new List<SelectListItem>();
     }
 
     public int BannerId => Id;
@@ -34,29 +30,17 @@ public record BannerModel : BaseNopEntityModel
     [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.RedirectUrl")]
     public string RedirectUrl { get; set; }
 
-    [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.LinkType")]
-    public BannerLinkType LinkType { get; set; }
-
-    [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.LinkEntityId")]
-    public int LinkEntityId { get; set; }
-
     [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.DisplayOrder")]
     public int DisplayOrder { get; set; }
 
     [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.IsActive")]
     public bool IsActive { get; set; }
 
-    [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.PageName")]
-    public BannerPageName PageName { get; set; }
-
     [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.ShowOnHomePage")]
     public bool ShowOnHomePage { get; set; }
 
     [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.CategoryId")]
     public int CategoryId { get; set; }
-
-    [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.ProductId")]
-    public int ProductId { get; set; }
 
     [NopResourceDisplayName("Plugins.Widgets.BannerManagement.Fields.CreatedOnUtc")]
     public DateTime CreatedOnUtc { get; set; }
@@ -73,10 +57,4 @@ public record BannerModel : BaseNopEntityModel
     public string StatusBadgeClass { get; set; }
 
     public IList<SelectListItem> AvailableCategories { get; set; }
-
-    public IList<SelectListItem> AvailableProducts { get; set; }
-
-    public IList<SelectListItem> AvailableLinkTypes { get; set; }
-
-    public IList<SelectListItem> AvailablePageNames { get; set; }
 }

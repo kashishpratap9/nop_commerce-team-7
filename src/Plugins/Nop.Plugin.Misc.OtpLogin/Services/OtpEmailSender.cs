@@ -8,8 +8,6 @@ namespace Nop.Plugin.Misc.OtpLogin.Services;
 /// <summary>
 /// Dedicated SMTP configuration for the OTP login flow.
 /// Read from appsettings.json under the "OtpEmail" section.
-/// Independent of the nopCommerce admin email account so OTP
-/// delivery survives admin email reconfiguration.
 /// </summary>
 public class OtpEmailOptions
 {
@@ -60,18 +58,12 @@ public class OtpEmailSender : IOtpEmailSender
             message.Subject = subject;
             message.Body = new TextPart("html") { Text = htmlBody };
 
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             using var smtp = new SmtpClient();
-
-            // Port 587 → STARTTLS, Port 465 → SSL, anything else → auto
-            var secureOption = _options.Port == 465
-                ? SecureSocketOptions.SslOnConnect
-                : SecureSocketOptions.StartTls;
-
-            await smtp.ConnectAsync(_options.Host, _options.Port, secureOption, cts.Token);
-            await smtp.AuthenticateAsync(_options.Username, _options.Password, cts.Token);
-            await smtp.SendAsync(message, cts.Token);
-            await smtp.DisconnectAsync(true, cts.Token);
+            // Use CancellationToken.None so no external cancellation interferes
+            await smtp.ConnectAsync(_options.Host, _options.Port, SecureSocketOptions.Auto, CancellationToken.None);
+            await smtp.AuthenticateAsync(_options.Username, _options.Password, CancellationToken.None);
+            await smtp.SendAsync(message, CancellationToken.None);
+            await smtp.DisconnectAsync(true, CancellationToken.None);
 
             _logger.LogInformation("OTP email sent to {To} via MailKit SMTP {Host}:{Port}",
                 toEmail, _options.Host, _options.Port);
