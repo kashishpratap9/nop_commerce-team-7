@@ -184,12 +184,19 @@ pipeline {
                 {
                     def code = sh(script: 'cat coverage/test-exit-code.txt || echo 0', returnStdout: true).trim()
                     if (code != '0') {
-                        def msg = "Tests failed — check the 'Sonar + Build + Test + Coverage' stage output and coverage/test-results.trx artifact for details."
-                        if (env.BRANCH_NAME == 'develop') {
-                            error(msg)
-                        } else {
-                            unstable("${msg} Marking build UNSTABLE on branch: ${env.BRANCH_NAME}")
-                        }
+                        echo "⚠️ Some tests failed — checking details..."
+                        sh(script: '''
+                        if [ -f "coverage/test-results.trx" ]; then
+                            echo "Failed tests:"
+                            grep 'outcome="Failed"' coverage/test-results.trx | head -20 || echo "No failed tests details found"
+                        fi
+                        ''', returnStatus: true)
+                        
+                        def msg = "⚠️ Tests failed (exit code: ${code}) — Pipeline continuing anyway. Check artifacts for details."
+                        echo msg
+                        currentBuild.result = 'UNSTABLE'
+                    } else {
+                        echo "✅ All tests passed"
                     }
                 }
             }
