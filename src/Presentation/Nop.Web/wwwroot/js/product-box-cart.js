@@ -192,7 +192,17 @@
             data: postData,
             success: function (response) {
                 if (response.redirect) {
-                    location.href = response.redirect;
+                    // If triggered from inside the chatbot widget, open in a new tab
+                    // so the current page (and the chatbot panel) is preserved.
+                    if ($btn.closest('#search-bot-widget').length) {
+                        window.open(response.redirect, '_blank', 'noopener,noreferrer');
+                        $btn.prop('disabled', false);
+                        document.dispatchEvent(new CustomEvent('searchbot:productRedirect', {
+                            detail: { productName: $btn.data('product-name') || '' }
+                        }));
+                    } else {
+                        location.href = response.redirect;
+                    }
                     return;
                 }
                 if (response.success === true || response.updatetopcartsectionhtml) {

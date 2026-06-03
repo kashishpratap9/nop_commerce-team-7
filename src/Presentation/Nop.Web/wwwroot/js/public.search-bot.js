@@ -68,25 +68,68 @@
             '</p>';
     }
 
+    function appendConfirmation(productName) {
+        var msg = document.createElement('p');
+        msg.className = 'search-bot-cart-confirm';
+        msg.textContent = '\u2705 ' + productName + ' added to your cart!';
+        results.appendChild(msg);
+        msg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
     function renderProducts(products) {
         if (!products || products.length === 0) { showFallback(); return; }
 
+        var FALLBACK_IMG = '/images/thumbs/default-image_120.jpeg';
         var html = '<ul class="search-bot-product-list">';
         products.forEach(function (p) {
-            var name       = p.name       || p.Name       || '';
-            var imageUrl   = p.imageUrl   || p.ImageUrl   || '';
-            var price      = p.price      || p.Price      || '';
-            var productUrl = p.productUrl || p.ProductUrl || '#';
+            var id               = p.id               || p.Id               || 0;
+            var name             = p.name             || p.Name             || '';
+            var imageUrl         = p.imageUrl         || p.ImageUrl         || FALLBACK_IMG;
+            var price            = p.price            || p.Price            || '';
+            var productUrl       = p.productUrl       || p.ProductUrl       || '#';
+            var description      = p.description      || p.Description      || '';
+            var inStock          = p.inStock !== false && p.InStock !== false;
+            var requiresSelection = p.requiresSelection === true || p.RequiresSelection === true;
+            var addToCartUrl = '/addproducttocart/catalog/' + id + '/1/1';
+
+            if (description.length > 110) {
+                description = description.slice(0, 110).trimEnd() + '\u2026';
+            }
+
             html +=
                 '<li class="search-bot-product">' +
-                    '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '">' +
-                        '<img class="search-bot-product-img" src="' + escapeHtml(imageUrl) +
-                            '" alt="' + escapeHtml(name) + '" loading="lazy" />' +
-                        '<div class="search-bot-product-info">' +
-                            '<span class="search-bot-product-name">' + escapeHtml(name) + '</span>' +
-                            '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
+                    '<article class="product-item" data-productid="' + id + '">' +
+                        '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '" target="_blank" rel="noopener noreferrer">' +
+                            '<img class="search-bot-product-img"' +
+                                ' src="' + escapeHtml(imageUrl) + '"' +
+                                ' alt="' + escapeHtml(name) + '"' +
+                                ' loading="lazy"' +
+                                ' onerror="this.onerror=null;this.src=\'' + FALLBACK_IMG + '\'"' +
+                            '/>' +
+                            '<div class="search-bot-product-info">' +
+                                '<span class="search-bot-product-name">' + escapeHtml(name) + '</span>' +
+                                (description ? '<span class="search-bot-product-desc">' + escapeHtml(description) + '</span>' : '') +
+                                '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
+                            '</div>' +
+                        '</a>' +
+                        '<div class="search-bot-product-actions">' +
+                            '<a class="button-2 search-bot-view-details"' +
+                                ' href="' + escapeHtml(productUrl) + '"' +
+                                ' target="_blank" rel="noopener noreferrer">View Details</a>' +
+                            (requiresSelection
+                                ? '<a class="button-2 search-bot-select-options"' +
+                                      ' href="' + escapeHtml(productUrl) + '"' +
+                                      ' target="_blank" rel="noopener noreferrer">Select Options</a>'
+                                : inStock
+                                    ? '<button type="button"' +
+                                          ' class="button-2 product-box-add-to-cart-button"' +
+                                          ' data-addtocart-url="' + escapeHtml(addToCartUrl) + '"' +
+                                          ' data-productid="' + id + '"' +
+                                          ' data-product-name="' + escapeHtml(name) + '">Add to cart</button>'
+                                    : '<button type="button" class="button-2 search-bot-out-of-stock" disabled>Out of Stock</button>'
+                            ) +
                         '</div>' +
-                    '</a>' +
+                    '</article>' +
                 '</li>';
         });
         html += '</ul>';
@@ -101,6 +144,37 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
     }
+
+    // ── Cart-add confirmation ─────────────────────────────────────────────────
+    results.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('.product-box-add-to-cart-button');
+        if (!btn) return;
+        var productName = btn.getAttribute('data-product-name') || '';
+        if (!productName) return;
+        // Wrap displayBarNotification to catch a direct-add success notification.
+        // It is restored immediately when called (success) or when a redirect fires.
+        var orig = window.displayBarNotification;
+        window.displayBarNotification = function (message, type, timeout) {
+            window.displayBarNotification = orig;
+            if (typeof orig === 'function') orig.apply(this, arguments);
+            if (type === 'success') appendConfirmation(productName);
+        };
+    });
+
+    // When product-box-cart.js opens a new tab (product has required attributes),
+    // restore the notification wrapper and show an informational chatbot message.
+    document.addEventListener('searchbot:productRedirect', function (e) {
+        // Restore the notification wrapper if it was set but never fired.
+        if (window.displayBarNotification && window.displayBarNotification._isChatbotWrapper) {
+            window.displayBarNotification = window.displayBarNotification._orig;
+        }
+        var name = (e.detail && e.detail.productName) || 'This product';
+        var msg = document.createElement('p');
+        msg.className = 'search-bot-cart-confirm search-bot-cart-confirm--info';
+        msg.textContent = '\uD83D\uDD17 ' + name + ' requires options — select them in the new tab to add to cart.';
+        results.appendChild(msg);
+        msg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
 
     // ── Search ───────────────────────────────────────────────────────────────
 
