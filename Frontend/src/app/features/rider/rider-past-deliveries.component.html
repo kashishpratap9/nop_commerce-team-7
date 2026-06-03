@@ -39,20 +39,53 @@
   <!-- Error -->
   <div *ngIf="!loading && errorMessage" class="error-card glass">{{ errorMessage }}</div>
 
+  <!-- Sort & Price Filter (visible once results load) -->
+  <section *ngIf="!loading && !errorMessage && items.length > 0" class="sort-filter-bar glass">
+    <div class="sort-group">
+      <span class="bar-label">Sort by</span>
+      <div class="sort-btn-group">
+        <button class="sort-btn" [class.active]="sortOption === 'relevance'" (click)="setSort('relevance')">Relevance</button>
+        <button class="sort-btn" [class.active]="sortOption === 'price-asc'" (click)="setSort('price-asc')">Price: Low to High</button>
+        <button class="sort-btn" [class.active]="sortOption === 'price-desc'" (click)="setSort('price-desc')">Price: High to Low</button>
+      </div>
+    </div>
+    <div class="price-group">
+      <span class="bar-label">Earnings Range (Rs)</span>
+      <div class="price-range-inputs">
+        <input type="number" class="price-input" [(ngModel)]="priceMin" placeholder="Min" min="0" />
+        <span class="price-sep">–</span>
+        <input type="number" class="price-input" [(ngModel)]="priceMax" placeholder="Max" min="0" />
+        <button class="btn-apply" (click)="applyPriceFilter()">Apply</button>
+        <button *ngIf="hasPriceFilter" class="btn-clear-price" (click)="clearPriceFilter()" title="Clear price filter">✕</button>
+      </div>
+    </div>
+  </section>
+
   <!-- Results summary -->
   <div *ngIf="!loading && !errorMessage" class="results-summary">
-    {{ totalCount }} {{ totalCount === 1 ? 'delivery' : 'deliveries' }} found
+    <ng-container *ngIf="displayedItems().length < items.length; else fullCount">
+      Showing {{ displayedItems().length }} of {{ items.length }} on this page &mdash; {{ totalCount }} total
+    </ng-container>
+    <ng-template #fullCount>
+      {{ totalCount }} {{ totalCount === 1 ? 'delivery' : 'deliveries' }} found
+    </ng-template>
   </div>
 
-  <!-- Empty state -->
+  <!-- Empty state — no API results -->
   <div *ngIf="!loading && !errorMessage && items.length === 0" class="empty-card glass">
     <p>No deliveries found for the selected filters.</p>
     <p class="sub">Complete your first delivery to see history here.</p>
   </div>
 
+  <!-- Empty state — price filter hid all results -->
+  <div *ngIf="!loading && !errorMessage && items.length > 0 && displayedItems().length === 0" class="empty-card glass">
+    <p>No deliveries match the selected price range.</p>
+    <p class="sub"><button class="link-btn" (click)="clearPriceFilter()">Clear price filter</button> to show all results.</p>
+  </div>
+
   <!-- Delivery cards -->
-  <ul *ngIf="!loading && items.length > 0" class="delivery-list">
-    <li *ngFor="let item of items" class="delivery-card glass">
+  <ul *ngIf="!loading && displayedItems().length > 0" class="delivery-list">
+    <li *ngFor="let item of displayedItems()" class="delivery-card glass">
       <div class="card-top">
         <div class="order-id">
           <span class="label">Order</span>
