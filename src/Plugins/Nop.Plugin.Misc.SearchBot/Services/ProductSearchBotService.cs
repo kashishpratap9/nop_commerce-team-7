@@ -250,14 +250,40 @@ public class ProductSearchBotService : IProductSearchBotService
                     ContainsWord(p.ShortDescription ?? "", w) ||
                     ContainsWord(p.FullDescription  ?? "", w))).ToList();
 
-            filtered = andPass.Count > 0
-                ? andPass
+            if (andPass.Count > 0)
+            {
+                filtered = andPass;
+            }
+            else
+            {
                 // OR fallback: any word matches (whole word)
-                : rawProducts.Where(p =>
+                var orPass = rawProducts.Where(p =>
                     kwWords.Any(w =>
                         ContainsWord(p.Name, w) ||
                         ContainsWord(p.ShortDescription ?? "", w) ||
-                        ContainsWord(p.FullDescription  ?? "", w)));
+                        ContainsWord(p.FullDescription  ?? "", w))).ToList();
+
+                if (orPass.Count > 0)
+                {
+                    filtered = orPass;
+                }
+                else
+                {
+                    // Final fallback: case-insensitive substring match on product name
+                    // This catches searches like "smartwatch" matching "Nebula Smartwatch"
+                    filtered = rawProducts.Where(p =>
+                        kwWords.Any(w =>
+                            p.Name.Contains(w, StringComparison.OrdinalIgnoreCase) ||
+                            (p.ShortDescription ?? "").Contains(w, StringComparison.OrdinalIgnoreCase) ||
+                            (p.FullDescription  ?? "").Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
+                    
+                    if (filtered.Count() > 0)
+                    {
+                        _logger.LogInformation("[SearchBot] Using substring fallback for '{K}' → {Count} products", 
+                            attrs.Keywords, filtered.Count());
+                    }
+                }
+            }
         }
 
         // Step 5b â€” Soft color filter (skip if it eliminates all results)
@@ -307,13 +333,15 @@ public class ProductSearchBotService : IProductSearchBotService
             if (description.Length > 100)
                 description = description.Substring(0, 100) + "...";
             
-            // Build product URL: include product ID for guaranteed routing resolution
-            string productUrl = $"/p?productId={p.Id}";
-            if (!string.IsNullOrEmpty(seName))
+            // Build product URL using seName (SEO-friendly name)
+            // If no seName exists, generate slug from product name
+            string productUrl;
+            if (string.IsNullOrEmpty(seName))
             {
-                // Include SEO-friendly name with product ID for better URLs and reliable routing
-                productUrl = $"/{seName}?productId={p.Id}";
+                // Generate URL-friendly slug from product name
+                seName = GenerateSlug(p.Name);
             }
+            productUrl = $"/{seName}";
             
             results.Add(new BotProductResult
             {
@@ -618,5 +646,18 @@ public class ProductSearchBotService : IProductSearchBotService
         var words = input.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                          .Where(w => !fillers.Contains(w)).ToArray();
         return words.Length > 0 ? string.Join(" ", words) : input;
+    }
+
+    private static string GenerateSlug(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return "product";
+        
+        // Convert to lowercase and replace spaces with hyphens
+        text = text.ToLowerInvariant().Trim();
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"[^a-z0-9\s-]", "");
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", "-");
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"-+", "-");
+        return text.Trim('-');
     }
 }
