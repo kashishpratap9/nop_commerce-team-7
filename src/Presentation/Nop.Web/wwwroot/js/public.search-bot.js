@@ -80,7 +80,7 @@
             var productUrl  = p.productUrl  || p.ProductUrl  || '#';
             html +=
                 '<li class="search-bot-product">' +
-                    '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '" target="_blank" rel="noopener noreferrer">' +
+                    '<div class="search-bot-product-content">' +
                         '<img class="search-bot-product-img" src="' + escapeHtml(imageUrl) +
                             '" alt="' + escapeHtml(name) + '" loading="lazy" />' +
                         '<div class="search-bot-product-info">' +
@@ -88,6 +88,9 @@
                             '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
                             (description ? '<span class="search-bot-product-description">' + escapeHtml(description) + '</span>' : '') +
                         '</div>' +
+                    '</div>' +
+                    '<a class="search-bot-view-details-btn" href="' + escapeHtml(productUrl) + '" target="_blank" rel="noopener noreferrer">' +
+                        'View Details →' +
                     '</a>' +
                 '</li>';
         });
