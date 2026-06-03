@@ -62,8 +62,7 @@ public class OtpSessionTimeoutTests
 
     private static string Hash(string value)
     {
-        using var sha = SHA256.Create();
-        var data = sha.ComputeHash(Encoding.UTF8.GetBytes(value));
+        var data = SHA256.HashData(Encoding.UTF8.GetBytes(value));
         return Convert.ToHexString(data);
     }
 
