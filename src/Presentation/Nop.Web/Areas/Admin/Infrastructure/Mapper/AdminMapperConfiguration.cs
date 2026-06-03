@@ -848,6 +848,7 @@ public partial class AdminMapperConfiguration : Profile, IOrderedMapperProfile
             .ForMember(model => model.Company, options => options.Ignore())
             .ForMember(model => model.Phone, options => options.Ignore())
             .ForMember(model => model.ZipPostalCode, options => options.Ignore())
+            .ForMember(model => model.IsRiderAvailable, options => options.Ignore())
             .ForMember(model => model.CreatedOn, options => options.Ignore())
             .ForMember(model => model.LastActivityDate, options => options.Ignore())
             .ForMember(model => model.CustomerRoleNames, options => options.Ignore())

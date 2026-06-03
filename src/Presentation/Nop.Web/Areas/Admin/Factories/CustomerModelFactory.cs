@@ -698,6 +698,7 @@ public partial class CustomerModelFactory : ICustomerModelFactory
                 model.DisplayRegisteredInStore = model.Id > 0 && !string.IsNullOrEmpty(model.RegisteredInStore) &&
                                                  (await _storeService.GetAllStoresAsync()).Select(x => x.Id).Count() > 1;
                 model.CreatedOn = await _dateTimeHelper.ConvertToUserTimeAsync(customer.CreatedOnUtc, DateTimeKind.Utc);
+                model.IsRiderAvailable = await _genericAttributeService.GetAttributeAsync<bool>(customer, NopCustomerDefaults.RiderAvailabilityAttribute);
 
                 model.MustChangePassword = customer.MustChangePassword;
 

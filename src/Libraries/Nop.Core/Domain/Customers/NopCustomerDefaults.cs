@@ -161,6 +161,11 @@ public static partial class NopCustomerDefaults
     public static string SelectedMultiFactorAuthenticationProviderAttribute => "SelectedMultiFactorAuthProvider";
 
     /// <summary>
+    /// Gets a name of generic attribute to store rider availability
+    /// </summary>
+    public static string RiderAvailabilityAttribute => "RiderAvailability";
+
+    /// <summary>
     /// Gets a name of session key
     /// </summary>
     public static string CustomerMultiFactorAuthenticationInfo => "CustomerMultiFactorAuthenticationInfo";

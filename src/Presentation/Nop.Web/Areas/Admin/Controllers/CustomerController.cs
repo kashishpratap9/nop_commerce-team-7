@@ -626,6 +626,7 @@ public partial class CustomerController : BaseAdminController
                 }
 
                 await _customerService.UpdateCustomerAsync(customer);
+                await _genericAttributeService.SaveAttributeAsync(customer, NopCustomerDefaults.RiderAvailabilityAttribute, model.IsRiderAvailable);
 
                 //ensure that a customer with a vendor associated is not in "Administrators" role
                 //otherwise, he won't have access to the other functionality in admin area

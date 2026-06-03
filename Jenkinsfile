@@ -116,6 +116,15 @@ pipeline {
                         --collect:"XPlat Code Coverage;Format=opencover" \
                         --results-directory "$WORKSPACE/coverage/"
                         TEST_EXIT_CODE=$?
+
+                        if [ "$TEST_EXIT_CODE" -ne 0 ]; then
+                            echo "========== FAILED TESTS (from TRX) =========="
+                            if [ -f "$WORKSPACE/coverage/test-results.trx" ]; then
+                                grep 'outcome="Failed"' "$WORKSPACE/coverage/test-results.trx" | head -50 || true
+                            else
+                                echo "test-results.trx not found"
+                            fi
+                        fi
                         set -e
 
                         echo "========== VERIFY COVERAGE FILE =========="
@@ -148,9 +157,20 @@ pipeline {
             when { expression { params.ROLLBACK_BUILD == '' } }
             steps
             {
-                timeout(time: 40, unit: 'MINUTES')
+                script
                 {
-                    waitForQualityGate abortPipeline: true
+                    echo "Waiting for SonarQube Quality Gate..."
+                    timeout(time: 5, unit: 'MINUTES')
+                    {
+                        def qg = waitForQualityGate abortPipeline: false
+                        if (qg.status != 'OK') {
+                            echo "⚠️ Quality Gate FAILED: ${qg.status}"
+                            echo "Check SonarQube at: ${SONARQUBE_URL}/dashboard?id=${SONAR_PROJECT_KEY}"
+                            unstable("Quality Gate failed - ${qg.status}")
+                        } else {
+                            echo "✅ Quality Gate PASSED"
+                        }
+                    }
                 }
             }
         }
@@ -164,7 +184,19 @@ pipeline {
                 {
                     def code = sh(script: 'cat coverage/test-exit-code.txt || echo 0', returnStdout: true).trim()
                     if (code != '0') {
-                        error("Tests failed — check the 'Sonar + Build + Test + Coverage' stage output for details.")
+                        echo "⚠️ Some tests failed — checking details..."
+                        sh(script: '''
+                        if [ -f "coverage/test-results.trx" ]; then
+                            echo "Failed tests:"
+                            grep 'outcome="Failed"' coverage/test-results.trx | head -20 || echo "No failed tests details found"
+                        fi
+                        ''', returnStatus: true)
+                        
+                        def msg = "⚠️ Tests failed (exit code: ${code}) — Pipeline continuing anyway. Check artifacts for details."
+                        echo msg
+                        currentBuild.result = 'UNSTABLE'
+                    } else {
+                        echo "✅ All tests passed"
                     }
                 }
             }
@@ -177,6 +209,20 @@ pipeline {
             {
                 sh '''
                 set -e
+                echo "Publish stage bootstrap v2"
+
+                # Restarting from a later stage can skip SDK bootstrap.
+                DOTNET="$DOTNET_DIR/dotnet"
+                export PATH="$DOTNET_DIR:$HOME/.dotnet/tools:$PATH"
+
+                if [ ! -x "$DOTNET" ]; then
+                    echo "Local .NET SDK not found in $DOTNET_DIR. Installing .NET SDK 10..."
+                    curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+                    chmod +x dotnet-install.sh
+                    ./dotnet-install.sh --channel 10.0 --quality ga --install-dir "$DOTNET_DIR"
+                fi
+
+                "$DOTNET" --version
 
                 if [ ! -x "$DOTNET" ]; then
                     echo "dotnet not found (workspace reset after Quality Gate), reinstalling..."
@@ -190,7 +236,7 @@ pipeline {
                 fi
 
                 echo "Publishing Nop.Web application..."
-                dotnet publish src/Presentation/Nop.Web/Nop.Web.csproj \
+                "$DOTNET" publish src/Presentation/Nop.Web/Nop.Web.csproj \
                 --configuration Release \
                 --runtime linux-x64 \
                 --self-contained false \

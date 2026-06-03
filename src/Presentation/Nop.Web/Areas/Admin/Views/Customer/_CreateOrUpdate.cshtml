@@ -26,6 +26,9 @@
     const string hideBackInStockSubscriptionsBlockAttributeName = "CustomerPage.HideBackInStockSubscriptionsBlock";
     var hideBackInStockSubscriptionsBlock = await genericAttributeService.GetAttributeAsync<bool>(customer, hideBackInStockSubscriptionsBlockAttributeName, defaultValue: true);
 
+    const string hideRiderAvailabilityBlockAttributeName = "CustomerPage.HideRiderAvailabilityBlock";
+    var hideRiderAvailabilityBlock = await genericAttributeService.GetAttributeAsync<bool>(customer, hideRiderAvailabilityBlockAttributeName);
+
     const string hideRewardPointsBlockAttributeName = "CustomerPage.HideRewardPointsBlock";
     var hideRewardPointsBlock = await genericAttributeService.GetAttributeAsync<bool>(customer, hideRewardPointsBlockAttributeName, defaultValue: true);
 
@@ -56,6 +59,7 @@
                         <nop-card asp-name="customer-impersonate" asp-icon="fas fa-shopping-basket" asp-title="@T("Admin.Customers.Customers.Impersonate")" asp-hide-block-attribute-name="@hidePlaceOrderBlockAttributeName" asp-hide="@hidePlaceOrderBlock" asp-advanced="true">@await Html.PartialAsync("_CreateOrUpdate.Impersonate", Model)</nop-card>
                     }
                     <nop-card asp-name="customer-backinstock" asp-icon="fas fa-square-plus" asp-title="@T("Admin.Customers.Customers.BackInStockSubscriptions")" asp-hide-block-attribute-name="@hideBackInStockSubscriptionsBlockAttributeName" asp-hide="@hideBackInStockSubscriptionsBlock" asp-advanced="true">@await Html.PartialAsync("_CreateOrUpdate.BackInStockSubscriptions", Model)</nop-card>
+                    <nop-card asp-name="customer-rider-availability" asp-icon="fas fa-motorcycle" asp-title="Rider Availability" asp-hide-block-attribute-name="@hideRiderAvailabilityBlockAttributeName" asp-hide="@hideRiderAvailabilityBlock" asp-advanced="true">@await Html.PartialAsync("_CreateOrUpdate.RiderAvailability", Model)</nop-card>
                 }
 
                 @if (Model.DisplayRewardPointsHistory)

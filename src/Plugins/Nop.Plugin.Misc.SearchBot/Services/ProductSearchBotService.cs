@@ -254,14 +254,40 @@ public class ProductSearchBotService : IProductSearchBotService
                     ContainsWord(p.ShortDescription ?? "", w) ||
                     ContainsWord(p.FullDescription  ?? "", w))).ToList();
 
-            filtered = andPass.Count > 0
-                ? andPass
+            if (andPass.Count > 0)
+            {
+                filtered = andPass;
+            }
+            else
+            {
                 // OR fallback: any word matches (whole word)
-                : rawProducts.Where(p =>
+                var orPass = rawProducts.Where(p =>
                     kwWords.Any(w =>
                         ContainsWord(p.Name, w) ||
                         ContainsWord(p.ShortDescription ?? "", w) ||
-                        ContainsWord(p.FullDescription  ?? "", w)));
+                        ContainsWord(p.FullDescription  ?? "", w))).ToList();
+
+                if (orPass.Count > 0)
+                {
+                    filtered = orPass;
+                }
+                else
+                {
+                    // Final fallback: case-insensitive substring match on product name
+                    // This catches searches like "smartwatch" matching "Nebula Smartwatch"
+                    filtered = rawProducts.Where(p =>
+                        kwWords.Any(w =>
+                            p.Name.Contains(w, StringComparison.OrdinalIgnoreCase) ||
+                            (p.ShortDescription ?? "").Contains(w, StringComparison.OrdinalIgnoreCase) ||
+                            (p.FullDescription  ?? "").Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
+                    
+                    if (filtered.Count() > 0)
+                    {
+                        _logger.LogInformation("[SearchBot] Using substring fallback for '{K}' → {Count} products", 
+                            attrs.Keywords, filtered.Count());
+                    }
+                }
+            }
         }
 
         // Step 5b â€” Soft color filter (skip if it eliminates all results)
@@ -309,13 +335,23 @@ public class ProductSearchBotService : IProductSearchBotService
             var seName = await _urlRecordService.GetSeNameAsync(p);
             var attrMappings  = await _productAttributeService.GetProductAttributeMappingsByProductIdAsync(p.Id);
             var requiresSelection = attrMappings.Any(a => a.AttributeControlType != AttributeControlType.ReadonlyCheckboxes);
+
+            var description = p.ShortDescription ?? "";
+            if (description.Length > 100)
+                description = description.Substring(0, 100) + "...";
+
+            if (string.IsNullOrEmpty(seName))
+                seName = GenerateSlug(p.Name);
+            var productUrl = $"/{seName}";
+
             results.Add(new BotProductResult
             {
                 Id                = p.Id,
                 Name              = p.Name,
                 ImageUrl          = imageUrl,
                 Price             = p.Price.ToString("C"),
-                ProductUrl        = $"/product/{(string.IsNullOrEmpty(seName) ? p.Id.ToString() : seName)}",
+                Description       = description,
+                ProductUrl        = productUrl,
                 RequiresSelection = requiresSelection
             });
         }
@@ -612,5 +648,18 @@ public class ProductSearchBotService : IProductSearchBotService
         var words = input.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                          .Where(w => !fillers.Contains(w)).ToArray();
         return words.Length > 0 ? string.Join(" ", words) : input;
+    }
+
+    private static string GenerateSlug(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return "product";
+        
+        // Convert to lowercase and replace spaces with hyphens
+        text = text.ToLowerInvariant().Trim();
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"[^a-z0-9\s-]", "");
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", "-");
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"-+", "-");
+        return text.Trim('-');
     }
 }

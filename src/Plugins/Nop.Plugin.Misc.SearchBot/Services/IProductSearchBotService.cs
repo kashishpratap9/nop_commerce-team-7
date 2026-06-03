@@ -7,6 +7,7 @@ public sealed class BotProductResult
     public string Name               { get; init; }
     public string ImageUrl           { get; init; }
     public string Price              { get; init; }
+    public string Description        { get; init; }
     public string ProductUrl         { get; init; }
     /// <summary>
     /// True when the product has non-readonly attributes (e.g. size, colour).
