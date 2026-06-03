@@ -1,6 +1,8 @@
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using System.Security.Cryptography;
+using System.Text;
 using Nop.Core.Domain.Customers;
 using Nop.Plugin.Misc.OtpLogin.Controllers;
 using Nop.Plugin.Misc.OtpLogin.Services;
@@ -50,8 +52,19 @@ public class OtpSessionTimeoutTests
         {
             Type = "email", Email = email
         });
-        return (OtpControllerTestHarness.Get<string>(r.Value, "sessionId"),
-                OtpControllerTestHarness.Get<string>(r.Value, "demoCode"));
+
+        var sessionId = OtpControllerTestHarness.Get<string>(r.Value, "sessionId");
+        const string knownCode = "123456";
+        OtpControllerTestHarness.SetStoredField(sessionId, "CodeHash", Hash(knownCode));
+
+        return (sessionId, knownCode);
+    }
+
+    private static string Hash(string value)
+    {
+        using var sha = SHA256.Create();
+        var data = sha.ComputeHash(Encoding.UTF8.GetBytes(value));
+        return Convert.ToHexString(data);
     }
 
     // ── AC 3: Session validity tracked on backend ────────────────────────────

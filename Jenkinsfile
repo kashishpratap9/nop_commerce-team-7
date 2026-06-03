@@ -222,6 +222,17 @@ pipeline {
                     ls -lh publish/Plugins/Misc.OtpLogin/Nop.Plugin.Misc.OtpLogin.dll
                 else
                     echo "✗ CRITICAL: Plugin DLL missing!"
+                    exit 1
+                fi
+
+                echo ""
+                echo "✓ Checking Search Bot plugin DLL..."
+                if [ -f "publish/Plugins/Misc.SearchBot/Nop.Plugin.Misc.SearchBot.dll" ]; then
+                    echo "✓ Search Bot plugin DLL found"
+                    ls -lh publish/Plugins/Misc.SearchBot/Nop.Plugin.Misc.SearchBot.dll
+                else
+                    echo "✗ CRITICAL: Search Bot plugin DLL missing!"
+                    exit 1
                 fi
 
                 echo ""

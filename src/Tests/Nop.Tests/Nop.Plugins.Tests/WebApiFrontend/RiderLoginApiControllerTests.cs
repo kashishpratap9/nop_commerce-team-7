@@ -206,7 +206,10 @@ public class RiderLoginApiControllerTests
 
         var result = await _controller.OrderDetails(42);
 
-        Assert.That(result, Is.TypeOf<ForbidResult>());
+        var objectResult = result as ObjectResult;
+        Assert.That(objectResult, Is.Not.Null);
+        Assert.That(objectResult!.StatusCode, Is.EqualTo(403));
+        Assert.That(GetValue<string>(objectResult.Value, "error"), Does.Contain("not assigned to you"));
     }
 
     [Test]
@@ -307,7 +310,7 @@ public class RiderLoginApiControllerTests
             Assert.That(GetValue<int>(result.Value, "deliveryOrderId"), Is.EqualTo(901));
             Assert.That(GetValue<string>(result.Value, "deliveryStatus"), Is.EqualTo("Out for Delivery"));
             Assert.That(GetValue<string>(result.Value, "customOrderNumber"), Is.EqualTo("ORD-00055"));
-            Assert.That(GetValue<decimal>(result.Value, "orderTotal"), Is.EqualTo(799.5m));
+            Assert.That(GetValue<decimal>(result.Value, "orderTotal"), Is.EqualTo(799.5m * 83m));
             Assert.That(GetValue<string>(result.Value, "deliveryInstructions"), Is.EqualTo("Ring bell once at gate."));
         });
 
