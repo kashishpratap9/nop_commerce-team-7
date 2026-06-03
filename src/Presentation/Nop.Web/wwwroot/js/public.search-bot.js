@@ -113,9 +113,9 @@
                             '</div>' +
                         '</a>' +
                         '<div class="search-bot-product-actions">' +
-                            '<a class="button-2 search-bot-view-details"' +
+                            '<a class="search-bot-view-details-btn"' +
                                 ' href="' + escapeHtml(productUrl) + '"' +
-                                ' target="_blank" rel="noopener noreferrer">View Details</a>' +
+                                ' target="_blank" rel="noopener noreferrer">View Details \u2192</a>' +
                             (requiresSelection
                                 ? '<a class="button-2 search-bot-select-options"' +
                                       ' href="' + escapeHtml(productUrl) + '"' +
