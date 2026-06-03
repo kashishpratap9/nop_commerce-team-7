@@ -178,12 +178,12 @@ pipeline {
                 sh '''
                 set -e
 
-                if [ ! -x "$DOTNET" ]; then
+                if [ ! -x "$DOTNET_ROOT/dotnet" ]; then
                     echo "dotnet not found (workspace reset after Quality Gate), reinstalling..."
                     curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
                     chmod +x dotnet-install.sh
                     ./dotnet-install.sh --channel 10.0 --install-dir "$DOTNET_DIR"
-                    if [ ! -x "$DOTNET" ]; then
+                    if [ ! -x "$DOTNET_ROOT/dotnet" ]; then
                         echo "ERROR: dotnet reinstall failed"
                         exit 1
                     fi
