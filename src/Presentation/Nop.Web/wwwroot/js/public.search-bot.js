@@ -16,6 +16,7 @@
     var input   = document.getElementById('search-bot-input');
     var submit  = document.getElementById('search-bot-submit');
     var results = document.getElementById('search-bot-results');
+    var savedProductIds = {};
 
     if (!widget) return;
 
@@ -73,10 +74,15 @@
 
         var html = '<ul class="search-bot-product-list">';
         products.forEach(function (p) {
+            var productId   = parseInt(p.id || p.Id || 0, 10) || 0;
             var name       = p.name       || p.Name       || '';
             var imageUrl   = p.imageUrl   || p.ImageUrl   || '';
             var price      = p.price      || p.Price      || '';
             var productUrl = p.productUrl || p.ProductUrl || '#';
+            var isSaved    = !!savedProductIds[productId];
+            var wishlistUrl = '/addproducttocart/catalog/' + productId + '/2/1';
+            var heartTitle = isSaved ? 'Saved to wishlist' : 'Save to Wishlist';
+
             html +=
                 '<li class="search-bot-product">' +
                     '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '">' +
@@ -87,6 +93,11 @@
                             '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
                         '</div>' +
                     '</a>' +
+                    '<button type="button" class="search-bot-wishlist-btn' + (isSaved ? ' is-active' : '') + '" ' +
+                        'data-productid="' + productId + '" data-addtowishlist-url="' + escapeHtml(wishlistUrl) + '" ' +
+                        'aria-label="' + escapeHtml(heartTitle) + '" title="' + escapeHtml(heartTitle) + '" ' + (isSaved ? 'disabled="disabled"' : '') + '>' +
+                        '<span class="search-bot-heart" aria-hidden="true">' + (isSaved ? '&#9829;' : '&#9825;') + '</span>' +
+                    '</button>' +
                 '</li>';
         });
         html += '</ul>';
@@ -151,6 +162,67 @@
     submit.addEventListener('click', doSearch);
     input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') doSearch();
+    });
+
+    results.addEventListener('click', function (e) {
+        var button = e.target.closest('.search-bot-wishlist-btn');
+        if (!button) return;
+
+        e.preventDefault();
+
+        // Prompt anonymous users to sign in before attempting to save.
+        var loginLink = document.querySelector('.header-links a[href^="/login"]');
+        if (loginLink) {
+            location.href = '/login?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+            return;
+        }
+
+        var productId = parseInt(button.getAttribute('data-productid'), 10) || 0;
+        var url = button.getAttribute('data-addtowishlist-url');
+        if (!productId || !url || button.disabled) return;
+
+        button.disabled = true;
+
+        var postData = {};
+        addAntiForgeryToken(postData);
+
+        $.ajax({
+            cache: false,
+            url: url,
+            type: 'POST',
+            data: postData,
+            success: function (response) {
+                if (response && response.redirect) {
+                    // nopCommerce returns a login redirect for anonymous users.
+                    location.href = response.redirect;
+                    return;
+                }
+
+                if (response && (response.success === true || response.updatetopwishlistsectionhtml)) {
+                    if (response.updatetopwishlistsectionhtml && window.AjaxCart && AjaxCart.topwishlistselector) {
+                        $(AjaxCart.topwishlistselector).html(response.updatetopwishlistsectionhtml);
+                    }
+
+                    savedProductIds[productId] = true;
+                    button.classList.add('is-active');
+                    button.setAttribute('title', 'Saved to wishlist');
+                    button.setAttribute('aria-label', 'Saved to wishlist');
+                    var heart = button.querySelector('.search-bot-heart');
+                    if (heart) heart.innerHTML = '&#9829;';
+                    return;
+                }
+
+                if (response && response.message && /login|sign\s*in/i.test(response.message)) {
+                    location.href = '/login?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
+                    return;
+                }
+
+                button.disabled = false;
+            },
+            error: function () {
+                button.disabled = false;
+            }
+        });
     });
 
 }());
