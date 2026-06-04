@@ -146,19 +146,11 @@
     }
 
     // ── Cart-add confirmation ─────────────────────────────────────────────────
-    results.addEventListener('click', function (e) {
-        var btn = e.target.closest && e.target.closest('.product-box-add-to-cart-button');
-        if (!btn) return;
-        var productName = btn.getAttribute('data-product-name') || '';
-        if (!productName) return;
-        // Wrap displayBarNotification to catch a direct-add success notification.
-        // It is restored immediately when called (success) or when a redirect fires.
-        var orig = window.displayBarNotification;
-        window.displayBarNotification = function (message, type, timeout) {
-            window.displayBarNotification = orig;
-            if (typeof orig === 'function') orig.apply(this, arguments);
-            if (type === 'success') appendConfirmation(productName);
-        };
+    // product-box-cart.js fires 'searchbot:cartAdded' after a successful add from
+    // within the widget — show the ✅ confirmation message in the chat panel.
+    document.addEventListener('searchbot:cartAdded', function (e) {
+        var name = (e.detail && e.detail.productName) || 'Item';
+        appendConfirmation(name);
     });
 
     // When product-box-cart.js opens a new tab (product has required attributes),

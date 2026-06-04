@@ -211,6 +211,12 @@
                     $qtyDisplay.text('1');
                     $plusBtn.prop('disabled', MAX_QTY <= 1);
                     $qtyControl.show();
+                    // Notify the search-bot widget so it can show a confirmation message
+                    if ($btn.closest('#search-bot-widget').length) {
+                        document.dispatchEvent(new CustomEvent('searchbot:cartAdded', {
+                            detail: { productName: $btn.data('product-name') || '' }
+                        }));
+                    }
                 } else {
                     $btn.prop('disabled', false);
                     if (response.message) {

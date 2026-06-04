@@ -14,8 +14,8 @@ public sealed class BotProductResult
     /// AddProductToCart_Catalog always redirects for such products; the chatbot
     /// should show "Select Options" instead of "Add to cart".
     /// </summary>
-    public bool   RequiresSelection  { get; init; }
-}
+    public bool   RequiresSelection  { get; init; }    /// <summary>False when the product is managed-stock with zero quantity.</summary>
+    public bool   InStock            { get; init; }}
 
 /// <summary>Overall response from the search bot.</summary>
 public sealed class SearchBotResponse

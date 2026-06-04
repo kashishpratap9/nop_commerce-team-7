@@ -344,6 +344,10 @@ public class ProductSearchBotService : IProductSearchBotService
                 seName = GenerateSlug(p.Name);
             var productUrl = $"/{seName}";
 
+            var inStock = p.ManageInventoryMethod != ManageInventoryMethod.ManageStock
+                          || p.StockQuantity > 0
+                          || p.AllowBackInStockSubscriptions;
+
             results.Add(new BotProductResult
             {
                 Id                = p.Id,
@@ -352,7 +356,8 @@ public class ProductSearchBotService : IProductSearchBotService
                 Price             = p.Price.ToString("C"),
                 Description       = description,
                 ProductUrl        = productUrl,
-                RequiresSelection = requiresSelection
+                RequiresSelection = requiresSelection,
+                InStock           = inStock
             });
         }
 
