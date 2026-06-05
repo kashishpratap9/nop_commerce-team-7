@@ -157,18 +157,21 @@ pipeline {
             when { expression { params.ROLLBACK_BUILD == '' } }
             steps
             {
-                script
+                withSonarQubeEnv('SonarHyd')
                 {
-                    echo "Waiting for SonarQube Quality Gate..."
-                    timeout(time: 5, unit: 'MINUTES')
+                    script
                     {
-                        def qg = waitForQualityGate abortPipeline: false
-                        if (qg.status != 'OK') {
-                            echo "⚠️ Quality Gate FAILED: ${qg.status}"
-                            echo "Check SonarQube at: ${SONARQUBE_URL}/dashboard?id=${SONAR_PROJECT_KEY}"
-                            unstable("Quality Gate failed - ${qg.status}")
-                        } else {
-                            echo "✅ Quality Gate PASSED"
+                        echo "Waiting for SonarQube Quality Gate..."
+                        timeout(time: 5, unit: 'MINUTES')
+                        {
+                            def qg = waitForQualityGate abortPipeline: false
+                            if (qg.status != 'OK') {
+                                echo "⚠️ Quality Gate FAILED: ${qg.status}"
+                                echo "Check SonarQube at: ${SONARQUBE_URL}/dashboard?id=${SONAR_PROJECT_KEY}"
+                                unstable("Quality Gate failed - ${qg.status}")
+                            } else {
+                                echo "✅ Quality Gate PASSED"
+                            }
                         }
                     }
                 }
