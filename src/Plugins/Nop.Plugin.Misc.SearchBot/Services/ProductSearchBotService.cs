@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Nop.Core;
+using Nop.Core.Domain.Catalog;
 using Nop.Services.Catalog;
 using Nop.Services.Media;
 using Nop.Services.Seo;
@@ -49,6 +50,7 @@ public class ProductSearchBotService : IProductSearchBotService
     private readonly IProductTagService               _productTagService;
     private readonly IPictureService                  _pictureService;
     private readonly IUrlRecordService                _urlRecordService;
+    private readonly IProductAttributeService         _productAttributeService;
     private readonly IStoreContext                    _storeContext;
     private readonly IConfiguration                   _configuration;
     private readonly ILogger<ProductSearchBotService> _logger;
@@ -60,19 +62,21 @@ public class ProductSearchBotService : IProductSearchBotService
         IProductTagService productTagService,
         IPictureService pictureService,
         IUrlRecordService urlRecordService,
+        IProductAttributeService productAttributeService,
         IStoreContext storeContext,
         IConfiguration configuration,
         ILogger<ProductSearchBotService> logger)
     {
-        _httpClientFactory  = httpClientFactory;
-        _productService     = productService;
-        _categoryService    = categoryService;
-        _productTagService  = productTagService;
-        _pictureService     = pictureService;
-        _urlRecordService   = urlRecordService;
-        _storeContext       = storeContext;
-        _configuration      = configuration;
-        _logger             = logger;
+        _httpClientFactory       = httpClientFactory;
+        _productService          = productService;
+        _categoryService         = categoryService;
+        _productTagService       = productTagService;
+        _pictureService          = pictureService;
+        _urlRecordService        = urlRecordService;
+        _productAttributeService = productAttributeService;
+        _storeContext            = storeContext;
+        _configuration           = configuration;
+        _logger                  = logger;
     }
 
     // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -329,28 +333,31 @@ public class ProductSearchBotService : IProductSearchBotService
             }
 
             var seName = await _urlRecordService.GetSeNameAsync(p);
+            var attrMappings  = await _productAttributeService.GetProductAttributeMappingsByProductIdAsync(p.Id);
+            var requiresSelection = attrMappings.Any(a => a.AttributeControlType != AttributeControlType.ReadonlyCheckboxes);
+
             var description = p.ShortDescription ?? "";
             if (description.Length > 100)
                 description = description.Substring(0, 100) + "...";
-            
-            // Build product URL using seName (SEO-friendly name)
-            // If no seName exists, generate slug from product name
-            string productUrl;
+
             if (string.IsNullOrEmpty(seName))
-            {
-                // Generate URL-friendly slug from product name
                 seName = GenerateSlug(p.Name);
-            }
-            productUrl = $"/{seName}";
-            
+            var productUrl = $"/{seName}";
+
+            var inStock = p.ManageInventoryMethod != ManageInventoryMethod.ManageStock
+                          || p.StockQuantity > 0
+                          || p.AllowBackInStockSubscriptions;
+
             results.Add(new BotProductResult
             {
-                Id           = p.Id,
-                Name         = p.Name,
-                ImageUrl     = imageUrl,
-                Price        = p.Price.ToString("C"),
-                Description  = description,
-                ProductUrl   = productUrl
+                Id                = p.Id,
+                Name              = p.Name,
+                ImageUrl          = imageUrl,
+                Price             = p.Price.ToString("C"),
+                Description       = description,
+                ProductUrl        = productUrl,
+                RequiresSelection = requiresSelection,
+                InStock           = inStock
             });
         }
 

@@ -9105,6 +9105,102 @@ html.font-large body { zoom: 1.143; }
   font-weight: 500;
 }
 
+.search-bot-product-desc {
+  font-size: 11px;
+  color: var(--text-muted, #7a748b);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.search-bot-product-actions {
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px 8px;
+  flex-wrap: wrap;
+}
+
+.search-bot-view-details {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  text-decoration: none;
+  background: var(--surface-alt-bg, #f0ecfb);
+  color: var(--primary-color, #7c4dff);
+  border: 1px solid var(--border-color, #dcd1ef);
+  transition: background 0.15s;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-bot-view-details:hover {
+  background: var(--border-color, #dcd1ef);
+}
+
+.search-bot-select-options {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  text-decoration: none;
+  background: var(--primary-color, #7c4dff);
+  color: #fff;
+  border: 1px solid var(--primary-color, #7c4dff);
+  transition: background 0.15s;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.search-bot-select-options:hover {
+  background: var(--primary-hover, #6d3ef7);
+  color: #fff;
+}
+
+.search-bot-product-actions .product-box-add-to-cart-button {
+  flex: 1;
+  font-size: 11px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  margin: 0;
+}
+
+.search-bot-out-of-stock {
+  flex: 1;
+  font-size: 11px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: not-allowed;
+  opacity: 0.55;
+  white-space: nowrap;
+}
+
+.search-bot-cart-confirm {
+  margin: 6px 4px 0;
+  padding: 7px 10px;
+  background: var(--success-bg, #e6f9f0);
+  color: var(--success-text, #1a7a4a);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  border: 1px solid var(--success-border, #b2e5ce);
+}
+
+.search-bot-cart-confirm--info {
+  background: var(--info-bg, #eff4ff);
+  color: var(--info-text, #3451b2);
+  border-color: var(--info-border, #c0cff7);
+}
+
+/* Alias used by feature/details-from-bot — same styling as search-bot-product-desc */
 .search-bot-product-description {
   font-size: 12px;
   color: var(--text-secondary, #666);

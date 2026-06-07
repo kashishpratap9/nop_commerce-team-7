@@ -69,39 +69,72 @@
             '</p>';
     }
 
+    function appendConfirmation(productName) {
+        var msg = document.createElement('p');
+        msg.className = 'search-bot-cart-confirm';
+        msg.textContent = '\u2705 ' + productName + ' added to your cart!';
+        results.appendChild(msg);
+        msg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
     function renderProducts(products) {
         if (!products || products.length === 0) { showFallback(); return; }
 
+        var FALLBACK_IMG = '/images/thumbs/default-image_120.jpeg';
         var html = '<ul class="search-bot-product-list">';
         products.forEach(function (p) {
-            var productId    = parseInt(p.id || p.Id || 0, 10) || 0;
-            var name        = p.name        || p.Name        || '';
-            var imageUrl    = p.imageUrl    || p.ImageUrl    || '';
-            var price       = p.price       || p.Price       || '';
-            var description = p.description || p.Description || '';
-            var productUrl  = p.productUrl  || p.ProductUrl  || '#';
-            var isSaved     = !!savedProductIds[productId];
-            var wishlistUrl = '/addproducttocart/catalog/' + productId + '/2/1';
-            var heartTitle  = isSaved ? 'Saved to wishlist' : 'Save to Wishlist';
+            var id               = p.id               || p.Id               || 0;
+            var productId        = parseInt(id, 10) || 0;
+            var name             = p.name             || p.Name             || '';
+            var imageUrl         = p.imageUrl         || p.ImageUrl         || FALLBACK_IMG;
+            var price            = p.price            || p.Price            || '';
+            var productUrl       = p.productUrl       || p.ProductUrl       || '#';
+            var description      = p.description      || p.Description      || '';
+            var inStock          = p.inStock !== false && p.InStock !== false;
+            var requiresSelection = p.requiresSelection === true || p.RequiresSelection === true;
+            var addToCartUrl     = '/addproducttocart/catalog/' + id + '/1/1';
+            var isSaved          = !!savedProductIds[productId];
+            var wishlistUrl      = '/addproducttocart/catalog/' + productId + '/2/1';
+            var heartTitle       = isSaved ? 'Saved to wishlist' : 'Save to Wishlist';
+
+            if (description.length > 110) {
+                description = description.slice(0, 110).trimEnd() + '\u2026';
+            }
             html +=
                 '<li class="search-bot-product">' +
-                    '<div class="search-bot-product-content">' +
-                        '<img class="search-bot-product-img" src="' + escapeHtml(imageUrl) +
-                            '" alt="' + escapeHtml(name) + '" loading="lazy" />' +
-                        '<div class="search-bot-product-info">' +
-                            '<span class="search-bot-product-name">' + escapeHtml(name) + '</span>' +
-                            '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
-                            (description ? '<span class="search-bot-product-description">' + escapeHtml(description) + '</span>' : '') +
+                    '<article class="product-item" data-productid="' + id + '">' +
+                        '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '" target="_blank" rel="noopener noreferrer">' +
+                            '<img class="search-bot-product-img"' +
+                                ' src="' + escapeHtml(imageUrl) + '"' +
+                                ' alt="' + escapeHtml(name) + '"' +
+                                ' loading="lazy"' +
+                                ' onerror="this.onerror=null;this.src=\'' + FALLBACK_IMG + '\'"' +
+                            '/>' +
+                            '<div class="search-bot-product-info">' +
+                                '<span class="search-bot-product-name">' + escapeHtml(name) + '</span>' +
+                                (description ? '<span class="search-bot-product-desc">' + escapeHtml(description) + '</span>' : '') +
+                                '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
+                            '</div>' +
+                        '</a>' +
+                        '<div class="search-bot-product-actions">' +
+                            '<a class="search-bot-view-details-btn"' +
+                                ' href="' + escapeHtml(productUrl) + '"' +
+                                ' target="_blank" rel="noopener noreferrer">View Details \u2192</a>' +
+                            (requiresSelection
+                                ? '<a class="button-2 search-bot-select-options"' +
+                                      ' href="' + escapeHtml(productUrl) + '"' +
+                                      ' target="_blank" rel="noopener noreferrer">Select Options</a>'
+                                : inStock
+                                    ? '<button type="button"' +
+                                          ' class="button-2 product-box-add-to-cart-button"' +
+                                          ' data-addtocart-url="' + escapeHtml(addToCartUrl) + '"' +
+                                          ' data-productid="' + id + '"' +
+                                          ' data-product-name="' + escapeHtml(name) + '">Add to cart</button>'
+                                    : '<button type="button" class="button-2 search-bot-out-of-stock" disabled>Out of Stock</button>'
+                            ) +
                         '</div>' +
-                    '</div>' +
-                    '<a class="search-bot-view-details-btn" href="' + escapeHtml(productUrl) + '" target="_blank" rel="noopener noreferrer">' +
-                        'View Details →' +
-                    '</a>' +
-                    '<button type="button" class="search-bot-wishlist-btn' + (isSaved ? ' is-active' : '') + '" ' +
-                        'data-productid="' + productId + '" data-addtowishlist-url="' + escapeHtml(wishlistUrl) + '" ' +
-                        'aria-label="' + escapeHtml(heartTitle) + '" title="' + escapeHtml(heartTitle) + '" ' + (isSaved ? 'disabled="disabled"' : '') + '>' +
-                        '<span class="search-bot-heart" aria-hidden="true">' + (isSaved ? '&#9829;' : '&#9825;') + '</span>' +
-                    '</button>' +
+                        '</div>' +
+                    '</article>' +
                 '</li>';
         });
         html += '</ul>';
@@ -116,6 +149,29 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
     }
+
+    // ── Cart-add confirmation ─────────────────────────────────────────────────
+    // product-box-cart.js fires 'searchbot:cartAdded' after a successful add from
+    // within the widget — show the ✅ confirmation message in the chat panel.
+    document.addEventListener('searchbot:cartAdded', function (e) {
+        var name = (e.detail && e.detail.productName) || 'Item';
+        appendConfirmation(name);
+    });
+
+    // When product-box-cart.js opens a new tab (product has required attributes),
+    // restore the notification wrapper and show an informational chatbot message.
+    document.addEventListener('searchbot:productRedirect', function (e) {
+        // Restore the notification wrapper if it was set but never fired.
+        if (window.displayBarNotification && window.displayBarNotification._isChatbotWrapper) {
+            window.displayBarNotification = window.displayBarNotification._orig;
+        }
+        var name = (e.detail && e.detail.productName) || 'This product';
+        var msg = document.createElement('p');
+        msg.className = 'search-bot-cart-confirm search-bot-cart-confirm--info';
+        msg.textContent = '\uD83D\uDD17 ' + name + ' requires options — select them in the new tab to add to cart.';
+        results.appendChild(msg);
+        msg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
 
     // ── Search ───────────────────────────────────────────────────────────────
 
