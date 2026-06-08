@@ -319,3 +319,134 @@
   font-size: 0.85rem;
   color: var(--text-2);
 }
+
+/* ── Sort & Price Filter Bar ─────────────────────────────────────── */
+.sort-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-end;
+  padding: 1rem 1.2rem;
+}
+
+.bar-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-2);
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+/* Sort buttons */
+.sort-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.sort-btn-group {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.sort-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50px;
+  color: var(--text-2);
+  padding: 0.38rem 0.9rem;
+  font-size: 0.82rem;
+  font-family: var(--font-main);
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, border-color 0.18s;
+  white-space: nowrap;
+}
+
+.sort-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--text-1);
+}
+
+.sort-btn.active {
+  background: linear-gradient(135deg, #ff4ca5, #a855f7);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Price range */
+.price-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.price-range-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.price-input {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 10px;
+  color: var(--text-1);
+  padding: 0.42rem 0.7rem;
+  font-size: 0.86rem;
+  font-family: var(--font-main);
+  width: 90px;
+}
+
+.price-input::-webkit-inner-spin-button,
+.price-input::-webkit-outer-spin-button {
+  opacity: 0.5;
+}
+
+.price-input:focus {
+  outline: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+.price-sep {
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.btn-clear-price {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  color: var(--text-2);
+  width: 28px;
+  height: 28px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s;
+  flex-shrink: 0;
+}
+
+.btn-clear-price:hover {
+  background: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+/* Inline link-style button (price filter empty state) */
+.link-btn {
+  background: none;
+  border: none;
+  color: #f0a5d0;
+  font-size: inherit;
+  font-family: var(--font-main);
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.link-btn:hover {
+  color: #fff;
+}
