@@ -74,7 +74,7 @@
 .paypal-button,
 .btn_small {
   background: var(--primary-gradient);
-  color: #fff;
+  color: var(--text-on-accent, #fff);
   border: none;
   border-radius: 10px;
 }

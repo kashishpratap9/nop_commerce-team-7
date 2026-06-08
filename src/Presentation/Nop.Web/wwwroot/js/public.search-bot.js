@@ -7,20 +7,30 @@
 (function () {
     'use strict';
 
+    var HISTORY_STORAGE_KEY = 'searchBot.chatHistory.v1';
+    var MAX_HISTORY_ITEMS = 60;
+
     if (window.location.pathname.toLowerCase().startsWith('/rider')) return;
 
-    var widget  = document.getElementById('search-bot-widget');
-    var toggle  = document.getElementById('search-bot-toggle');
-    var panel   = document.getElementById('search-bot-panel');
-    var close   = document.getElementById('search-bot-close');
-    var input   = document.getElementById('search-bot-input');
-    var submit  = document.getElementById('search-bot-submit');
+    var widget = document.getElementById('search-bot-widget');
+    var toggle = document.getElementById('search-bot-toggle');
+    var panel = document.getElementById('search-bot-panel');
+    var close = document.getElementById('search-bot-close');
+    var input = document.getElementById('search-bot-input');
+    var submit = document.getElementById('search-bot-submit');
     var results = document.getElementById('search-bot-results');
     var savedProductIds = {};
 
     if (!widget) return;
 
+    clearHistoryIfReload();
+
     widget.style.display = 'flex';
+
+    var chatHistory = loadHistory();
+    var isLoading = false;
+
+    renderHistory();
 
     function openPanel() {
         panel.classList.add('search-bot-panel--open');
@@ -47,79 +57,182 @@
         if (!widget.contains(e.target)) closePanel();
     });
 
-    // ── Rendering helpers ────────────────────────────────────────────────────
-
-    function showLoading() {
-        results.innerHTML =
-            '<div class="search-bot-loading">' +
-                '<span class="search-bot-spinner" aria-hidden="true"></span>' +
-                '<span>Searching…</span>' +
-            '</div>';
+    function createHistoryItem(messageType, userPrompt, searchResults, botMessage, messageStyle) {
+        return {
+            messageType: messageType,
+            userPrompt: userPrompt || '',
+            searchResults: Array.isArray(searchResults) ? searchResults : [],
+            botMessage: botMessage || '',
+            messageStyle: messageStyle || '',
+            timestamp: new Date().toISOString()
+        };
     }
 
-    function showFallback() {
-        results.innerHTML =
-            '<p class="search-bot-fallback">I couldn\'t find anything matching that. Try different words!</p>';
+    function clearHistoryIfReload() {
+        try {
+            var nav = performance.getEntriesByType && performance.getEntriesByType('navigation');
+            if (nav && nav.length > 0 && nav[0].type === 'reload') {
+                sessionStorage.removeItem(HISTORY_STORAGE_KEY);
+            }
+        } catch (e) {
+            // no-op
+        }
     }
 
-    function showError(msg) {
-        results.innerHTML =
-            '<p class="search-bot-fallback search-bot-fallback--error">' +
-                (msg || 'Something went wrong. Please try again.') +
-            '</p>';
+    function loadHistory() {
+        try {
+            var raw = sessionStorage.getItem(HISTORY_STORAGE_KEY);
+            if (!raw) return [];
+
+            var parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return [];
+
+            return parsed.filter(function (item) {
+                return item && (item.messageType === 'user' || item.messageType === 'bot');
+            });
+        } catch (e) {
+            return [];
+        }
     }
 
-    function appendConfirmation(productName) {
-        var msg = document.createElement('p');
-        msg.className = 'search-bot-cart-confirm';
-        msg.textContent = '\u2705 ' + productName + ' added to your cart!';
-        results.appendChild(msg);
-        msg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    function saveHistory() {
+        try {
+            if (chatHistory.length > MAX_HISTORY_ITEMS) {
+                chatHistory = chatHistory.slice(chatHistory.length - MAX_HISTORY_ITEMS);
+            }
+            sessionStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(chatHistory));
+        } catch (e) {
+            // no-op
+        }
     }
 
-    function renderProducts(products) {
-        if (!products || products.length === 0) { showFallback(); return; }
+    function appendHistoryItem(item) {
+        chatHistory.push(item);
+        saveHistory();
+        renderHistory();
+    }
 
-        var FALLBACK_IMG = '/images/thumbs/default-image_120.jpeg';
+    function renderHistory() {
+        if (!chatHistory.length && !isLoading) {
+            results.innerHTML = '';
+            return;
+        }
+
+        var html = '<div class="search-bot-chat-history">';
+
+        chatHistory.forEach(function (entry) {
+            html += entry.messageType === 'user' ? renderUserMessage(entry) : renderBotMessage(entry);
+        });
+
+        if (isLoading) {
+            html +=
+                '<div class="search-bot-chat-row search-bot-chat-row--bot">' +
+                    '<div class="search-bot-chat-bubble search-bot-chat-bubble--bot">' +
+                        '<div class="search-bot-loading">' +
+                            '<span class="search-bot-spinner" aria-hidden="true"></span>' +
+                            '<span>Searching...</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        html += '</div>';
+        results.innerHTML = html;
+        scrollHistoryToBottom();
+    }
+
+    function renderUserMessage(entry) {
+        return (
+            '<div class="search-bot-chat-row search-bot-chat-row--user">' +
+                '<div class="search-bot-chat-bubble search-bot-chat-bubble--user">' +
+                    escapeHtml(entry.userPrompt) +
+                '</div>' +
+            '</div>'
+        );
+    }
+
+    function renderBotMessage(entry) {
+        var body = '';
+
+        if (entry.searchResults && entry.searchResults.length) {
+            body = renderProductsList(entry.searchResults);
+        } else {
+            var cssClass = 'search-bot-fallback';
+            if (entry.messageStyle === 'success') {
+                cssClass = 'search-bot-cart-confirm';
+            } else if (entry.messageStyle === 'info') {
+                cssClass = 'search-bot-cart-confirm search-bot-cart-confirm--info';
+            } else if (entry.messageStyle === 'error') {
+                cssClass = 'search-bot-fallback search-bot-fallback--error';
+            }
+
+            body = '<p class="' + cssClass + '">' +
+                escapeHtml(entry.botMessage || 'Something went wrong. Please try again.') +
+                '</p>';
+        }
+
+        return (
+            '<div class="search-bot-chat-row search-bot-chat-row--bot">' +
+                '<div class="search-bot-chat-bubble search-bot-chat-bubble--bot">' +
+                    body +
+                '</div>' +
+            '</div>'
+        );
+    }
+
+    function renderProductsList(products) {
+        var fallbackImage = '/images/thumbs/default-image_120.jpeg';
         var html = '<ul class="search-bot-product-list">';
+
         products.forEach(function (p) {
-            var id               = p.id               || p.Id               || 0;
-            var productId        = parseInt(id, 10) || 0;
-            var name             = p.name             || p.Name             || '';
-            var imageUrl         = p.imageUrl         || p.ImageUrl         || FALLBACK_IMG;
-            var price            = p.price            || p.Price            || '';
-            var productUrl       = p.productUrl       || p.ProductUrl       || '#';
-            var description      = p.description      || p.Description      || '';
-            var inStock          = p.inStock !== false && p.InStock !== false;
+            var id = p.id || p.Id || 0;
+            var productId = parseInt(id, 10) || 0;
+            var name = p.name || p.Name || '';
+            var imageUrl = p.imageUrl || p.ImageUrl || fallbackImage;
+            var price = p.price || p.Price || '';
+            var productUrl = p.productUrl || p.ProductUrl || '#';
+            var description = p.description || p.Description || '';
+            var inStock = p.inStock !== false && p.InStock !== false;
             var requiresSelection = p.requiresSelection === true || p.RequiresSelection === true;
-            var addToCartUrl     = '/addproducttocart/catalog/' + id + '/1/1';
-            var isSaved          = !!savedProductIds[productId];
-            var wishlistUrl      = '/addproducttocart/catalog/' + productId + '/2/1';
-            var heartTitle       = isSaved ? 'Saved to wishlist' : 'Save to Wishlist';
+            var addToCartUrl = '/addproducttocart/catalog/' + id + '/1/1';
+            var wishlistUrl = '/addproducttocart/catalog/' + productId + '/2/1';
+            var isSaved = !!savedProductIds[productId];
+            var heartSymbol = isSaved ? '&#9829;' : '&#9825;';
+            var heartTitle = isSaved ? 'Saved to wishlist' : 'Save to wishlist';
 
             if (description.length > 110) {
-                description = description.slice(0, 110).trimEnd() + '\u2026';
+                description = description.slice(0, 110).trimEnd() + '…';
             }
+
             html +=
                 '<li class="search-bot-product">' +
                     '<article class="product-item" data-productid="' + id + '">' +
-                        '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '" target="_blank" rel="noopener noreferrer">' +
-                            '<img class="search-bot-product-img"' +
-                                ' src="' + escapeHtml(imageUrl) + '"' +
-                                ' alt="' + escapeHtml(name) + '"' +
-                                ' loading="lazy"' +
-                                ' onerror="this.onerror=null;this.src=\'' + FALLBACK_IMG + '\'"' +
-                            '/>' +
-                            '<div class="search-bot-product-info">' +
-                                '<span class="search-bot-product-name">' + escapeHtml(name) + '</span>' +
-                                (description ? '<span class="search-bot-product-desc">' + escapeHtml(description) + '</span>' : '') +
-                                '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
-                            '</div>' +
-                        '</a>' +
+                        '<div class="search-bot-product-content">' +
+                            '<a class="search-bot-product-link" href="' + escapeHtml(productUrl) + '" target="_blank" rel="noopener noreferrer">' +
+                                '<img class="search-bot-product-img"' +
+                                    ' src="' + escapeHtml(imageUrl) + '"' +
+                                    ' alt="' + escapeHtml(name) + '"' +
+                                    ' loading="lazy"' +
+                                '/>' +
+                                '<div class="search-bot-product-info">' +
+                                    '<span class="search-bot-product-name">' + escapeHtml(name) + '</span>' +
+                                    (description ? '<span class="search-bot-product-desc search-bot-product-description">' + escapeHtml(description) + '</span>' : '') +
+                                    '<span class="search-bot-product-price">' + escapeHtml(price) + '</span>' +
+                                '</div>' +
+                            '</a>' +
+                            '<button type="button"' +
+                                ' class="search-bot-wishlist-btn' + (isSaved ? ' is-active' : '') + '"' +
+                                ' data-productid="' + productId + '"' +
+                                ' data-addtowishlist-url="' + escapeHtml(wishlistUrl) + '"' +
+                                ' title="' + escapeHtml(heartTitle) + '"' +
+                                ' aria-label="' + escapeHtml(heartTitle) + '">' +
+                                '<span class="search-bot-heart" aria-hidden="true">' + heartSymbol + '</span>' +
+                            '</button>' +
+                        '</div>' +
                         '<div class="search-bot-product-actions">' +
                             '<a class="search-bot-view-details-btn"' +
                                 ' href="' + escapeHtml(productUrl) + '"' +
-                                ' target="_blank" rel="noopener noreferrer">View Details \u2192</a>' +
+                                ' target="_blank" rel="noopener noreferrer">View Details →</a>' +
                             (requiresSelection
                                 ? '<a class="button-2 search-bot-select-options"' +
                                       ' href="' + escapeHtml(productUrl) + '"' +
@@ -133,12 +246,16 @@
                                     : '<button type="button" class="button-2 search-bot-out-of-stock" disabled>Out of Stock</button>'
                             ) +
                         '</div>' +
-                        '</div>' +
                     '</article>' +
                 '</li>';
         });
+
         html += '</ul>';
-        results.innerHTML = html;
+        return html;
+    }
+
+    function scrollHistoryToBottom() {
+        results.scrollTop = results.scrollHeight;
     }
 
     function escapeHtml(str) {
@@ -147,75 +264,86 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
-    // ── Cart-add confirmation ─────────────────────────────────────────────────
-    // product-box-cart.js fires 'searchbot:cartAdded' after a successful add from
-    // within the widget — show the ✅ confirmation message in the chat panel.
     document.addEventListener('searchbot:cartAdded', function (e) {
         var name = (e.detail && e.detail.productName) || 'Item';
-        appendConfirmation(name);
+        appendHistoryItem(createHistoryItem('bot', '', [], '✅ ' + name + ' added to your cart!', 'success'));
+        openPanel();
     });
 
-    // When product-box-cart.js opens a new tab (product has required attributes),
-    // restore the notification wrapper and show an informational chatbot message.
     document.addEventListener('searchbot:productRedirect', function (e) {
-        // Restore the notification wrapper if it was set but never fired.
-        if (window.displayBarNotification && window.displayBarNotification._isChatbotWrapper) {
-            window.displayBarNotification = window.displayBarNotification._orig;
-        }
         var name = (e.detail && e.detail.productName) || 'This product';
-        var msg = document.createElement('p');
-        msg.className = 'search-bot-cart-confirm search-bot-cart-confirm--info';
-        msg.textContent = '\uD83D\uDD17 ' + name + ' requires options — select them in the new tab to add to cart.';
-        results.appendChild(msg);
-        msg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        appendHistoryItem(createHistoryItem('bot', '', [], '🔗 ' + name + ' requires options — select them in the new tab to add to cart.', 'info'));
+        openPanel();
     });
-
-    // ── Search ───────────────────────────────────────────────────────────────
 
     function doSearch() {
         var query = input.value.trim();
-        if (!query) { input.focus(); return; }
+        if (!query) {
+            input.focus();
+            return;
+        }
 
+        var timedOut = false;
+
+        appendHistoryItem(createHistoryItem('user', query, [], ''));
+        input.value = '';
         submit.disabled = true;
-        showLoading();
+        isLoading = true;
+        renderHistory();
 
         var timeout = setTimeout(function () {
-            showError('Search is taking too long. Please try again.');
+            timedOut = true;
+            isLoading = false;
+            appendHistoryItem(createHistoryItem('bot', '', [], 'Search is taking too long. Please try again.', 'error'));
             submit.disabled = false;
         }, 3000);
 
-        // Get antiforgery token if available (nopCommerce standard)
         var headers = { 'Content-Type': 'application/json' };
         var tokenEl = document.querySelector('input[name="__RequestVerificationToken"]');
-        if (tokenEl) headers['RequestVerificationToken'] = tokenEl.value;
+        if (tokenEl) headers.RequestVerificationToken = tokenEl.value;
 
         fetch('/api/search-bot/search', {
             method: 'POST',
             headers: headers,
             body: JSON.stringify({ prompt: query })
         })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+            if (!res.ok) throw new Error('Search request failed.');
+            return res.json();
+        })
         .then(function (data) {
+            if (timedOut) return;
+
             clearTimeout(timeout);
+            isLoading = false;
+
             var products = data.products || data.Products;
-            var success  = data.success  !== undefined ? data.success  : data.Success;
+            var success = data.success !== undefined ? data.success : data.Success;
+            var message = data.message || data.Message || '';
+
             if (success === false) {
-                showFallback();
+                appendHistoryItem(createHistoryItem('bot', '', [], message || "I couldn't find anything matching that. Try different words!", message ? 'error' : ''));
             } else if (!products || products.length === 0) {
-                showFallback();
+                appendHistoryItem(createHistoryItem('bot', '', [], message || "I couldn't find anything matching that. Try different words!", ''));
             } else {
-                renderProducts(products);
+                appendHistoryItem(createHistoryItem('bot', '', products, ''));
             }
         })
         .catch(function () {
+            if (timedOut) return;
+
             clearTimeout(timeout);
-            showError('Something went wrong. Please try again.');
+            isLoading = false;
+            appendHistoryItem(createHistoryItem('bot', '', [], 'Something went wrong. Please try again.', 'error'));
         })
         .finally(function () {
-            submit.disabled = false;
+            if (!timedOut) {
+                submit.disabled = false;
+            }
         });
     }
 
@@ -230,7 +358,6 @@
 
         e.preventDefault();
 
-        // Prompt anonymous users to sign in before attempting to save.
         var loginLink = document.querySelector('.header-links a[href^="/login"]');
         if (loginLink) {
             location.href = '/login?returnUrl=' + encodeURIComponent(window.location.pathname + window.location.search);
@@ -253,7 +380,6 @@
             data: postData,
             success: function (response) {
                 if (response && response.redirect) {
-                    // nopCommerce returns a login redirect for anonymous users.
                     location.href = response.redirect;
                     return;
                 }
@@ -264,11 +390,7 @@
                     }
 
                     savedProductIds[productId] = true;
-                    button.classList.add('is-active');
-                    button.setAttribute('title', 'Saved to wishlist');
-                    button.setAttribute('aria-label', 'Saved to wishlist');
-                    var heart = button.querySelector('.search-bot-heart');
-                    if (heart) heart.innerHTML = '&#9829;';
+                    renderHistory();
                     return;
                 }
 
@@ -284,6 +406,4 @@
             }
         });
     });
-
 }());
-

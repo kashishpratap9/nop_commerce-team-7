@@ -16,6 +16,7 @@
   --text-primary: #231f32;
   --text-secondary: #5d5770;
   --text-muted: #7a748b;
+  --text-on-accent: #ffffff;
 
   --border-color: #dcd1ef;
   --border-soft: #e9e1f7;
@@ -27,6 +28,8 @@
 
   --error-red-color: #b42318;
   --success-green-color: #0f8a5f;
+  --warning-amber-color: #f39c12;
+  --surface-overlay: rgba(255, 255, 255, 0.67);
 
   /* Legacy variable aliases for incremental migration */
   --accent-blue-color: var(--primary-color);
@@ -53,6 +56,7 @@
     --text-primary: #f4efff;
     --text-secondary: #c3badb;
     --text-muted: #a69cbc;
+    --text-on-accent: #f4efff;
 
     --border-color: #3f345b;
     --border-soft: #4f426f;
@@ -64,6 +68,8 @@
 
     --error-red-color: #ff8a80;
     --success-green-color: #4ddb9d;
+    --warning-amber-color: #ffbe7a;
+    --surface-overlay: rgba(29, 25, 42, 0.67);
   }
 }
 

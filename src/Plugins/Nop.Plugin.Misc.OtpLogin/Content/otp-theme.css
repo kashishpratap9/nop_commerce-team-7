@@ -34,8 +34,10 @@
     --error-color: #b42318;
     --error-bg: #fef2f2;
     --error-border: #fecaca;
+    --error-focus-ring: 0 0 0 3px rgba(180, 35, 24, 0.2);
 
     --warning-color: #9f4a00;
+    --warning-hover-color: #7a3900;
     --warning-bg: #fff4e5;
     --warning-border: #ffd8b2;
 
@@ -78,8 +80,10 @@
     --error-color: #ff8a80;
     --error-bg: rgba(64, 24, 27, 0.85);
     --error-border: rgba(255, 138, 128, 0.48);
+    --error-focus-ring: 0 0 0 3px rgba(255, 138, 128, 0.24);
 
     --warning-color: #ffbe7a;
+    --warning-hover-color: #e09d54;
     --warning-bg: rgba(64, 36, 11, 0.85);
     --warning-border: rgba(255, 190, 122, 0.48);
 
@@ -340,7 +344,7 @@ button.primary {
 }
 
 button.primary.admin-btn {
-    background: linear-gradient(135deg, #d97706, #b45309);
+    background: linear-gradient(135deg, var(--warning-color), var(--warning-hover-color));
 }
 
 button.primary:hover:not(:disabled) {
@@ -457,7 +461,7 @@ button.primary:disabled {
 
 .otp-boxes input.error-flash {
     border-color: var(--error-color) !important;
-    box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.2) !important;
+    box-shadow: var(--error-focus-ring) !important;
     background: var(--error-bg) !important;
 }
 

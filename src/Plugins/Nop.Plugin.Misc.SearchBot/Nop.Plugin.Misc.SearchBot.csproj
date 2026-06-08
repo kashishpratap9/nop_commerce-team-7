@@ -1,12 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <SolutionDir Condition="'$(SolutionDir)' == '' Or '$(SolutionDir)' == '*Undefined*'">$(MSBuildThisFileDirectory)..\..\</SolutionDir>
     <TargetFramework>net10.0</TargetFramework>
     <Copyright>Copyright © Team 7</Copyright>
     <Authors>Team 7</Authors>
-    <OutputPath>..\..\Presentation\Nop.Web\Plugins\Misc.SearchBot\</OutputPath>
+    <OutputPath>$(SolutionDir)Presentation\Nop.Web\Plugins\Misc.SearchBot\</OutputPath>
     <OutDir>$(OutputPath)</OutDir>
-    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 

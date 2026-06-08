@@ -40,7 +40,7 @@
 .plugin-theme-scope .paypal-button {
   background: var(--primary-color);
   border-color: var(--primary-color);
-  color: #fff;
+  color: var(--text-on-accent, #fff);
 }
 
 .plugin-theme-scope .button-1:hover,

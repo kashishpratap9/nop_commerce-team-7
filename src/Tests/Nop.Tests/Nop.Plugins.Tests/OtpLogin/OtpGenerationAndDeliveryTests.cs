@@ -243,8 +243,9 @@ public class OtpGenerationAndDeliveryTests
             Email = "user@example.com"
         });
 
-        OtpControllerTestHarness.Get<string>(result.Value, "deliveryStatus").Should().Be("failed");
-        OtpControllerTestHarness.Get<string>(result.Value, "deliveryError").Should().Be("smtp boom");
+        // Email dispatch is fire-and-forget; request returns immediately as sent.
+        OtpControllerTestHarness.Get<string>(result.Value, "deliveryStatus").Should().Be("sent");
+        OtpControllerTestHarness.Get<string>(result.Value, "deliveryError").Should().BeNull();
     }
 
     [Test]
@@ -285,7 +286,7 @@ public class OtpGenerationAndDeliveryTests
             Email = "user@example.com"
         });
 
-        sendCompleted.Should().BeTrue("the controller must await delivery before returning a response");
+        sendCompleted.Should().BeFalse("the controller now responds immediately and sends email in background");
         result.Should().BeOfType<OkObjectResult>();
     }
 }
